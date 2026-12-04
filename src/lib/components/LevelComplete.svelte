@@ -4,15 +4,36 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { audio } from '#lib/audio/index.js';
 	import type { LevelSession } from '#lib/game/session.svelte.js';
+	import type { ChapterBadge } from '#lib/storage/save.js';
 
 	interface Props {
 		session: LevelSession;
+		sticker?: string;
+		badges?: ChapterBadge[];
 		onnext?: () => void;
 		onclose?: () => void;
 		onwordbook?: () => void;
 	}
 
-	let { session, onnext, onclose, onwordbook }: Props = $props();
+	let { session, sticker, badges = [], onnext, onclose, onwordbook }: Props = $props();
+
+	// Packages 2 and 3 have no sticker art yet; hide the frame instead of
+	// showing a broken image on their level-complete cards.
+	let stickerBroken = $state(false);
+	$effect(() => {
+		void sticker;
+		stickerBroken = false;
+	});
+
+	function badgeLabel(badge: ChapterBadge): string {
+		const labels = {
+			star: m.badge_star,
+			firsttry: m.badge_firsttry,
+			nohints: m.badge_nohints,
+			helpfree: m.badge_helpfree
+		} as const;
+		return labels[badge]();
+	}
 
 	let dialogEl = $state<HTMLDivElement | null>(null);
 	let previousFocus: HTMLElement | null = null;
@@ -81,6 +102,21 @@
 		{#if showStamp}
 			<p class="stamp">{m.chapter_stamp({ n: stamp })} ★</p>
 		{/if}
+		{#if sticker && !stickerBroken}
+			<img
+				class="sticker"
+				src={sticker}
+				alt={m.sticker_new()}
+				onerror={() => (stickerBroken = true)}
+			/>
+		{/if}
+		{#if badges.length > 0}
+			<ul class="badges" aria-label={m.badges_new()}>
+				{#each badges as badge (badge)}
+					<li class="badge" data-badge={badge}>{badgeLabel(badge)}</li>
+				{/each}
+			</ul>
+		{/if}
 		<ul class="words">
 			{#each session.buckets as bucket, index}
 				<li>
@@ -144,6 +180,63 @@
 		border-radius: var(--lb-radius-pill);
 		background: var(--lb-gold);
 		color: var(--lb-ink);
+	}
+	.sticker {
+		width: 96px;
+		height: 96px;
+		border-radius: 18px;
+		background: var(--lb-paper-2);
+		box-shadow:
+			0 0 0 4px var(--lb-paper),
+			0 0 0 6px var(--lb-border),
+			var(--lb-shadow-1);
+		animation: sticker-in 620ms var(--lb-ease-overshoot) both;
+	}
+	.badges {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--lb-space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.badge {
+		padding: var(--lb-space-1) var(--lb-space-3);
+		border-radius: var(--lb-radius-pill);
+		background: var(--lb-paper-2);
+		box-shadow: inset 0 0 0 2px var(--lb-border);
+		font-size: var(--lb-text-sm);
+		font-weight: 800;
+	}
+	.badge[data-badge='star'] {
+		background: var(--lb-gold);
+		box-shadow: none;
+	}
+	.badge[data-badge='firsttry'] {
+		background: var(--lb-leaf);
+		color: var(--lb-paper);
+		box-shadow: none;
+	}
+	.badge[data-badge='nohints'] {
+		background: var(--lb-berry);
+		color: var(--lb-paper);
+		box-shadow: none;
+	}
+	@keyframes sticker-in {
+		from {
+			opacity: 0;
+			transform: scale(0.7) rotate(-6deg);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1) rotate(0);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sticker {
+			animation: none;
+		}
 	}
 	.words {
 		display: flex;

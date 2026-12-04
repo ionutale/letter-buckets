@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
-	import { getLevelArt, getWordArt } from '#lib/content/index.js';
+	import { getLevelArt, getStickerArt, getWordArt } from '#lib/content/index.js';
 	import { DEFAULT_VOICE, resolveVoice } from '#lib/content/voices.js';
 	import type { Locale, PackageId } from '#lib/content/schema.js';
 	import { createLevelSession } from '#lib/game/session.svelte.js';
@@ -296,6 +296,8 @@
 	{#if session && session.complete && session.openIndex === null}
 		<LevelComplete
 			{session}
+			sticker={getStickerArt(paramLevel, packageId)}
+			badges={earnedBadges}
 			onnext={nextLevel}
 			onclose={() => goto(localizeHref('/levels'))}
 			onwordbook={() => goto(localizeHref('/words'))}

@@ -1,5 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { seedSave, solveLevel } from './helpers.js';
+
+// 1x1 transparent PNG: the sticker tests must not depend on the GPU render.
+const PIXEL =
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+async function stubStickers(page: Page): Promise<void> {
+	await page.route(/\/art\/(p[23]\/)?stickers\/l\d{2}\.webp$/, (route) =>
+		route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(PIXEL, 'base64') })
+	);
+}
 
 test('a clean level is recorded as clean and hint-free', async ({ page }) => {
 	await seedSave(page, { locale: 'en', clearedThrough: 2, mode: 'easy' });
@@ -10,4 +20,19 @@ test('a clean level is recorded as clean and hint-free', async ({ page }) => {
 	);
 	expect(progress.cleanLevels).toContain(3);
 	expect(progress.noHelpLevels).toContain(3);
+});
+
+test('finishing a chapter shows the sticker and the new badges', async ({ page }) => {
+	await seedSave(page, {
+		locale: 'en',
+		clearedThrough: 9,
+		cleanLevels: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+		noHelpLevels: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+	});
+	await stubStickers(page);
+	await page.goto('/en/levels/10');
+	await solveLevel(page);
+	await expect(page.locator('.complete .sticker')).toBeVisible();
+	await expect(page.locator('.complete .badge')).toHaveCount(4);
+	await expect(page.locator('.complete')).toContainText('Never needed help');
 });

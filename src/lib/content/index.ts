@@ -51,6 +51,16 @@ export function getLevelContent(
 	return entry;
 }
 
+export function getStickerArt(level: number, packageId: PackageId = 'p1'): string {
+	const folder =
+		packageId === 'p3'
+			? '/art/p3/stickers'
+			: packageId === 'p2'
+				? '/art/p2/stickers'
+				: '/art/stickers';
+	return `${folder}/l${String(level).padStart(2, '0')}.webp`;
+}
+
 export function getLevelArt(level: number, packageId: PackageId = 'p1'): string {
 	const folder =
 		packageId === 'p3' ? '/art/p3/levels' : packageId === 'p2' ? '/art/p2/levels' : '/art/levels';
