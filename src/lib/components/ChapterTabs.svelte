@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PackageId } from '#lib/content/schema.js';
+	import ChapterEmblem from './ChapterEmblem.svelte';
 
 	interface Props {
 		active: number;
@@ -11,7 +12,13 @@
 
 	let { active, stamps = [], packageId = 'p1', onselect }: Props = $props();
 
-	const chapters = $derived(
+	interface ChapterTab {
+		n: number;
+		label: string;
+		icon: 'home' | 'farm' | 'town' | 'nature' | 'world';
+	}
+
+	const chapters = $derived<ChapterTab[]>(
 		packageId === 'p1'
 			? [
 					{ n: 1, label: m.chapter_home(), icon: 'home' },
@@ -40,32 +47,7 @@
 			onclick={() => onselect(chapter.n)}
 		>
 			<span class="emblem" data-icon={chapter.icon} aria-hidden="true">
-				{#if chapter.icon === 'home'}
-					<svg viewBox="0 0 32 32"><path d="M5 15 16 6l11 9v11H5z" /><path d="M12 26v-7h8v7" /></svg
-					>
-				{:else if chapter.icon === 'farm'}
-					<svg viewBox="0 0 32 32"
-						><path d="M5 26V12l11-6 11 6v14z" /><path d="M11 26v-8h10v8" /></svg
-					>
-				{:else if chapter.icon === 'town'}
-					<svg viewBox="0 0 32 32"
-						><path d="M5 26V12h9v14" /><path d="M14 26V8h13v18" /><path
-							d="M18 12h5M18 16h5M18 20h5"
-						/></svg
-					>
-				{:else if chapter.icon === 'nature'}
-					<svg viewBox="0 0 32 32"
-						><path d="M9 22a6 6 0 1 1 1-12 8 8 0 0 1 15 2 5 5 0 0 1-1 10z" /><path
-							d="M12 26h12"
-						/></svg
-					>
-				{:else}
-					<svg viewBox="0 0 32 32"
-						><circle cx="16" cy="16" r="11" /><path
-							d="M5 16h22M16 5c4 3 6 7 6 11s-2 8-6 11c-4-3-6-7-6-11s2-8 6-11z"
-						/></svg
-					>
-				{/if}
+				<ChapterEmblem icon={chapter.icon} />
 			</span>
 			<span class="label">{chapter.label}</span>
 			{#if stamps.includes(chapter.n)}
@@ -108,14 +90,9 @@
 			inset 0 0 0 2px var(--lb-ochre),
 			var(--lb-shadow-1);
 	}
-	.emblem svg {
-		width: 30px;
-		height: 30px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+	.emblem {
+		font-size: 30px;
+		line-height: 0;
 	}
 	.label {
 		max-width: 88px;
