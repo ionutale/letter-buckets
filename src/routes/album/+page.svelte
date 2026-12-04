@@ -187,6 +187,8 @@
 		display: grid;
 		align-content: start;
 		gap: var(--lb-space-3);
+		max-width: 720px;
+		margin-inline: auto;
 	}
 	.top {
 		display: flex;
