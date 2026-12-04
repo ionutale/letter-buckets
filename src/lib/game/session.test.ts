@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LevelSession } from './session.svelte.js';
 import { createLevelSession } from './session.svelte.js';
 import { defaultLocaleProgress } from '../storage/save.js';
@@ -227,5 +227,26 @@ describe('metrics and hint callbacks', () => {
 		expect(used).toBe(0);
 		expect(session.hintStep).toBe(0);
 		expect(session.lastHint).toBeNull();
+	});
+});
+
+describe('first-try reporting', () => {
+	it('remembers a mistake after the word panel is closed and reopened', () => {
+		const complete = vi.fn();
+		const session = createLevelSession(1, 'en', { onWordComplete: complete });
+
+		session.openBucket(0);
+		const spec = session.word!.spec;
+		const gap = spec.gaps.find((slot) =>
+			session.word!.remaining.some((tile) => tile.letter !== spec.word[slot])
+		)!;
+		const wrong = session.word!.remaining.find((tile) => tile.letter !== spec.word[gap])!;
+		session.place(wrong.id, gap);
+		session.closeWord();
+
+		session.openBucket(0);
+		solveCurrentWord(session);
+
+		expect(complete).toHaveBeenCalledWith(1, 0, false);
 	});
 });
