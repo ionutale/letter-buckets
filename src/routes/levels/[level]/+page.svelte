@@ -11,8 +11,13 @@
 	import type { LevelSession } from '#lib/game/session.svelte.js';
 	import { audio } from '#lib/audio/index.js';
 	import {
+		chapterBadges,
+		chapterForLevel,
 		createWordMistakes,
 		getLocaleProgress,
+		markCleanLevel,
+		markNoHelpLevel,
+		newlyEarnedBadges,
 		hintsRemaining,
 		isLevelOpen,
 		loadSave,
@@ -23,6 +28,7 @@
 		recordAttempt,
 		resetLevelWords,
 		spendHint,
+		type ChapterBadge,
 		type GameMode,
 		type SaveData
 	} from '#lib/storage/save.js';
@@ -45,6 +51,11 @@
 	// Survives a bucket being closed and reopened: the session forgets its own
 	// mistake flag when the panel closes.
 	const wordMistakes = createWordMistakes();
+	// Per-level reward evidence, reset by "play again" only.
+	const cleanWords = new Set<number>();
+	let hintedThisLevel = false;
+	let badgesBefore: ChapterBadge[] = [];
+	let earnedBadges = $state<ChapterBadge[]>([]);
 
 	const paramLevel = $derived(Number.parseInt(page.params.level ?? '', 10));
 	const content = $derived(session?.content ?? null);
@@ -93,6 +104,7 @@
 
 		audio.preloadLevel(locale, level, packageId, voice);
 		session?.closeWord();
+		badgesBefore = chapterBadges(getLocaleProgress(data, locale), chapterForLevel(level));
 		session = createLevelSession(level, locale, {
 			packageId,
 			voice,
@@ -102,6 +114,8 @@
 				// A word that was already attempted wrongly is not a first try even
 				// if the panel was closed and reopened before it was finished.
 				const clean = firstTry && !wordMistakes.has(completedLevel, wordIndex);
+				if (clean) cleanWords.add(wordIndex);
+				else cleanWords.delete(wordIndex);
 				markWordComplete(data, locale, completedLevel, wordIndex, clean);
 				persistPackage(data);
 			},
@@ -114,12 +128,19 @@
 			canHint: () => hintsLeft > 0,
 			onHintUsed: () => {
 				if (!data) return;
+				hintedThisLevel = true;
 				if (spendHint(data, locale, mode, paramLevel)) persistPackage(data);
 			},
 			onLevelComplete: () => {
 				if (!data) return;
 				audio.playSfx('level-complete');
+				if (cleanWords.size === 3) markCleanLevel(data, locale, level);
+				if (!hintedThisLevel) markNoHelpLevel(data, locale, level);
 				persistPackage(data);
+				earnedBadges = newlyEarnedBadges(
+					badgesBefore,
+					chapterBadges(getLocaleProgress(data, locale), chapterForLevel(level))
+				);
 				// A finished Package 1 unlocks Package 2; queue it right away.
 				void ensureDownloads();
 			}
@@ -143,6 +164,10 @@
 		audio.playSfx('ui-tap');
 		resetLevelWords(data, locale, paramLevel);
 		persistPackage(data);
+		cleanWords.clear();
+		hintedThisLevel = false;
+		earnedBadges = [];
+		badgesBefore = chapterBadges(getLocaleProgress(data, locale), chapterForLevel(paramLevel));
 		session.reset();
 	}
 

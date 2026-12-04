@@ -6,6 +6,8 @@ export interface SeedOptions {
 	levelWords?: Record<number, number[]>;
 	unlocked?: Record<string, true>;
 	chapterStamps?: number[];
+	cleanLevels?: number[];
+	noHelpLevels?: number[];
 	hintUsage?: Record<string, number>;
 	mode?: 'easy' | 'medium' | 'hard';
 	muted?: boolean;
@@ -25,6 +27,8 @@ export async function seedSave(page: Page, options: SeedOptions = {}): Promise<v
 				levelWords: options.levelWords ?? {},
 				unlocked: options.unlocked ?? {},
 				chapterStamps: options.chapterStamps ?? [],
+				cleanLevels: options.cleanLevels ?? [],
+				noHelpLevels: options.noHelpLevels ?? [],
 				hintUsage: options.hintUsage ?? {}
 			};
 			const all = {};
@@ -32,7 +36,15 @@ export async function seedSave(page: Page, options: SeedOptions = {}): Promise<v
 				all[key] =
 					key === target
 						? progress
-						: { clearedThrough: 0, levelWords: {}, unlocked: {}, chapterStamps: [], hintUsage: {} };
+						: {
+								clearedThrough: 0,
+								levelWords: {},
+								unlocked: {},
+								chapterStamps: [],
+								cleanLevels: [],
+								noHelpLevels: [],
+								hintUsage: {}
+							};
 			}
 			localStorage.setItem(
 				'letter-buckets-save',
