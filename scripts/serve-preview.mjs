@@ -64,6 +64,6 @@ createServer(async (request, response) => {
 	} catch {
 		response.writeHead(404).end('Not found');
 	}
-}).listen(port, '127.0.0.1', () => {
+}).listen(port, process.env.HOST ?? '127.0.0.1', () => {
 	console.log(`Letter Buckets preview on http://127.0.0.1:${port}`);
 });
