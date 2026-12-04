@@ -194,7 +194,12 @@
 		gap: var(--lb-space-3);
 	}
 	h1 {
-		font-size: var(--lb-text-xl);
+		flex: 1 1 auto;
+		min-width: 0;
+		font-size: var(--lb-text-lg);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.round {
 		display: grid;
@@ -209,7 +214,9 @@
 		text-decoration: none;
 	}
 	.chip {
+		flex: 0 0 auto;
 		margin-left: auto;
+		white-space: nowrap;
 		padding: var(--lb-space-1) var(--lb-space-3);
 		border-radius: var(--lb-radius-pill);
 		background: var(--lb-paper-2);
@@ -342,16 +349,19 @@
 		list-style: none;
 	}
 	.badge {
-		display: flex;
+		display: grid;
+		grid-template-columns: 18px minmax(0, 1fr);
 		align-items: center;
-		gap: var(--lb-space-1);
+		gap: 0 var(--lb-space-2);
 		padding: var(--lb-space-1) var(--lb-space-2);
-		border-radius: var(--lb-radius-pill);
+		border-radius: var(--lb-radius-sm);
 		color: var(--lb-ink-soft);
 		font-size: var(--lb-text-xs);
 		font-weight: 800;
+		line-height: 1.2;
 	}
 	.badge .mark {
+		grid-row: span 2;
 		display: grid;
 		place-items: center;
 		width: 18px;
@@ -365,6 +375,7 @@
 	}
 	.badge .state {
 		color: var(--lb-ink-soft);
+		font-size: 10px;
 		font-weight: 700;
 	}
 	.badge.earned .mark {

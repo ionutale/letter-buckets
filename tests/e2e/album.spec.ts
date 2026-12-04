@@ -67,3 +67,12 @@ test('the chapter sticker turns gold when the chapter is finished', async ({ pag
 	await page.goto('/en/album');
 	await expect(page.locator('.chapter-sticker').first()).toHaveClass(/earned/);
 });
+
+test('the album is one tap from the home screen', async ({ page }) => {
+	await stubStickers(page);
+	await seedSave(page, { locale: 'en', clearedThrough: 12 });
+	await page.goto('/en/');
+	await page.getByRole('link', { name: /Sticker album/ }).click();
+	await expect(page).toHaveURL(/\/en\/album$/);
+	await expect(page.locator('.sticker')).toHaveCount(12);
+});
