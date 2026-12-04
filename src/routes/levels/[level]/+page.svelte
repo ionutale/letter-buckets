@@ -104,6 +104,12 @@
 
 		audio.preloadLevel(locale, level, packageId, voice);
 		session?.closeWord();
+		// The route is reused when only [level] changes (Next level does exactly
+		// that), so per-level reward evidence must be cleared here, not only in
+		// "play again".
+		cleanWords.clear();
+		hintedThisLevel = false;
+		earnedBadges = [];
 		badgesBefore = chapterBadges(getLocaleProgress(data, locale), chapterForLevel(level));
 		session = createLevelSession(level, locale, {
 			packageId,

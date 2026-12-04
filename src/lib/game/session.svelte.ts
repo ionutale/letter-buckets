@@ -209,8 +209,12 @@ export function createLevelSession(
 			hintStep = 0;
 			lastHint = null;
 		}
-		const action = advanceHint();
-		if (action && action.kind !== 'locked') options.onHintUsed?.();
+		// Announce the press before the action runs: an auto-place can complete
+		// the last word synchronously, and the level page must already know a
+		// hint was used when that completion is reported.
+		const preview = word ? nextHintAction(word, hintStep) : null;
+		if (preview && preview.kind !== 'locked') options.onHintUsed?.();
+		advanceHint();
 	}
 
 	function noteInteraction(): void {

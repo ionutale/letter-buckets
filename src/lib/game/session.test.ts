@@ -250,3 +250,30 @@ describe('first-try reporting', () => {
 		expect(complete).toHaveBeenCalledWith(1, 0, false);
 	});
 });
+
+describe('hint ordering', () => {
+	it('reports the hint press before the word it completes', () => {
+		const events: string[] = [];
+		const session = createLevelSession(1, 'en', {
+			onHintUsed: () => events.push('hint'),
+			onWordComplete: () => events.push('word')
+		});
+		session.openBucket(0);
+
+		while (!isComplete(session.word!)) {
+			const open = session.word!.spec.gaps.filter((slot) => !(slot in session.word!.placed));
+			if (open.length <= 1) break;
+			const slot = open[0];
+			const letter = session.word!.spec.word[slot];
+			const tile = session.word!.remaining.find((entry) => entry.letter === letter)!;
+			session.place(tile.id, slot);
+		}
+
+		session.hint();
+		session.hint();
+		session.hint();
+
+		expect(events).toHaveLength(4);
+		expect(events.slice(-2)).toEqual(['hint', 'word']);
+	});
+});

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seedSave, solveLevel } from './helpers.js';
+import { seedSave, solveLevel, solveOpenWord } from './helpers.js';
 
 // 1x1 transparent PNG: the sticker tests must not depend on the GPU render.
 const PIXEL =
@@ -75,4 +75,47 @@ test('the album is one tap from the home screen', async ({ page }) => {
 	await page.getByRole('link', { name: /Sticker album/ }).click();
 	await expect(page).toHaveURL(/\/en\/album$/);
 	await expect(page.locator('.sticker')).toHaveCount(12);
+});
+
+test('a hint on one level does not follow the child to the next', async ({ page }) => {
+	await stubStickers(page);
+	await seedSave(page, { locale: 'en', clearedThrough: 4, mode: 'easy' });
+	await page.goto('/en/levels/5');
+	await page.getByRole('button', { name: /open word 1/i }).click();
+	await page.getByRole('button', { name: 'Hint', exact: true }).click();
+	await solveOpenWord(page);
+	for (const word of [2, 3]) {
+		await page.getByRole('button', { name: new RegExp(`open word ${word}`, 'i') }).click();
+		await solveOpenWord(page);
+	}
+	await page.getByRole('button', { name: 'Next level' }).click();
+	await expect(page).toHaveURL(/\/en\/levels\/6$/);
+	await solveLevel(page);
+
+	const progress = await page.evaluate(
+		() => JSON.parse(localStorage.getItem('letter-buckets-save')!).locales.en
+	);
+	expect(progress.cleanLevels).toContain(6);
+	expect(progress.noHelpLevels).toContain(6);
+	expect(progress.noHelpLevels).not.toContain(5);
+});
+
+test('a hint in easy mode costs the badge but not a budget', async ({ page }) => {
+	await stubStickers(page);
+	await seedSave(page, { locale: 'en', clearedThrough: 2, mode: 'easy' });
+	await page.goto('/en/levels/3');
+	await page.getByRole('button', { name: /open word 1/i }).click();
+	await page.getByRole('button', { name: 'Hint', exact: true }).click();
+	await solveOpenWord(page);
+	for (const word of [2, 3]) {
+		await page.getByRole('button', { name: new RegExp(`open word ${word}`, 'i') }).click();
+		await solveOpenWord(page);
+	}
+
+	const progress = await page.evaluate(
+		() => JSON.parse(localStorage.getItem('letter-buckets-save')!).locales.en
+	);
+	expect(progress.cleanLevels).toContain(3);
+	expect(progress.noHelpLevels).not.toContain(3);
+	expect(progress.hintUsage).toEqual({});
 });
