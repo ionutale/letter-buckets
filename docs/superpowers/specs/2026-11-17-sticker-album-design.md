@@ -7,7 +7,7 @@
 ## Intent
 
 The game already rewards progress in three ways: chapter stars on the home screen,
-the Word Book, and package unlocks. None of them is something a child *collects*.
+the Word Book, and package unlocks. None of them is something a child _collects_.
 
 This adds two collections that suit ages 4–8 and stay calm:
 
@@ -36,7 +36,7 @@ of a chapter sticker carry the meaning.
   - **Chapter sticker** — all ten levels of the chapter cleared.
   - **All first try** — every word in the chapter completed with no wrong letter.
   - **No hints** — the chapter finished without pressing the hint button.
-  - **Never needed help** — no wrong letters *and* no hint presses.
+  - **Never needed help** — no wrong letters _and_ no hint presses.
 - Tapping a filled sticker reopens that level.
 - A finished level announces its sticker on the existing level-complete card, and a
   finished chapter announces any badges earned in that same moment.
@@ -77,11 +77,15 @@ These count as failures even if the screens work:
   handed to every Easy player for free.
 - `metrics.chapters[n]` aggregates every attempt, including replays. A badge
   recomputed on load would silently lose its condition after a bad replay.
-- The service worker precaches everything in `static/`. Fifty stickers per package
-  add weight: 150 files at 256×256 WebP must stay under ~20 KB each to keep the
-  build under the 20 MB budget enforced by `check_build_size.mjs`.
-- Packages 2 and 3 have no art or audio yet (issues `07`, `08`). Their albums must
-  render as empty spreads, never as broken images.
+- Art and audio are **not** precached: the service worker installs the shell
+  (~1.5 MB budget) and fetches `art/` and `audio/` on first use. The deploy budget is
+  45 MB, of which art and audio currently take about 44 MB together. One hundred and
+  fifty stickers at 256×256 WebP and ≤ 20 KB each add roughly 3 MB, which fits.
+  `check_build_size.mjs` must learn the sticker count so the set cannot silently rot.
+- Packages 2 and 3 already have their level illustrations and word clips (issues `07`
+  and `08` are mostly closed). Sticker art is the only set that does not exist for
+  any package, so Package 1 gets stickers first and the other two albums stay empty
+  until the same generator runs for them.
 - `save.ts` currently has uncommitted Italian voice-choice work in the working tree.
   Gamification adds fields to the same file; build on top of that work, never revert
   it.
@@ -162,12 +166,12 @@ Two corrections the reviewer flagged, both applied here:
 
 Derived, not stored. All four are pure functions of the progress record:
 
-| badge | condition |
-| --- | --- |
-| **Chapter sticker** | `chapterStamps` includes the chapter (unchanged behaviour) |
-| **All first try** | all ten levels of the chapter are in `cleanLevels` |
-| **No hints** | all ten levels of the chapter are in `noHelpLevels` |
-| **Never needed help** | the previous two both hold |
+| badge                 | condition                                                  |
+| --------------------- | ---------------------------------------------------------- |
+| **Chapter sticker**   | `chapterStamps` includes the chapter (unchanged behaviour) |
+| **All first try**     | all ten levels of the chapter are in `cleanLevels`         |
+| **No hints**          | all ten levels of the chapter are in `noHelpLevels`        |
+| **Never needed help** | the previous two both hold                                 |
 
 `newlyEarnedBadges(before, after, chapter)` compares the derived set for one chapter
 before and after a save, which is what the level-complete card needs. Nothing is
@@ -204,7 +208,7 @@ shelf.
 - The chapter sticker sits in the spread header: gold when the chapter is complete,
   blank die-cut paper before that. Its emblem is the chapter glyph the game already
   uses in `ChapterTabs.svelte`, drawn inline inside the sticker frame — no new art,
-  and it works for Packages 2 and 3 whose assets do not exist yet.
+  and it works for Packages 2 and 3 whose sticker art does not exist yet.
 - The four badges sit in a row under the grid, always all four present: earned ones
   in gold, leaf, berry and ink with their name; unearned ones muted with "not yet".
   No locks, no percentages.
@@ -242,7 +246,8 @@ A dedicated set, one per level, per package:
   `sticker` prompt suffix ("single object, centred, plain cream background, no text"),
   and writes a contact sheet for review through `scripts/contact_sheet.py`.
 - A missing or broken image falls back to the empty-slot treatment, never a broken
-  icon. Packages 2 and 3 ship with empty spreads until issues `07` and `08` land.
+  icon. Packages 2 and 3 ship with empty spreads until the same generator runs
+  for them.
 
 ### Localization
 
@@ -286,8 +291,9 @@ marks.
 
 ## Rollout
 
-Package 1 stickers are generated in this change. Packages 2 and 3 albums ship empty
-and fill when their art lands. No deploy is part of this work; `pnpm deploy:cf`
+Package 1 stickers are generated in this change. The generator takes a package
+argument, so Packages 2 and 3 are one command each and need no design work; their
+albums ship empty until then. No deploy is part of this work; `pnpm deploy:cf`
 stays manual.
 
 ## Left to the builder
