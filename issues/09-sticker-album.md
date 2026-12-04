@@ -5,7 +5,7 @@ derived mastery badges per chapter, reachable from the home shelf.
 
 **Blocked by:** None.
 
-**Status:** in progress — code complete, Package 1 sticker render running.
+**Status:** done
 
 - [x] Save records two monotonic level marks (`cleanLevels`, `noHelpLevels`) and
       sanitizes hand-edited saves.
@@ -17,8 +17,8 @@ derived mastery badges per chapter, reachable from the home shelf.
 - [x] The home shelf carries the album with an "x of 50 stickers" caption.
 - [x] Album and badge copy in Romanian, Italian, English, German and Russian.
 - [x] `check_build_size.mjs` fails when the Package 1 sticker set is incomplete.
-- [ ] 50 Package 1 stickers rendered and reviewed on a contact sheet.
-- [ ] `python3 scripts/contact_sheet.py --kind stickers` reviewed.
+- [x] 50 Package 1 stickers rendered and reviewed on a contact sheet.
+- [x] `python3 scripts/contact_sheet.py --kind stickers` reviewed; level 48 re-rendered to remove printed text.
 
 ## Notes
 
