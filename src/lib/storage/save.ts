@@ -21,6 +21,10 @@ export interface LocaleProgress {
 	levelWords: Record<number, number[]>;
 	unlocked: Record<string, true>;
 	chapterStamps: number[];
+	/** Levels finished with every word on the first try. */
+	cleanLevels: number[];
+	/** Levels finished without pressing the hint button. */
+	noHelpLevels: number[];
 	/** Manual hint presses used, keyed `${mode}:${chapter}`. */
 	hintUsage: Record<string, number>;
 	metrics: LocaleMetrics;
@@ -87,6 +91,8 @@ export function defaultLocaleProgress(): LocaleProgress {
 		levelWords: {},
 		unlocked: {},
 		chapterStamps: [],
+		cleanLevels: [],
+		noHelpLevels: [],
 		hintUsage: {},
 		metrics: emptyMetrics()
 	};
@@ -120,6 +126,18 @@ function clamp(value: number, min: number, max: number): number {
 
 function count(value: unknown): number {
 	return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+}
+
+function sanitizeLevelList(value: unknown): number[] {
+	if (!Array.isArray(value)) return [];
+	return [
+		...new Set(
+			value.filter(
+				(level): level is number =>
+					typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= MAX_LEVEL
+			)
+		)
+	].sort((a, b) => a - b);
 }
 
 function sanitizeChapterMetrics(value: unknown): ChapterMetrics {
@@ -207,6 +225,9 @@ function sanitizeLocale(value: unknown): LocaleProgress {
 			)
 		].sort((a, b) => a - b);
 	}
+
+	progress.cleanLevels = sanitizeLevelList(value.cleanLevels);
+	progress.noHelpLevels = sanitizeLevelList(value.noHelpLevels);
 
 	if (isPlainObject(value.hintUsage)) {
 		for (const [key, used] of Object.entries(value.hintUsage)) {
@@ -498,6 +519,61 @@ export function markLevelComplete(data: SaveData, locale: Locale, level: number)
 	if (!progress.chapterStamps.includes(stamp)) {
 		progress.chapterStamps = [...progress.chapterStamps, stamp].sort((a, b) => a - b);
 	}
+}
+
+export type ChapterBadge = 'star' | 'firsttry' | 'nohints' | 'helpfree';
+
+export const BADGE_ORDER: ChapterBadge[] = ['star', 'firsttry', 'nohints', 'helpfree'];
+
+/** One sticker per cleared level; nothing is stored for them. */
+export function stickerLevels(progress: LocaleProgress): number[] {
+	return Array.from({ length: progress.clearedThrough }, (_, index) => index + 1);
+}
+
+function chapterLevels(chapter: number): number[] {
+	const start = (chapter - 1) * 10 + 1;
+	return Array.from({ length: 10 }, (_, index) => start + index);
+}
+
+/**
+ * Badges are derived, never stored. The level mark lists only ever grow, so a
+ * derived badge cannot be recomputed into a worse state.
+ */
+export function chapterBadges(progress: LocaleProgress, chapter: number): ChapterBadge[] {
+	if (!Number.isInteger(chapter) || chapter < 1 || chapter > 5) return [];
+	const levels = chapterLevels(chapter);
+	const clean = levels.every((level) => progress.cleanLevels.includes(level));
+	const quiet = levels.every((level) => progress.noHelpLevels.includes(level));
+	const badges: ChapterBadge[] = [];
+	if (progress.chapterStamps.includes(chapter)) badges.push('star');
+	if (clean) badges.push('firsttry');
+	if (quiet) badges.push('nohints');
+	if (clean && quiet) badges.push('helpfree');
+	return badges;
+}
+
+export function newlyEarnedBadges(before: ChapterBadge[], after: ChapterBadge[]): ChapterBadge[] {
+	return BADGE_ORDER.filter((badge) => after.includes(badge) && !before.includes(badge));
+}
+
+export function markCleanLevel(data: SaveData, locale: Locale, level: number): void {
+	addLevelMark(data, locale, 'cleanLevels', level);
+}
+
+export function markNoHelpLevel(data: SaveData, locale: Locale, level: number): void {
+	addLevelMark(data, locale, 'noHelpLevels', level);
+}
+
+function addLevelMark(
+	data: SaveData,
+	locale: Locale,
+	key: 'cleanLevels' | 'noHelpLevels',
+	level: number
+): void {
+	if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) return;
+	const marks = data.locales[locale][key];
+	if (marks.includes(level)) return;
+	data.locales[locale][key] = [...marks, level].sort((a, b) => a - b);
 }
 
 export function resetLevelWords(data: SaveData, locale: Locale, level: number): void {
