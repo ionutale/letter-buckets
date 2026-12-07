@@ -96,5 +96,16 @@
 	"voice_choice_hint": "Atinge o voce ca s-o auzi.",
 	"preparing_game": "Se pregătește jocul",
 	"download_failed": "Descărcare incompletă",
-	"downloading_package": "Se descarcă pachetul {n}"
+	"downloading_package": "Se descarcă pachetul {n}",
+	"album": "Album de abțibilduri",
+	"album_progress": "{done} din {total} abțibilduri",
+	"sticker_aria": "Abțibild pentru {theme}, nivelul {n}",
+	"sticker_empty": "Nivelul {n}, gol",
+	"badge_star": "Capitol complet",
+	"badge_firsttry": "Totul din prima încercare",
+	"badge_nohints": "Fără indicii",
+	"badge_helpfree": "Nu a cerut ajutor",
+	"badge_not_yet": "încă nu",
+	"sticker_new": "Abțibild nou",
+	"badges_new": "Insignă nouă"
 }

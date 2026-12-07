@@ -4,6 +4,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 
 const root = resolve('build');
 const port = Number(process.env.PORT ?? 4173);
+const host = process.env.HOST ?? '127.0.0.1';
 
 const TYPES = {
 	'.html': 'text/html; charset=utf-8',
@@ -64,6 +65,6 @@ createServer(async (request, response) => {
 	} catch {
 		response.writeHead(404).end('Not found');
 	}
-}).listen(port, '127.0.0.1', () => {
-	console.log(`Letter Buckets preview on http://127.0.0.1:${port}`);
+}).listen(port, host, () => {
+	console.log(`Letter Buckets preview on http://${host}:${port}`);
 });

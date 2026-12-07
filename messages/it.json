@@ -96,5 +96,16 @@
 	"voice_choice_hint": "Tocca una voce per ascoltarla.",
 	"preparing_game": "Preparazione del gioco",
 	"download_failed": "Download incompleto",
-	"downloading_package": "Scaricamento pacchetto {n}"
+	"downloading_package": "Scaricamento pacchetto {n}",
+	"album": "Album degli adesivi",
+	"album_progress": "{done} di {total} adesivi",
+	"sticker_aria": "Adesivo di {theme}, livello {n}",
+	"sticker_empty": "Livello {n}, vuoto",
+	"badge_star": "Capitolo completo",
+	"badge_firsttry": "Tutto al primo tentativo",
+	"badge_nohints": "Nessun suggerimento",
+	"badge_helpfree": "Mai chiesto aiuto",
+	"badge_not_yet": "non ancora",
+	"sticker_new": "Nuovo adesivo",
+	"badges_new": "Nuovo distintivo"
 }

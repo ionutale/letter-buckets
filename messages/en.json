@@ -96,5 +96,16 @@
 	"voice_choice_hint": "Tap a voice to hear it.",
 	"preparing_game": "Preparing the game",
 	"download_failed": "Download incomplete",
-	"downloading_package": "Downloading package {n}"
+	"downloading_package": "Downloading package {n}",
+	"album": "Sticker album",
+	"album_progress": "{done} of {total} stickers",
+	"sticker_aria": "Sticker for {theme}, level {n}",
+	"sticker_empty": "Level {n}, empty",
+	"badge_star": "Chapter complete",
+	"badge_firsttry": "All first try",
+	"badge_nohints": "No hints",
+	"badge_helpfree": "Never needed help",
+	"badge_not_yet": "not yet",
+	"sticker_new": "New sticker",
+	"badges_new": "New badge"
 }

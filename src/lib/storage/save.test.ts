@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	chapterBadges,
 	createWordMistakes,
 	currentLevel,
 	defaultSave,
@@ -613,5 +614,42 @@ describe('italian voice', () => {
 	it('ignores an unknown voice', () => {
 		expect(loadSave(store({ voice: 'someone-else' })).settings.voice).toBe('narratrice');
 		expect(loadSave(store({ voice: 42 })).settings.voice).toBe('narratrice');
+	});
+});
+
+describe('level marks', () => {
+	it('sanitizes marks from a hand-edited save', () => {
+		const data = loadSave(
+			storage(
+				JSON.stringify({
+					version: 1,
+					settings: {},
+					locales: {
+						en: {
+							clearedThrough: 50,
+							cleanLevels: [3, 3, 0, 51, '4', 4.5, null, 12],
+							noHelpLevels: 'nope'
+						}
+					}
+				})
+			)
+		);
+		expect(data.locales.en.cleanLevels).toEqual([3, 12]);
+		expect(data.locales.en.noHelpLevels).toEqual([]);
+	});
+
+	it('loads a save written before level marks existed', () => {
+		const data = loadSave(
+			storage(
+				JSON.stringify({
+					version: 1,
+					settings: {},
+					locales: { en: { clearedThrough: 20, chapterStamps: [1, 2] } }
+				})
+			)
+		);
+		expect(data.locales.en.cleanLevels).toEqual([]);
+		expect(data.locales.en.noHelpLevels).toEqual([]);
+		expect(chapterBadges(data.locales.en, 1)).toEqual(['star']);
 	});
 });

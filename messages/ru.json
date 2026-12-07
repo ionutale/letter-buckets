@@ -96,5 +96,16 @@
 	"voice_choice_hint": "Нажмите на голос, чтобы услышать его.",
 	"preparing_game": "Подготовка игры",
 	"download_failed": "Загрузка не завершена",
-	"downloading_package": "Загрузка пакета {n}"
+	"downloading_package": "Загрузка пакета {n}",
+	"album": "Альбом наклеек",
+	"album_progress": "{done} из {total} наклеек",
+	"sticker_aria": "Наклейка «{theme}», уровень {n}",
+	"sticker_empty": "Уровень {n}, пусто",
+	"badge_star": "Глава пройдена",
+	"badge_firsttry": "Всё с первой попытки",
+	"badge_nohints": "Без подсказок",
+	"badge_helpfree": "Ни разу не просил помощи",
+	"badge_not_yet": "ещё нет",
+	"sticker_new": "Новая наклейка",
+	"badges_new": "Новая награда"
 }

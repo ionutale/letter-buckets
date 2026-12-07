@@ -16,7 +16,7 @@ async function assertNoSeriousViolations(page: import('@playwright/test').Page) 
 	).toEqual([]);
 }
 
-test('home, map and settings have no serious axe violations', async ({ page }) => {
+test('home, map, settings, progress and album have no serious axe violations', async ({ page }) => {
 	await seedSave(page);
 	await page.goto('/en/');
 	await assertNoSeriousViolations(page);
@@ -28,6 +28,9 @@ test('home, map and settings have no serious axe violations', async ({ page }) =
 	await assertNoSeriousViolations(page);
 
 	await page.goto('/en/progress');
+	await assertNoSeriousViolations(page);
+
+	await page.goto('/en/album');
 	await assertNoSeriousViolations(page);
 });
 

@@ -14,6 +14,11 @@ PACKAGES = {
     "p2": ROOT / "static" / "art" / "p2" / "levels",
     "p3": ROOT / "static" / "art" / "p3" / "levels",
 }
+STICKERS = {
+    "p1": ROOT / "static" / "art" / "stickers",
+    "p2": ROOT / "static" / "art" / "p2" / "stickers",
+    "p3": ROOT / "static" / "art" / "p3" / "stickers",
+}
 OUT = ROOT / "candidates"
 THUMB = (240, 135)
 COLS = 5
@@ -24,11 +29,13 @@ LABEL = 22
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--package", choices=sorted(PACKAGES), default="p1")
+    parser.add_argument("--kind", choices=["levels", "stickers"], default="levels")
     args = parser.parse_args()
-    art = PACKAGES[args.package]
-    out = OUT / f"contact-sheet-{args.package}.png"
+    thumb = (120, 120) if args.kind == "stickers" else THUMB
+    art = (STICKERS if args.kind == "stickers" else PACKAGES)[args.package]
+    out = OUT / f"contact-sheet-{args.kind}-{args.package}.png"
 
-    sheet = Image.new("RGB", (COLS * THUMB[0], ROWS * (THUMB[1] + LABEL)), "#fdf6e9")
+    sheet = Image.new("RGB", (COLS * thumb[0], ROWS * (thumb[1] + LABEL)), "#fdf6e9")
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default()
 
@@ -38,12 +45,12 @@ def main() -> None:
             continue
         col = (index - 1) % COLS
         row = (index - 1) // COLS
-        x = col * THUMB[0]
-        y = row * (THUMB[1] + LABEL)
+        x = col * thumb[0]
+        y = row * (thumb[1] + LABEL)
         with Image.open(path) as image:
-            image = image.convert("RGB").resize(THUMB)
+            image = image.convert("RGB").resize(thumb)
             sheet.paste(image, (x, y))
-        draw.text((x + 6, y + THUMB[1] + 4), f"Level {index}", fill="#4a3b2f", font=font)
+        draw.text((x + 6, y + thumb[1] + 4), f"Level {index}", fill="#4a3b2f", font=font)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)

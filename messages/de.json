@@ -96,5 +96,16 @@
 	"voice_choice_hint": "Tippe auf eine Stimme, um sie zu hören.",
 	"preparing_game": "Spiel wird vorbereitet",
 	"download_failed": "Download unvollständig",
-	"downloading_package": "Paket {n} wird geladen"
+	"downloading_package": "Paket {n} wird geladen",
+	"album": "Stickeralbum",
+	"album_progress": "{done} von {total} Stickern",
+	"sticker_aria": "Sticker für {theme}, Level {n}",
+	"sticker_empty": "Level {n}, leer",
+	"badge_star": "Kapitel geschafft",
+	"badge_firsttry": "Alles beim ersten Versuch",
+	"badge_nohints": "Ohne Hinweise",
+	"badge_helpfree": "Nie Hilfe gebraucht",
+	"badge_not_yet": "noch nicht",
+	"sticker_new": "Neuer Sticker",
+	"badges_new": "Neue Auszeichnung"
 }

@@ -39,6 +39,8 @@ const packageLevels = files.filter((file) => /\/art\/p[23]\/levels\/l\d{2}\.webp
 const packageClues = files.filter((file) =>
 	/\/art\/p[23]\/words\/[a-z]{2}\/l\d{2}-w\d\.webp$/.test(file)
 );
+const stickers = files.filter((file) => /\/art\/stickers\/l\d{2}\.webp$/.test(file));
+const packageStickers = files.filter((file) => /\/art\/p[23]\/stickers\/l\d{2}\.webp$/.test(file));
 
 console.log(`build: ${(size / 1024 / 1024).toFixed(2)} MB`);
 console.log(
@@ -48,6 +50,7 @@ console.log(
 	`images: ${images.length}, word images: ${wordImages.length}, word clips: ${clips.length}, italian voice clips: ${italianVoiceClips.length}`
 );
 console.log(`package levels: ${packageLevels.length}, package clues: ${packageClues.length}`);
+console.log(`stickers: ${stickers.length}, package stickers: ${packageStickers.length}`);
 
 const largest = files
 	.map((file) => ({ file, bytes: statSync(file).size }))
@@ -85,6 +88,10 @@ if (packageLevels.length !== 100) {
 }
 if (packageClues.length !== 1500) {
 	console.error(`expected 1500 package clues, found ${packageClues.length}`);
+	process.exit(1);
+}
+if (stickers.length !== 50) {
+	console.error(`expected 50 package 1 stickers, found ${stickers.length}`);
 	process.exit(1);
 }
 console.log('size budget OK');

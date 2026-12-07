@@ -80,7 +80,9 @@ export function createLevelSession(
 	let lastHint = $state<HintAction | null>(null);
 	let hintsPaused = false;
 	let hintTimer: number | null = null;
-	let mistakesThisWord = false;
+	// One flag per word for the life of the session: closing the panel must
+	// not launder a mistake the child already made.
+	const mistakesByWord = new Set<number>();
 
 	function clearHintTimer(): void {
 		if (hintTimer !== null) {
@@ -138,7 +140,6 @@ export function createLevelSession(
 		openIndex = index;
 		hintStep = 0;
 		lastHint = null;
-		mistakesThisWord = false;
 
 		const entry = content.words[index];
 		const spec = buildPuzzle({ level, wordIndex: index, word: entry.word, locale });
@@ -164,7 +165,6 @@ export function createLevelSession(
 		word = null;
 		hintStep = 0;
 		lastHint = null;
-		mistakesThisWord = false;
 	}
 
 	function place(tileId: string, slot: number): PlaceResult {
@@ -177,7 +177,7 @@ export function createLevelSession(
 		word = result.state;
 		hintStep = 0;
 		lastHint = null;
-		if (result.outcome !== 'placed') mistakesThisWord = true;
+		if (result.outcome !== 'placed') mistakesByWord.add(index);
 		options.onAttempt?.(level, index, result.outcome === 'placed');
 		armHintTimer();
 
@@ -189,7 +189,7 @@ export function createLevelSession(
 
 			if (!notified.has(index)) {
 				notified.add(index);
-				options.onWordComplete?.(level, index, !mistakesThisWord);
+				options.onWordComplete?.(level, index, !mistakesByWord.has(index));
 			}
 
 			if (buckets.every((bucket) => bucket.status === 'done')) {
@@ -209,8 +209,12 @@ export function createLevelSession(
 			hintStep = 0;
 			lastHint = null;
 		}
-		const action = advanceHint();
-		if (action && action.kind !== 'locked') options.onHintUsed?.();
+		// Announce the press before the action runs: an auto-place can complete
+		// the last word synchronously, and the level page must already know a
+		// hint was used when that completion is reported.
+		const preview = word ? nextHintAction(word, hintStep) : null;
+		if (preview && preview.kind !== 'locked') options.onHintUsed?.();
+		advanceHint();
 	}
 
 	function noteInteraction(): void {
@@ -243,6 +247,7 @@ export function createLevelSession(
 		lastHint = null;
 		hintsPaused = false;
 		notified.clear();
+		mistakesByWord.clear();
 	}
 
 	return {

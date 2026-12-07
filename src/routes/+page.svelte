@@ -10,6 +10,7 @@
 		loadSave,
 		persistSave,
 		resolveActivePackage,
+		stickerLevels,
 		type SaveData
 	} from '#lib/storage/save.js';
 	import InstallHint from '#lib/components/InstallHint.svelte';
@@ -43,6 +44,7 @@
 	const chapter = $derived(Math.ceil(level / 10));
 	const words = $derived(data ? Object.keys(data.locales[locale].unlocked).length : 0);
 	const stamps = $derived(data ? data.locales[locale].chapterStamps : []);
+	const stickers = $derived(data ? stickerLevels(data.locales[locale]).length : 0);
 	const metrics = $derived(data?.locales[locale].metrics ?? null);
 	const attempts = $derived(metrics ? metrics.correctPlacements + metrics.wrongPlacements : 0);
 	const accuracy = $derived(
@@ -253,6 +255,21 @@
 				<span>
 					<strong>{m.word_book()}</strong>
 					<small>{m.words_unlocked({ done: words })}</small>
+				</span>
+			</a>
+			<a href={localizeHref('/album')}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path
+						d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linejoin="round"
+					/>
+				</svg>
+				<span>
+					<strong>{m.album()}</strong>
+					<small>{m.album_progress({ done: stickers, total: 50 })}</small>
 				</span>
 			</a>
 			<a href={localizeHref('/progress')}>
@@ -518,7 +535,7 @@
 	}
 	.shelf {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		border-top: 2px solid var(--lb-border);
 		padding-top: var(--lb-space-3);
 	}
