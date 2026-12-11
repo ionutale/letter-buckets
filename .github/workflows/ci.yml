@@ -20,5 +20,6 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: node scripts/check_build_size.mjs
+      - run: node scripts/validate_assets.mjs --images-only --packages
       - run: pnpm exec playwright install --with-deps chromium webkit firefox
       - run: pnpm test:e2e

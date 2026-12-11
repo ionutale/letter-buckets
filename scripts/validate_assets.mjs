@@ -17,6 +17,35 @@ const issues = [];
 
 const pad = (n) => String(n).padStart(2, '0');
 
+const STICKER_MIN_BYTES = 1024;
+const STICKER_SIZE = 256;
+
+/** Reads a WebP canvas size from its header, without an image dependency. */
+function webpSize(file) {
+	const buffer = readFileSync(file);
+	if (buffer.length < 30) return null;
+	if (buffer.toString('latin1', 0, 4) !== 'RIFF') return null;
+	if (buffer.toString('latin1', 8, 12) !== 'WEBP') return null;
+	const chunk = buffer.toString('latin1', 12, 16);
+	if (chunk === 'VP8 ') {
+		// Lossy: 3-byte frame tag, 3-byte start code, then 14-bit dimensions.
+		if (buffer[23] !== 0x9d || buffer[24] !== 0x01 || buffer[25] !== 0x2a) return null;
+		return {
+			width: buffer.readUInt16LE(26) & 0x3fff,
+			height: buffer.readUInt16LE(28) & 0x3fff
+		};
+	}
+	if (chunk === 'VP8L') {
+		if (buffer[20] !== 0x2f) return null;
+		const bits = buffer.readUInt32LE(21);
+		return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+	}
+	if (chunk === 'VP8X') {
+		return { width: buffer.readUIntLE(24, 3) + 1, height: buffer.readUIntLE(27, 3) + 1 };
+	}
+	return null;
+}
+
 const VOICES = JSON.parse(readFileSync('scripts/voices.json', 'utf8'));
 
 /** Only Italian stores clips per narrator; the others have one default voice. */
@@ -76,7 +105,23 @@ for (const pkg of PACKAGES) {
 
 	for (let level = 1; level <= 50; level++) {
 		const sticker = `${pkg.art}/stickers/l${pad(level)}.webp`;
-		if (!existsSync(sticker)) issues.push(`missing sticker ${sticker}`);
+		if (!existsSync(sticker)) {
+			issues.push(`missing sticker ${sticker}`);
+			continue;
+		}
+		const bytes = statSync(sticker).size;
+		if (bytes <= STICKER_MIN_BYTES) {
+			issues.push(`sticker under 1 KB (${bytes} bytes): ${sticker}`);
+			continue;
+		}
+		const size = webpSize(sticker);
+		if (!size) {
+			issues.push(`sticker is not a readable WebP: ${sticker}`);
+		} else if (size.width !== STICKER_SIZE || size.height !== STICKER_SIZE) {
+			issues.push(
+				`sticker is ${size.width}x${size.height}, expected ${STICKER_SIZE}x${STICKER_SIZE}: ${sticker}`
+			);
+		}
 	}
 
 	if (imagesOnly) continue;

@@ -5,6 +5,9 @@ const ROOT = 'build';
 const INSTALL_BUDGET = 1.5 * 1024 * 1024;
 const files = [];
 
+const pad = (n) => String(n).padStart(2, '0');
+const LEVEL_FILES = Array.from({ length: 50 }, (_, index) => `l${pad(index + 1)}.webp`);
+
 function walk(dir) {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const path = join(dir, entry.name);
@@ -23,6 +26,22 @@ function isPrecached(file) {
 	if (path.startsWith('manifests/')) return false;
 	if (path.startsWith('audio/sfx/') || path.startsWith('audio/music/')) return true;
 	return !path.startsWith('art/') && !path.startsWith('audio/');
+}
+
+/**
+ * The level folder must hold exactly `l01.webp` … `l50.webp`. Counting files
+ * is not enough: a missing l27 and a stray l51 would still add up to 50.
+ */
+function exactLevelSet(folder) {
+	const prefix = `${folder}/`;
+	const actual = files
+		.map((file) => relative(ROOT, file).split(sep).join('/'))
+		.filter((path) => path.startsWith(prefix) && !path.slice(prefix.length).includes('/'))
+		.map((path) => path.slice(prefix.length));
+	return {
+		missing: LEVEL_FILES.filter((name) => !actual.includes(name)),
+		extra: actual.filter((name) => !LEVEL_FILES.includes(name)).sort()
+	};
 }
 
 walk(ROOT);
@@ -93,16 +112,17 @@ if (packageClues.length !== 1500) {
 	console.error(`expected 1500 package clues, found ${packageClues.length}`);
 	process.exit(1);
 }
-if (stickers.length !== 50) {
-	console.error(`expected 50 package 1 stickers, found ${stickers.length}`);
-	process.exit(1);
-}
-if (p2Stickers.length !== 50) {
-	console.error(`expected 50 package 2 stickers, found ${p2Stickers.length}`);
-	process.exit(1);
-}
-if (p3Stickers.length !== 50) {
-	console.error(`expected 50 package 3 stickers, found ${p3Stickers.length}`);
-	process.exit(1);
+for (const [folder, label] of [
+	['art/stickers', 'package 1'],
+	['art/p2/stickers', 'package 2'],
+	['art/p3/stickers', 'package 3']
+]) {
+	const { missing, extra } = exactLevelSet(folder);
+	if (missing.length > 0 || extra.length > 0) {
+		console.error(
+			`${label} stickers are not exactly l01–l50: missing ${missing.join(', ') || 'none'}; unexpected ${extra.join(', ') || 'none'}`
+		);
+		process.exit(1);
+	}
 }
 console.log('size budget OK');
