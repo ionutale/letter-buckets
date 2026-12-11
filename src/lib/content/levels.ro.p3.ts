@@ -23,7 +23,7 @@ export const roP3: LocaleContent = {
 		level(17, 'Coș de fructe', 'STRUGURI', 'PEPENE', 'CIREȘE'),
 		level(18, 'Legume', 'CEAPĂ', 'DOVLEAC', 'FASOLE'),
 		level(19, 'Picnic', 'COȘULEȚ', 'PĂTURĂ', 'SANDVIȘ'),
-		level(20, 'Mâncare de petrecere', 'POPCORN', 'LIMONADĂ', 'COVRIJI'),
+		level(20, 'Mâncare de petrecere', 'POPCORN', 'LIMONADĂ', 'COVRIGI'),
 		level(21, 'Zi de naștere', 'TORT', 'BALON', 'LUMÂNARE'),
 		level(22, 'Anul nou', 'CEAS', 'CONFETI', 'FOCURI'),
 		level(23, 'Festival de primăvară', 'FLORI', 'FUNDĂ', 'PARADĂ'),

@@ -24,7 +24,7 @@ export const roP2: LocaleContent = {
 		level(18, 'Supermarket', 'CĂRUCIOR', 'RAION', 'CASIER'),
 		level(19, 'Poștă', 'TIMBRU', 'COLET', 'CARTE'),
 		level(20, 'Aeroport', 'BAGAJE', 'VALIZĂ', 'AEROPORT'),
-		level(21, 'Calculator', 'ECRAN', 'ȘORICEL', 'TASTI'),
+		level(21, 'Calculator', 'ECRAN', 'ȘORICEL', 'TASTE'),
 		level(22, 'Telefon', 'CAMERĂ', 'DIFUZOR', 'CABLU'),
 		level(23, 'Televizor', 'BUTON', 'CANAL', 'ANTENĂ'),
 		level(24, 'Radio', 'MUZICĂ', 'DIFUZOR', 'UNDĂ'),
