@@ -1,0 +1,3 @@
+# Build a fully native SwiftUI app, not a web wrapper
+
+The web game is a static SvelteKit SPA, but the App Store version must feel like a native iPhone game and use native audio, haptics, offline storage and Game Center. We will build a fully native SwiftUI app that shares only content and assets with the web game, and explicitly reject WKWebView, Capacitor, React Native and a game engine. The cost is a native reimplementation of the puzzle, save, audio and navigation layers; the benefit is a real App Store product instead of a website in a shell, with no review risk from a thin wrapper and no web runtime in the app.
