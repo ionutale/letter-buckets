@@ -1,0 +1,77 @@
+name: LetterBuckets
+options:
+  bundleIdPrefix: com.aiu-media
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    GENERATE_INFOPLIST_FILE: NO
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: V3YLAFRD23
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+
+targets:
+  LetterBuckets:
+    type: application
+    platform: iOS
+    sources:
+      - path: LetterBuckets
+        excludes:
+          - Resources/Info.plist
+          - LetterBuckets.entitlements
+      - path: Generated/Content
+        type: folder
+        buildPhase: resources
+    info:
+      path: LetterBuckets/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Letter Buckets
+        CFBundleName: Letter Buckets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aiu-media.letterbuckets
+        PRODUCT_NAME: LetterBuckets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_ENTITLEMENTS: LetterBuckets/LetterBuckets.entitlements
+      configs:
+        Debug:
+          CODE_SIGNING_ALLOWED: "NO"
+        Release:
+          CODE_SIGNING_ALLOWED: "YES"
+          CODE_SIGNING_REQUIRED: "YES"
+          CODE_SIGN_STYLE: Automatic
+    scheme:
+      testTargets:
+        - LetterBucketsTests
+        - LetterBucketsUITests
+
+  LetterBucketsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [LetterBucketsTests]
+    dependencies:
+      - target: LetterBuckets
+
+  LetterBucketsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [LetterBucketsUITests]
+    dependencies:
+      - target: LetterBuckets
