@@ -74,6 +74,11 @@ for (const pkg of PACKAGES) {
 		}
 	}
 
+	for (let level = 1; level <= 50; level++) {
+		const sticker = `${pkg.art}/stickers/l${pad(level)}.webp`;
+		if (!existsSync(sticker)) issues.push(`missing sticker ${sticker}`);
+	}
+
 	if (imagesOnly) continue;
 
 	for (const locale of locales) {
