@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// One bucket in the level. A done bucket can be reopened to review the solved
@@ -32,22 +33,25 @@ enum HintAction: Equatable {
 /// It never writes the save; the owning screen persists the callbacks so
 /// leaving, reopening and backgrounding cannot launder a mistake or a hint.
 @MainActor
-final class LevelSession {
+final class LevelSession: ObservableObject {
     // MARK: - Level
 
     let level: Int
     let language: AppLanguage
     let content: LevelContent
 
-    private(set) var buckets: [Bucket]
-    private(set) var openIndex: Int?
-    private(set) var word: PuzzleState?
-    private(set) var isLevelComplete = false
+    // The play surface (word panel) observes the session directly. Without
+    // these publishers a placement, a hint pulse, a wrong-word suggestion or
+    // the done state only redrew when an unrelated progress write happened.
+    @Published private(set) var buckets: [Bucket]
+    @Published private(set) var openIndex: Int?
+    @Published private(set) var word: PuzzleState?
+    @Published private(set) var isLevelComplete = false
 
     /// 0 idle, 1 slot pulsed, 2 tile pulsed, 3 the chain stopped after an
     /// automatic placement.
-    private(set) var hintStep = 0
-    private(set) var lastHint: HintAction?
+    @Published private(set) var hintStep = 0
+    @Published private(set) var lastHint: HintAction?
 
     /// Manual-hint evidence for this level. It survives closing the panel and
     /// belongs to the level, not the word.

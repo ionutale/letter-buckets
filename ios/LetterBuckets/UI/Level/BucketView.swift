@@ -153,9 +153,9 @@ struct BucketView: View {
 
     private var accessibilityLabel: String {
         if status == .done, let word, !word.isEmpty {
-            return String(localized: "Word \(number), done, \(word)")
+            return String(localized: "Bucket \(number), done, \(word)")
         }
-        return String(localized: "Word \(number)")
+        return String(localized: "Bucket \(number)")
     }
 }
 

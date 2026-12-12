@@ -11,6 +11,8 @@ struct LevelView: View {
     @ObservedObject var model: AppModel
     let level: Int
 
+    @AccessibilityFocusState private var focusedBucket: Int?
+
     private var session: LevelSession? { model.session }
     private var content: LevelContent? { model.levelContent(level) }
 
@@ -20,10 +22,14 @@ struct LevelView: View {
 
     private var isComplete: Bool { session?.isLevelComplete == true }
 
+    private var showsCoach: Bool {
+        level == 1 && !model.coachDone && !isComplete && model.wordPanel == nil
+    }
+
     private let bucketColors: [Color] = [Theme.sage, Theme.ochre, Theme.berry]
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             Theme.paper.ignoresSafeArea()
 
             VStack(spacing: Theme.space4) {
@@ -43,6 +49,18 @@ struct LevelView: View {
             .padding(.top, Theme.space2)
             .padding(.bottom, Theme.space4)
             .frame(maxWidth: 480)
+
+            if showsCoach {
+                CoachMarkView(step: 1, onDismiss: { model.dismissCoach() })
+                    .padding(.horizontal, Theme.space4)
+                    .padding(.bottom, Theme.space4)
+            }
+        }
+        .onChange(of: model.wordPanel) { oldValue, newValue in
+            // Task 12 traps focus in the panel cover; when the cover closes,
+            // put VoiceOver back on the bucket that was opened.
+            guard let oldValue, newValue == nil else { return }
+            focusedBucket = oldValue.wordIndex
         }
     }
 
@@ -139,6 +157,7 @@ struct LevelView: View {
                     color: bucketColors.indices.contains(index) ? bucketColors[index] : Theme.sage,
                     onTap: { model.openBucket(index) }
                 )
+                .accessibilityFocused($focusedBucket, equals: index)
             }
         }
         .accessibilityElement(children: .contain)

@@ -38,6 +38,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var downloadCardWorld: WorldID?
 
     private var cancellables: Set<AnyCancellable> = []
+    /// The idle hint cadence for sessions this model creates. Production waits
+    /// 10 s; `--ui-test` shortens it so no test waits a real 10 s.
+    private let hintInterval: TimeInterval
 
     // MARK: - Init
 
@@ -46,13 +49,15 @@ final class AppModel: ObservableObject {
         progress: ProgressStore,
         audio: AudioEngine,
         downloads: DownloadManager,
-        gameCenter: GameCenterProviding? = nil
+        gameCenter: GameCenterProviding? = nil,
+        hintInterval: TimeInterval = 10
     ) {
         self.content = content
         self.progress = progress
         self.audio = audio
         self.downloads = downloads
         self.gameCenter = gameCenter
+        self.hintInterval = hintInterval
 
         // A save can name a world that is locked in the current language or
         // whose pack was deleted outside the app. Never open the home on a
@@ -380,6 +385,64 @@ final class AppModel: ObservableObject {
         session = makeSession(level: current.level, world: activeWorld)
     }
 
+    // MARK: - Word panel
+
+    /// The panel's close action. The cover dismisses by clearing the carrier,
+    /// so close is always `closeWord()` + `wordPanel = nil` — never `goBack()`,
+    /// which would leave the level and drop the session.
+    func closeWordPanel() {
+        session?.closeWord()
+        audio.stopVoice()
+        wordPanel = nil
+    }
+
+    /// The panel's speaker button. The clip path lives in `WordContent.audio`,
+    /// resolved by the engine; the view never builds a bundle or pack path.
+    func hearWord() {
+        guard
+            let session,
+            let index = session.openIndex,
+            session.content.words.indices.contains(index)
+        else { return }
+        audio.playVoice(
+            language: language,
+            voice: progress.settings.voice,
+            word: session.content.words[index]
+        )
+    }
+
+    /// A completed word: the warm chime first, then the word itself. The engine
+    /// never overlaps an effect with a voice, so the clip follows the chime
+    /// instead of cancelling it.
+    func playWordCompletion() {
+        audio.playSFX("word-complete")
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard let self, self.wordPanel != nil else { return }
+            self.hearWord()
+        }
+    }
+
+    /// Remaining manual hints for the panel's level, in the active world and
+    /// language. Easy mode reports an unlimited reserve.
+    func hintsRemaining(level: Int) -> Int {
+        progress.hintsRemaining(
+            mode: mode,
+            level: level,
+            world: activeWorld,
+            language: language
+        )
+    }
+
+    var isHintBudgetUnlimited: Bool { mode.hintsPerChapter == nil }
+
+    var coachDone: Bool { progress.settings.coachDone }
+
+    /// Dismisses coach step 1 or 2. “How to play” in Settings resets the flag.
+    func dismissCoach() {
+        progress.setCoachDone(true)
+    }
+
     // MARK: - Downloads
 
     /// Starts or retries one world's pack. The card stays on screen while the
@@ -494,6 +557,7 @@ final class AppModel: ObservableObject {
                 language: language
             )
         }
+        session.hintInterval = hintInterval
         return session
     }
 }
@@ -540,11 +604,20 @@ extension AppModel {
     /// world 2, so the preparation card can be asserted from a non-home route
     /// without the network or a saved pack. `.finishedLevel` restores level 1
     /// with all three words done and reopens it; `.laterChapter` clears levels
-    /// 1–40 so the map opens on chapter 5, whose tab starts off screen. All of
-    /// them use the isolated save and the offline pack client.
+    /// 1–40 so the map opens on chapter 5, whose tab starts off screen.
+    /// `.hardHints` selects Hard mode and dismisses the coach so a spent manual
+    /// hint is visible as 5 → 4. `.twoGapLevel` clears levels 1–4 and opens
+    /// level 5, whose words hide two letters. All of them use the isolated save
+    /// and the offline pack client.
+    ///
+    /// `hintInterval` is the idle hint cadence for every session the model
+    /// creates. 8 s keeps the chain shorter than production without racing an
+    /// ordinary UI test; `--ui-test-fast-hints` passes a quarter second for the
+    /// test that exercises the automatic chain.
     static func uiTest(
         content: ContentBundle,
-        scenario: UITestScenario = .clean
+        scenario: UITestScenario = .clean,
+        hintInterval: TimeInterval = 8
     ) -> AppModel {
         let suiteName = "letter-buckets.ui-test"
         let key = "letter-buckets.ui-test.save"
@@ -574,6 +647,14 @@ extension AppModel {
             for level in 1...40 {
                 progress.markLevelComplete(level: level, world: .p1, language: .en)
             }
+        case .hardHints:
+            progress.setMode(.hard)
+            progress.setCoachDone(true)
+        case .twoGapLevel:
+            for level in 1...4 {
+                progress.markLevelComplete(level: level, world: .p1, language: .en)
+            }
+            progress.setCoachDone(true)
         case .clean:
             break
         }
@@ -599,7 +680,8 @@ extension AppModel {
             content: content,
             progress: progress,
             audio: audio,
-            downloads: downloads
+            downloads: downloads,
+            hintInterval: hintInterval
         )
 
         switch scenario {
@@ -611,7 +693,10 @@ extension AppModel {
             model.openLevel(1)
         case .laterChapter:
             model.openLevelMap()
-        case .clean:
+        case .twoGapLevel:
+            model.openLevelMap()
+            model.openLevel(5)
+        case .hardHints, .clean:
             break
         }
         return model
@@ -642,12 +727,21 @@ enum UITestScenario: Equatable {
     /// Levels 1–40 are cleared, so the map opens on chapter 5 and its selected
     /// tab starts off the right edge of the phone-width tab row.
     case laterChapter
+    /// Hard mode with the coach dismissed: a manual hint is visible as 5 → 4.
+    case hardHints
+    /// Levels 1–4 cleared; level 5 is open, whose words hide two letters so a
+    /// wrong drag has a second empty gap to prove itself against.
+    case twoGapLevel
 }
 
-/// Data carrier for the Task 12 word panel.
-struct WordPanelState: Equatable {
+/// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`
+/// present it with `fullScreenCover(item:)`; the id changes only when a
+/// different word is opened.
+struct WordPanelState: Equatable, Identifiable {
     var level: Int
     var wordIndex: Int
+
+    var id: String { "\(level):\(wordIndex)" }
 }
 
 /// Data carrier for the Task 13 level-complete overlay.

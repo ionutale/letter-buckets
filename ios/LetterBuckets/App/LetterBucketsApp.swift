@@ -10,6 +10,7 @@ struct LetterBucketsApp: App {
     private let launch: Launch
     private let isUITest: Bool
     private let uiTestScenario: UITestScenario
+    private let uiTestHintInterval: TimeInterval
 
     init() {
         let arguments = CommandLine.arguments
@@ -20,9 +21,14 @@ struct LetterBucketsApp: App {
             uiTestScenario = .finishedLevel
         } else if arguments.contains("--ui-test-later-chapter") {
             uiTestScenario = .laterChapter
+        } else if arguments.contains("--ui-test-hard-hints") {
+            uiTestScenario = .hardHints
+        } else if arguments.contains("--ui-test-two-gaps") {
+            uiTestScenario = .twoGapLevel
         } else {
             uiTestScenario = .clean
         }
+        uiTestHintInterval = arguments.contains("--ui-test-fast-hints") ? 0.25 : 8
 
         do {
             launch = .ready(try ContentLoader.load(bundle: .main))
@@ -41,7 +47,8 @@ struct LetterBucketsApp: App {
                     AppRoot(
                         content: content,
                         isUITest: isUITest,
-                        uiTestScenario: uiTestScenario
+                        uiTestScenario: uiTestScenario,
+                        uiTestHintInterval: uiTestHintInterval
                     )
                 case let .failed(error):
                     ContentErrorView(error: error)
@@ -57,10 +64,19 @@ private struct AppRoot: View {
     @StateObject private var model: AppModel
 
     @MainActor
-    init(content: ContentBundle, isUITest: Bool, uiTestScenario: UITestScenario) {
+    init(
+        content: ContentBundle,
+        isUITest: Bool,
+        uiTestScenario: UITestScenario,
+        uiTestHintInterval: TimeInterval
+    ) {
         _model = StateObject(
             wrappedValue: isUITest
-                ? AppModel.uiTest(content: content, scenario: uiTestScenario)
+                ? AppModel.uiTest(
+                    content: content,
+                    scenario: uiTestScenario,
+                    hintInterval: uiTestHintInterval
+                )
                 : AppModel.live(content: content)
         )
     }

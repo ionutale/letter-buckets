@@ -64,6 +64,15 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             model.audio.handleScenePhase(phase)
         }
+        .fullScreenCover(item: $model.wordPanel) { state in
+            if let session = model.session {
+                WordPanelView(model: model, session: session, state: state)
+            } else {
+                // A damaged route without a session must not leave a blank
+                // cover; close it immediately.
+                Color.clear.onAppear { model.wordPanel = nil }
+            }
+        }
     }
 
     private func downloadOverlay(for world: WorldID) -> some View {
