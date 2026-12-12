@@ -99,7 +99,9 @@ final class DownloadManager: ObservableObject {
             return status
         }
 
-        let status: PackStatus = pack.isValid && store.isReady(pack) ? .ready : .missing
+        let status: PackStatus = pack.isValid && store.isReady(pack, expectedVersion: config.expectedVersion)
+            ? .ready
+            : .missing
         diskStatuses[pack] = status
         return status
     }
@@ -137,7 +139,7 @@ final class DownloadManager: ObservableObject {
         if case .downloading = statuses[pack] {
             return
         }
-        if pack.isValid, store.isReady(pack) {
+        if pack.isValid, store.isReady(pack, expectedVersion: config.expectedVersion) {
             set(.ready, for: pack)
             return
         }
@@ -185,14 +187,28 @@ final class DownloadManager: ObservableObject {
             throw PackError.emptyManifest
         }
 
-        let declaredBytes = manifest.files.reduce(0) { $0 + $1.bytes }
-        guard declaredBytes == manifest.totalBytes else {
-            throw PackError.invalidFile(path: PackPath.manifestName)
-        }
+        // Validate every entry before summing: decoding accepts Int.max and
+        // negative sizes, and an overflowing sum must fail readably rather
+        // than trap.
         for file in manifest.files {
-            guard file.bytes >= 0, PackPath.isSafeRelative(file.path) else {
+            guard PackPath.isSafeRelative(file.path) else {
                 throw PackError.unsafePath(path: file.path)
             }
+            guard file.bytes >= 0 else {
+                throw PackError.invalidFile(path: file.path)
+            }
+        }
+
+        var declaredBytes = 0
+        for file in manifest.files {
+            let (sum, overflow) = declaredBytes.addingReportingOverflow(file.bytes)
+            guard !overflow else {
+                throw PackError.invalidFile(path: PackPath.manifestName)
+            }
+            declaredBytes = sum
+        }
+        guard declaredBytes == manifest.totalBytes else {
+            throw PackError.invalidFile(path: PackPath.manifestName)
         }
 
         // Clear before downloading: a retry must not inherit stray files from

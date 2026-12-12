@@ -69,13 +69,14 @@ struct PackStore: Sendable {
 
     // MARK: - Readiness
 
-    /// A pack is ready only when its manifest decodes, names the same scope,
+    /// A pack is ready only when its manifest decodes, matches
+    /// `expectedVersion` (the bundled content version), names the same scope,
     /// lists at least one file and every listed file is present with the
     /// expected byte count.
-    func isReady(_ pack: PackLocation) -> Bool {
+    func isReady(_ pack: PackLocation, expectedVersion: Int) -> Bool {
         guard pack.isValid,
               let manifest = readManifest(pack),
-              manifest.version > 0,
+              manifest.version == expectedVersion,
               manifest.world == pack.world.rawValue,
               manifest.language == pack.language.rawValue,
               manifest.voice == pack.voice,

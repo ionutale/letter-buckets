@@ -116,6 +116,36 @@ final class DownloadManagerTests: XCTestCase {
         XCTAssertTrue(requests.isEmpty, "A completed pack must not hit the network")
     }
 
+    func testWrongVersionPackOnDiskIsNotReadyAndRedownloads() async throws {
+        let pack = makePack()
+        let stale = makeManifest(paths: Self.defaultPaths, version: 2)
+        try writePack(stale, pack: pack)
+
+        // The stale pack is complete on disk, just for the old content version.
+        XCTAssertEqual(store.readManifest(pack)?.version, 2)
+        XCTAssertEqual(
+            try Data(contentsOf: store.packDirectory(for: pack).appendingPathComponent("plates/l01.webp")),
+            payload("plates/l01.webp")
+        )
+
+        let fresh = makeManifest(paths: Self.defaultPaths, version: 1)
+        let client = MockPackClient(manifests: [pack: fresh])
+        let manager = makeManager(client, expectedVersion: 1)
+
+        XCTAssertEqual(status(manager, pack), .missing, "A stale pack version must not be ready")
+        XCTAssertFalse(manager.isReady(world: pack.world, language: pack.language, voice: pack.voice))
+        XCTAssertNil(
+            manager.localURL(for: "plates/l01.webp", world: pack.world, language: pack.language, voice: pack.voice)
+        )
+
+        await manager.ensurePack(world: pack.world, language: pack.language, voice: pack.voice)
+
+        XCTAssertEqual(status(manager, pack), .ready)
+        XCTAssertEqual(store.readManifest(pack)?.version, 1, "The pack must be re-downloaded at the expected version")
+        let requests = await client.manifestRequests
+        XCTAssertEqual(requests, [pack], "A stale pack must trigger a fresh manifest fetch")
+    }
+
     // MARK: - Failure and retry
 
     func testChecksumMismatchDeletesBadFileFailsAndRetriesCleanly() async throws {
@@ -278,6 +308,50 @@ final class DownloadManagerTests: XCTestCase {
         )
         let requested = await client.requestedPaths
         XCTAssertTrue(requested.isEmpty)
+    }
+
+    func testOverflowingOrNegativeManifestBytesFailInsteadOfCrashing() async throws {
+        let sha = String(repeating: "0", count: 64)
+        let overflowingPack = makePack(.p2, .en)
+        let overflowing = PackManifest(
+            version: 1,
+            world: "p2",
+            language: "en",
+            voice: "default",
+            totalBytes: Int.max,
+            files: [
+                PackFile(path: "plates/l01.webp", bytes: Int.max, sha256: sha),
+                PackFile(path: "plates/l02.webp", bytes: Int.max, sha256: sha)
+            ]
+        )
+        let negativePack = makePack(.p3, .en)
+        let negative = PackManifest(
+            version: 1,
+            world: "p3",
+            language: "en",
+            voice: "default",
+            totalBytes: -1,
+            files: [PackFile(path: "plates/l01.webp", bytes: -1, sha256: sha)]
+        )
+        let client = MockPackClient(manifests: [overflowingPack: overflowing, negativePack: negative])
+        let manager = makeManager(client)
+
+        await manager.ensurePack(world: .p2, language: .en, voice: "default")
+        guard case let .failed(overflowMessage) = status(manager, overflowingPack) else {
+            return XCTFail("Expected failed, got \(status(manager, overflowingPack))")
+        }
+        XCTAssertTrue(overflowMessage.lowercased().contains("damaged"), overflowMessage)
+        XCTAssertFalse(manager.isReady(world: .p2, language: .en, voice: "default"))
+
+        await manager.ensurePack(world: .p3, language: .en, voice: "default")
+        guard case let .failed(negativeMessage) = status(manager, negativePack) else {
+            return XCTFail("Expected failed, got \(status(manager, negativePack))")
+        }
+        XCTAssertTrue(negativeMessage.lowercased().contains("damaged"), negativeMessage)
+        XCTAssertFalse(manager.isReady(world: .p3, language: .en, voice: "default"))
+
+        let requested = await client.requestedPaths
+        XCTAssertTrue(requested.isEmpty, "An invalid manifest must not download assets")
     }
 
     // MARK: - Scope
