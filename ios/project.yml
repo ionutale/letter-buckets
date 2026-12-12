@@ -65,7 +65,14 @@ targets:
   LetterBucketsTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [LetterBucketsTests]
+    sources:
+      - path: LetterBucketsTests
+      # The web parity oracle is generated into Generated/Fixtures (gitignored),
+      # so it is copied into the test bundle as a folder resource.
+      - path: Generated/Fixtures
+        type: folder
+        buildPhase: resources
+        optional: true
     dependencies:
       - target: LetterBuckets
 
