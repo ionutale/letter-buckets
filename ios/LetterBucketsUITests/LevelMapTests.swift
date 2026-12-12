@@ -133,6 +133,101 @@ final class LevelMapTests: XCTestCase {
             "Play again only appears when all three buckets are done."
         )
     }
+
+    /// A finished level reopened from its done tile is complete on entry. The
+    /// level screen must show “Play again” without waiting for a word to be
+    /// solved, and the action must reset the level.
+    func testReopenedFinishedLevelOffersPlayAgain() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test", "--ui-test-finished-level"]
+        app.launch()
+
+        XCTAssertTrue(
+            app.buttons["level.back"].waitForExistence(timeout: 10),
+            "The finished-level fixture must open its level."
+        )
+        XCTAssertEqual(
+            app.staticTexts["level.doneCount"].label,
+            "3 of 3 words done",
+            "All three restored words are done."
+        )
+        for index in 0..<3 {
+            XCTAssertEqual(
+                app.buttons["level.bucket.\(index)"].value as? String,
+                "Done",
+                "Restored bucket \(index) must be done."
+            )
+        }
+
+        let playAgain = app.buttons["level.playAgain"]
+        XCTAssertTrue(
+            playAgain.waitForExistence(timeout: 3),
+            "A reopened finished level must offer Play again."
+        )
+
+        playAgain.tap()
+
+        XCTAssertEqual(
+            waitUntilGone(playAgain),
+            .completed,
+            "Play again must reset the level and hide itself."
+        )
+        XCTAssertEqual(app.staticTexts["level.doneCount"].label, "0 of 3 words done")
+        XCTAssertEqual(app.buttons["level.bucket.0"].value as? String, "Closed")
+    }
+
+    /// The map opens on the chapter that holds the current level. Chapter 5 is
+    /// off the right edge of a phone-width tab row, so the tab must scroll into
+    /// view (and stay tappable) when the map appears on a later chapter.
+    func testMapScrollsTheSelectedChapterIntoView() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test", "--ui-test-later-chapter"]
+        app.launch()
+
+        let chapterFive = app.buttons["map.chapter.5"]
+        XCTAssertTrue(
+            chapterFive.waitForExistence(timeout: 10),
+            "The later-chapter fixture must open the level map."
+        )
+        XCTAssertEqual(
+            waitUntilHittable(chapterFive),
+            .completed,
+            "The selected chapter tab must be on screen when the map opens."
+        )
+        XCTAssertTrue(
+            chapterFive.isSelected,
+            "Chapter 5 holds the current level and must be the selected tab."
+        )
+        XCTAssertTrue(
+            app.buttons["map.level.41"].exists,
+            "Chapter 5 must show the current level."
+        )
+        XCTAssertEqual(app.buttons["map.level.41"].value as? String, "Current")
+    }
+
+    // MARK: - Helpers
+
+    private func waitUntilHittable(
+        _ element: XCUIElement,
+        timeout: TimeInterval = 3
+    ) -> XCTWaiter.Result {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "isHittable == true"),
+            object: element
+        )
+        return XCTWaiter().wait(for: [expectation], timeout: timeout)
+    }
+
+    private func waitUntilGone(
+        _ element: XCUIElement,
+        timeout: TimeInterval = 3
+    ) -> XCTWaiter.Result {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"),
+            object: element
+        )
+        return XCTWaiter().wait(for: [expectation], timeout: timeout)
+    }
 }
 
 /// The app target and the UI-test target do not share code, so the grid size is

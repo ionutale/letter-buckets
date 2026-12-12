@@ -352,9 +352,14 @@ final class AppModel: ObservableObject {
 
     /// Opens one bucket and asks the word panel to show it. Task 12 mounts the
     /// panel; the session and the voice are already here.
+    ///
+    /// The idle hint chain is paused straight away: it would otherwise arm a
+    /// 10 s auto-place behind a level with no panel on screen. Task 12 calls
+    /// `session.resumeHints()` when the panel appears.
     func openBucket(_ index: Int) {
         guard let session, session.content.words.indices.contains(index) else { return }
         session.openBucket(index)
+        session.pauseHints()
         wordPanel = WordPanelState(level: session.level, wordIndex: index)
         audio.playVoice(
             language: language,
@@ -533,7 +538,10 @@ extension AppModel {
     /// `scenario` is a deterministic fixture. `.clean` is the real home;
     /// `.unreadyWorldOverLevelMap` clears world 1, opens its map and asks for
     /// world 2, so the preparation card can be asserted from a non-home route
-    /// without the network or a saved pack.
+    /// without the network or a saved pack. `.finishedLevel` restores level 1
+    /// with all three words done and reopens it; `.laterChapter` clears levels
+    /// 1–40 so the map opens on chapter 5, whose tab starts off screen. All of
+    /// them use the isolated save and the offline pack client.
     static func uiTest(
         content: ContentBundle,
         scenario: UITestScenario = .clean
@@ -547,10 +555,27 @@ extension AppModel {
         }
 
         let progress = ProgressStore(defaults: defaults, key: key)
-        if scenario == .unreadyWorldOverLevelMap {
+        switch scenario {
+        case .unreadyWorldOverLevelMap:
             for level in 1...ProgressRules.maxLevel {
                 progress.markLevelComplete(level: level, world: .p1, language: .en)
             }
+        case .finishedLevel:
+            for wordIndex in 0..<ProgressRules.wordsPerLevel {
+                progress.markWordComplete(
+                    level: 1,
+                    wordIndex: wordIndex,
+                    world: .p1,
+                    language: .en
+                )
+            }
+            progress.markLevelComplete(level: 1, world: .p1, language: .en)
+        case .laterChapter:
+            for level in 1...40 {
+                progress.markLevelComplete(level: level, world: .p1, language: .en)
+            }
+        case .clean:
+            break
         }
 
         let packRoot = FileManager.default.temporaryDirectory
@@ -577,9 +602,17 @@ extension AppModel {
             downloads: downloads
         )
 
-        if scenario == .unreadyWorldOverLevelMap {
+        switch scenario {
+        case .unreadyWorldOverLevelMap:
             model.openLevelMap()
             model.openWorld(.p2)
+        case .finishedLevel:
+            model.openLevelMap()
+            model.openLevel(1)
+        case .laterChapter:
+            model.openLevelMap()
+        case .clean:
+            break
         }
         return model
     }
@@ -603,6 +636,12 @@ enum UITestScenario: Equatable {
     /// World 1 cleared, world 2 unlocked but missing, with its preparation card
     /// open over the level map. Proves the card does not depend on the home.
     case unreadyWorldOverLevelMap
+    /// Level 1's three words and the level itself are finished, and level 1 is
+    /// reopened. Proves a restored finished level offers “Play again”.
+    case finishedLevel
+    /// Levels 1–40 are cleared, so the map opens on chapter 5 and its selected
+    /// tab starts off the right edge of the phone-width tab row.
+    case laterChapter
 }
 
 /// Data carrier for the Task 12 word panel.

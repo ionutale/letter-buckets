@@ -14,9 +14,15 @@ struct LetterBucketsApp: App {
     init() {
         let arguments = CommandLine.arguments
         isUITest = arguments.contains("--ui-test")
-        uiTestScenario = arguments.contains("--ui-test-unready-world")
-            ? .unreadyWorldOverLevelMap
-            : .clean
+        if arguments.contains("--ui-test-unready-world") {
+            uiTestScenario = .unreadyWorldOverLevelMap
+        } else if arguments.contains("--ui-test-finished-level") {
+            uiTestScenario = .finishedLevel
+        } else if arguments.contains("--ui-test-later-chapter") {
+            uiTestScenario = .laterChapter
+        } else {
+            uiTestScenario = .clean
+        }
 
         do {
             launch = .ready(try ContentLoader.load(bundle: .main))

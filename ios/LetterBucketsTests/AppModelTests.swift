@@ -221,4 +221,36 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(harness.model.downloadCardWorld, .p2)
         XCTAssertNil(harness.model.session)
     }
+
+    /// A bucket tap only prepares the word panel; the panel is Task 12's screen.
+    /// The idle hint chain must stay paused until that panel mounts, otherwise a
+    /// 10 s auto-place could complete a word and write progress behind a level
+    /// with no panel on screen.
+    func testOpeningABucketPausesTheHintChainUntilThePanelMounts() async throws {
+        let harness = try makeHarness()
+        harness.model.openLevelMap()
+        harness.model.openLevel(1)
+
+        let session = try XCTUnwrap(harness.model.session)
+        session.hintInterval = 0.05
+
+        harness.model.openBucket(0)
+
+        XCTAssertNotNil(harness.model.wordPanel)
+        XCTAssertEqual(session.buckets[0].status, .open)
+
+        try await Task.sleep(nanoseconds: 400_000_000)
+
+        let progress = harness.progress.worldProgress(world: .p1, language: .en)
+        XCTAssertNil(
+            progress.levelWords[1],
+            "No word may complete while the panel is not mounted."
+        )
+        XCTAssertEqual(
+            progress.metrics.correctPlacements,
+            0,
+            "A paused chain must not record an attempt."
+        )
+        XCTAssertEqual(session.hintStep, 0, "The paused chain must not advance.")
+    }
 }

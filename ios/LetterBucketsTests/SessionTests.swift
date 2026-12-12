@@ -210,6 +210,33 @@ final class SessionTests: XCTestCase {
         XCTAssertFalse(attempts.contains(false))
     }
 
+    /// A level restored with every word done is already complete. Reopening a
+    /// finished level from the map must offer “Play again”; it must not wait for
+    /// a word to be solved again in this visit.
+    func testDoneWordsAllThreeRestoreLevelCompletion() {
+        let session = LevelSession(
+            level: 1,
+            language: .en,
+            content: makeContent(level: 1, words: ["CAT", "DOG", "SUN"]),
+            doneWords: [0, 1, 2]
+        )
+
+        XCTAssertEqual(session.buckets.map(\.status), [.done, .done, .done])
+        XCTAssertTrue(session.isLevelComplete)
+    }
+
+    func testDoneWordsFewerThanThreeDoNotCompleteTheLevel() {
+        let session = LevelSession(
+            level: 1,
+            language: .en,
+            content: makeContent(level: 1, words: ["CAT", "DOG", "SUN"]),
+            doneWords: [0, 1]
+        )
+
+        XCTAssertEqual(session.buckets.map(\.status), [.done, .done, .closed])
+        XCTAssertFalse(session.isLevelComplete)
+    }
+
     func testDoneBucketsRestoredFromProgressAreNotRenotified() {
         var progress = WorldProgress()
         progress.levelWords = [1: [0, 1]]

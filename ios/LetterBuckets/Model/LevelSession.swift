@@ -122,6 +122,13 @@ final class LevelSession {
                 word: done ? entry.word : nil
             )
         }
+
+        // A level restored with every word done is complete on entry. Without
+        // this, reopening a finished level from the map shows three done buckets
+        // and a 3/3 count but no “Play again”, because completion was only ever
+        // derived inside `finishWord` while solving a word in this visit.
+        self.isLevelComplete = !buckets.isEmpty
+            && buckets.allSatisfy { $0.status == .done }
     }
 
     /// Restores a level from its saved world progress: completed words,

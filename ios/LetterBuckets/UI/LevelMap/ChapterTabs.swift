@@ -19,13 +19,28 @@ struct ChapterTabs: View {
     ]
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Theme.space2) {
-                ForEach(1...ProgressRules.chapterCount, id: \.self) { chapter in
-                    tab(chapter)
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Theme.space2) {
+                    ForEach(1...ProgressRules.chapterCount, id: \.self) { chapter in
+                        tab(chapter)
+                            .id(chapter)
+                    }
                 }
+                .padding(.vertical, 2)
             }
-            .padding(.vertical, 2)
+            // The map can open on any chapter; chapters 4–5 start off the right
+            // edge on a phone-width row. Keep the selected tab on screen so the
+            // child can see (and tap) the chapter whose levels are showing.
+            .onAppear {
+                proxy.scrollTo(selected, anchor: .center)
+            }
+            .onChange(of: selected) { _, chapter in
+                // Snap rather than animate: the grid changes at the same time,
+                // and an in-flight scroll makes the next tab tap hit a moving
+                // target.
+                proxy.scrollTo(chapter, anchor: .center)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "Chapters"))
