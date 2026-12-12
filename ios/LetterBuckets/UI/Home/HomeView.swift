@@ -1,95 +1,176 @@
 import SwiftUI
 
-/// Minimal home for the Task 4 scaffold. Task 10 replaces it with the paper-cut
-/// cover, world switcher, shelf and download card.
+/// The home: paper cover, the current level's Play action, chapter stars, mode
+/// chip, three-world switcher and the four-destination shelf.
+///
+/// The download preparation card is an overlay owned by `AppModel`: tapping an
+/// unlocked world whose pack is missing opens it, and closing it returns to the
+/// cover. A clean save never shows it and never starts a download.
 struct HomeView: View {
-    var onPlay: () -> Void
-    var onSettings: () -> Void
+    @ObservedObject var model: AppModel
 
     var body: some View {
         ZStack {
             Theme.paper.ignoresSafeArea()
 
-            VStack(spacing: Theme.space5) {
-                Spacer(minLength: Theme.space6)
+            VStack(spacing: Theme.space2) {
+                header
+                    .padding(.top, Theme.space2)
 
-                VStack(spacing: Theme.space4) {
-                    LetterTiles()
+                GeometryReader { proxy in
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: Theme.space3) {
+                            CoverView(
+                                clueURLs: model.coverClueURLs,
+                                level: model.currentLevel,
+                                theme: model.currentTheme,
+                                onPlay: { model.play() }
+                            )
 
-                    VStack(spacing: Theme.space2) {
-                        Text("Letter Buckets")
-                            .font(.nunito(46, weight: .black))
-                            .foregroundStyle(Theme.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.55)
-                            .accessibilityAddTraits(.isHeader)
+                            statusLine
+                                .padding(.top, Theme.space1)
 
-                        Text("Sort the letters. Fill the buckets.")
-                            .font(.nunito(16, weight: .semibold))
-                            .foregroundStyle(Theme.inkSoft)
+                            WorldSwitcher(
+                                activeWorld: model.activeWorld,
+                                availability: { model.availability(of: $0) },
+                                onSelect: { model.openWorld($0) }
+                            )
+                        }
+                        .padding(.vertical, Theme.space2)
+                        .frame(maxWidth: 420)
+                        .frame(
+                            maxWidth: .infinity,
+                            minHeight: proxy.size.height,
+                            alignment: .center
+                        )
                     }
-                    .multilineTextAlignment(.center)
                 }
 
-                Spacer()
-
-                Button(action: onPlay) {
-                    HStack(spacing: Theme.space3) {
-                        Image(systemName: "play.fill")
-                        Text("Play")
-                    }
-                    .font(.nunito(24, weight: .black))
-                    .foregroundStyle(Theme.cream)
-                    .frame(maxWidth: 280, minHeight: 56)
-                    .background(Theme.ochre, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.15), lineWidth: 2))
-                    .shadow(color: Theme.ink.opacity(0.18), radius: 0, x: 0, y: 4)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("home.play")
-
-                Button(action: onSettings) {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 21, weight: .bold))
-                        .foregroundStyle(Theme.inkSoft)
-                        .frame(width: 48, height: 48)
-                        .background(Theme.cream, in: Circle())
-                        .overlay(Circle().strokeBorder(Theme.border, lineWidth: 2))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Settings")
-                .accessibilityIdentifier("home.settings")
-
-                Spacer(minLength: Theme.space5)
+                ShelfView(
+                    level: model.currentLevel,
+                    words: model.wordsUnlocked,
+                    wordsTotal: model.wordsTotal,
+                    stickers: model.stickersUnlocked,
+                    stickersTotal: model.stickersTotal,
+                    accuracy: model.accuracy,
+                    onLevels: { model.openLevelMap() },
+                    onWords: { model.openWordBook() },
+                    onAlbum: { model.openAlbum() },
+                    onProgress: { model.openProgress() }
+                )
             }
-            .padding(Theme.space5)
+            .padding(.horizontal, Theme.space4)
+            .padding(.bottom, Theme.space2)
+
+            if let world = model.downloadCardWorld {
+                downloadOverlay(for: world)
+            }
         }
     }
-}
 
-/// A small letter-tile flourish: the buckets waiting to be filled.
-private struct LetterTiles: View {
-    private let tiles: [(letter: String, color: Color)] = [
-        ("A", Theme.sage),
-        ("B", Theme.ochre),
-        ("C", Theme.berry),
-    ]
+    // MARK: - Header
 
-    var body: some View {
-        HStack(spacing: Theme.space3) {
-            ForEach(Array(tiles.enumerated()), id: \.offset) { index, tile in
-                Text(tile.letter)
-                    .font(.nunito(26, weight: .black))
-                    .foregroundStyle(Theme.cream)
-                    .frame(width: 52, height: 58)
-                    .background(tile.color, in: RoundedRectangle(cornerRadius: Theme.radiusSmall))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Theme.radiusSmall)
-                            .strokeBorder(Theme.ink.opacity(0.12), lineWidth: 2)
-                    )
-                    .rotationEffect(.degrees(index == 1 ? 0 : index == 0 ? -4 : 4))
+    private var header: some View {
+        HStack(spacing: Theme.space2) {
+            Text("Letter Buckets")
+                .font(.nunito(20, weight: .black))
+                .foregroundStyle(Theme.inkSoft)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer(minLength: Theme.space2)
+
+            Button(action: { model.openSettings() }) {
+                Text(model.language.rawValue.uppercased())
+                    .font(.nunito(13, weight: .heavy))
+                    .foregroundStyle(Theme.ink)
+                    .tracking(0.08 * 13)
+                    .padding(.horizontal, Theme.space3)
+                    .frame(minWidth: 48, minHeight: 44)
+                    .background(Theme.paperDeep, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 2))
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.language")
+            .accessibilityLabel("Language, \(model.language.nativeName)")
+
+            Button(action: { model.openSettings() }) {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(Theme.inkSoft)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.paperDeep, in: Circle())
+                    .overlay(Circle().strokeBorder(Theme.border, lineWidth: 2))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.settings")
+            .accessibilityLabel("Settings")
         }
-        .accessibilityHidden(true)
+    }
+
+    // MARK: - Status
+
+    private var statusLine: some View {
+        HStack(spacing: Theme.space2) {
+            HStack(spacing: 2) {
+                ForEach(1...ProgressRules.chapterCount, id: \.self) { stamp in
+                    Image(systemName: model.chapterStamps.contains(stamp) ? "star.fill" : "star")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(
+                            model.chapterStamps.contains(stamp) ? Theme.gold : Theme.border
+                        )
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "Chapter stamps, \(model.chapterStamps.count) of \(ProgressRules.chapterCount)"
+            )
+
+            Text("Chapter \(model.currentChapter)")
+                .font(.nunito(12, weight: .bold))
+                .foregroundStyle(Theme.inkSoft)
+
+            Text(modeTitle)
+                .font(.nunito(12, weight: .heavy))
+                .foregroundStyle(Theme.inkSoft)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 3)
+                .background(Theme.paperDeep, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 1))
+        }
+        .frame(minHeight: 32)
+    }
+
+    private var modeTitle: String {
+        switch model.mode {
+        case .easy: "Easy"
+        case .medium: "Medium"
+        case .hard: "Hard"
+        }
+    }
+
+    // MARK: - Download card
+
+    private func downloadOverlay(for world: WorldID) -> some View {
+        ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture { model.closeDownloadCard() }
+                .accessibilityHidden(true)
+
+            DownloadCard(
+                world: world,
+                availability: model.availability(of: world),
+                onPrimary: {
+                    Task { await model.ensureWorldReady(world) }
+                },
+                onOpen: { model.openWorld(world) },
+                onDownloadAll: { model.openSettings() },
+                onClose: { model.closeDownloadCard() }
+            )
+            .padding(Theme.space5)
+        }
+        .transition(.opacity)
     }
 }

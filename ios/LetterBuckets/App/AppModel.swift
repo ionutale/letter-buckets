@@ -1,0 +1,532 @@
+import Combine
+import Foundation
+
+/// The one owner of app state: content, saved progress, audio, downloads and
+/// the current route.
+///
+/// Views never build dependencies themselves. The live factory wires the
+/// bundled world-1 assets and the real pack client; the UI-test factory wires a
+/// deterministic save and a pack client that never reaches the network. Both
+/// paths share the same injectable initialiser, so a future unit test can pass
+/// a mock download manager without touching the app.
+@MainActor
+final class AppModel: ObservableObject {
+    // MARK: - Dependencies
+
+    let content: ContentBundle
+    let progress: ProgressStore
+    let audio: AudioEngine
+    let downloads: DownloadManager
+    let gameCenter: GameCenterProviding?
+
+    // MARK: - Navigation and play state
+
+    @Published private(set) var route: AppRoute = .home
+    @Published private(set) var activeWorld: WorldID
+
+    /// The level currently on the play screen. Task 11 mounts the level screen;
+    /// the session is already wired to the progress callbacks below.
+    @Published private(set) var session: LevelSession?
+
+    /// Task 12 opens the word panel by setting this. `nil` means closed.
+    @Published var wordPanel: WordPanelState?
+
+    /// Task 13 shows the level-complete overlay by setting this.
+    @Published var levelComplete: LevelCompleteState?
+
+    /// The world whose preparation/download card is on screen.
+    @Published private(set) var downloadCardWorld: WorldID?
+
+    private var cancellables: Set<AnyCancellable> = []
+
+    // MARK: - Init
+
+    init(
+        content: ContentBundle,
+        progress: ProgressStore,
+        audio: AudioEngine,
+        downloads: DownloadManager,
+        gameCenter: GameCenterProviding? = nil
+    ) {
+        self.content = content
+        self.progress = progress
+        self.audio = audio
+        self.downloads = downloads
+        self.gameCenter = gameCenter
+
+        // A save can name a world that is locked in the current language or
+        // whose pack was deleted outside the app. Never open the home on a
+        // world whose art is missing.
+        let storedWorld = progress.settings.activeWorld
+        let storedLanguage = progress.settings.language
+        let storedVoice = Self.packVoice(
+            language: storedLanguage,
+            voice: progress.settings.voice
+        )
+        let storedWorldIsUsable = storedWorld == .p1
+            || (progress.isWorldUnlocked(storedWorld, language: storedLanguage)
+                && downloads.isReady(
+                    world: storedWorld,
+                    language: storedLanguage,
+                    voice: storedVoice
+                ))
+        self.activeWorld = storedWorldIsUsable ? storedWorld : .p1
+
+        audio.setMuted(progress.settings.muted)
+        audio.setVolumes(progress.settings.volumes)
+
+        // SwiftUI does not observe nested observable objects. Forward their
+        // changes so the home re-renders after a word, a setting or a pack
+        // status changes.
+        progress.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        downloads.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+    }
+
+    // MARK: - Current level and counts
+
+    var language: AppLanguage { progress.settings.language }
+    var mode: GameMode { progress.settings.mode }
+
+    /// `min(50, clearedThrough + 1)` for the active world and language.
+    var currentLevel: Int {
+        progress.currentLevel(world: activeWorld, language: language)
+    }
+
+    var currentChapter: Int {
+        ProgressRules.chapter(for: currentLevel)
+    }
+
+    var currentLevelContent: LevelContent? {
+        content.level(world: activeWorld, language: language, level: currentLevel)
+    }
+
+    var currentTheme: String { currentLevelContent?.theme ?? "" }
+
+    var chapterStamps: [Int] {
+        progress.worldProgress(world: activeWorld, language: language).chapterStamps
+    }
+
+    var wordsUnlocked: Int {
+        progress.worldProgress(world: activeWorld, language: language).unlocked.count
+    }
+
+    var wordsTotal: Int { ProgressRules.maxLevel * ProgressRules.wordsPerLevel }
+
+    var stickersUnlocked: Int {
+        progress.stickerLevels(world: activeWorld, language: language).count
+    }
+
+    var stickersTotal: Int { ProgressRules.maxLevel }
+
+    /// Whole-number accuracy for the active world, or 0 before the first try.
+    var accuracy: Int {
+        let metrics = progress.worldProgress(world: activeWorld, language: language).metrics
+        let attempts = metrics.correctPlacements + metrics.wrongPlacements
+        guard attempts > 0 else { return 0 }
+        return Int((Double(metrics.correctPlacements) / Double(attempts) * 100).rounded())
+    }
+
+    // MARK: - Asset resolution
+
+    /// Resolves an export-relative path for the active (or explicit) world.
+    /// World 1 lives in the bundle; worlds 2–3 resolve only through a ready
+    /// downloaded pack.
+    func assetURL(for relativePath: String, world: WorldID? = nil) -> URL? {
+        let target = world ?? activeWorld
+        if target == .p1 {
+            return ContentLoader.assetURL(for: relativePath, in: .main)
+        }
+        return downloads.localURL(
+            for: relativePath,
+            world: target,
+            language: language,
+            voice: packVoice
+        )
+    }
+
+    /// The three fanned clue images for the current level. Missing art becomes
+    /// an empty paper card; the cover never crashes or shows a blank board.
+    var coverClueURLs: [URL?] {
+        guard let level = currentLevelContent else {
+            return Array(repeating: nil, count: ProgressRules.wordsPerLevel)
+        }
+        return level.words.prefix(ProgressRules.wordsPerLevel).map { word in
+            assetURL(for: word.clue)
+        }
+    }
+
+    /// Packs for the four non-Italian languages use the export's `default`
+    /// audio key; Italian packs are per narrator. Never pass the stored
+    /// narrator id to a pack that does not have it.
+    var packVoice: String {
+        Self.packVoice(language: language, voice: progress.settings.voice)
+    }
+
+    static func packVoice(language: AppLanguage, voice: String) -> String {
+        language == .it ? voice : "default"
+    }
+
+    // MARK: - World readiness
+
+    func availability(of world: WorldID) -> WorldAvailability {
+        guard progress.isWorldUnlocked(world, language: language) else {
+            return .locked
+        }
+        guard world != .p1 else {
+            return .ready
+        }
+        switch downloads.status(world: world, language: language, voice: packVoice) {
+        case .ready:
+            return .ready
+        case let .downloading(progress):
+            return .downloading(progress: progress)
+        case let .failed(message):
+            return .failed(message: message)
+        case .missing:
+            return .needsDownload
+        }
+    }
+
+    // MARK: - Navigation
+
+    /// Play starts the music (mute is already applied) and opens the level map.
+    /// If the selected world's pack disappeared after launch, the preparation
+    /// card is the safe destination, never a map with missing art.
+    func play() {
+        audio.startMusic()
+        if activeWorld != .p1, availability(of: activeWorld) != .ready {
+            downloadCardWorld = activeWorld
+            return
+        }
+        route = .levelMap
+    }
+
+    /// Selects a world only when it is unlocked **and** playable. A world that
+    /// is unlocked but not downloaded opens the preparation card instead; it
+    /// never opens its level map with missing art.
+    func openWorld(_ world: WorldID) {
+        guard progress.isWorldUnlocked(world, language: language) else { return }
+        guard world == .p1 || downloads.isReady(
+            world: world,
+            language: language,
+            voice: packVoice
+        ) else {
+            downloadCardWorld = world
+            return
+        }
+        activate(world)
+    }
+
+    func openLevel(_ level: Int) {
+        guard content.level(world: activeWorld, language: language, level: level) != nil else {
+            return
+        }
+        audio.stopVoice()
+        session = makeSession(level: level, world: activeWorld)
+        route = .level(world: activeWorld, level: level)
+    }
+
+    func openLevelMap() {
+        route = .levelMap
+    }
+
+    func openWordBook() {
+        route = .wordBook
+    }
+
+    func openAlbum() {
+        route = .album
+    }
+
+    func openProgress() {
+        route = .progress
+    }
+
+    func openSettings() {
+        downloadCardWorld = nil
+        route = .settings
+    }
+
+    /// Back behaviour that keeps the word panel and music consistent.
+    func goBack() {
+        switch route {
+        case .home:
+            break
+        case .level:
+            audio.stopVoice()
+            session = nil
+            route = .levelMap
+        case .levelMap, .wordBook, .album, .progress, .settings:
+            route = .home
+        }
+    }
+
+    private func activate(_ world: WorldID) {
+        downloadCardWorld = nil
+        activeWorld = world
+        progress.setActiveWorld(world)
+        route = .levelMap
+    }
+
+    // MARK: - Downloads
+
+    /// Starts or retries one world's pack. The card stays on screen while the
+    /// status moves through downloading, failed and ready.
+    func ensureWorldReady(_ world: WorldID) async {
+        guard world != .p1,
+              progress.isWorldUnlocked(world, language: language)
+        else { return }
+        await downloads.ensurePack(world: world, language: language, voice: packVoice)
+    }
+
+    func closeDownloadCard() {
+        downloadCardWorld = nil
+    }
+
+    // MARK: - Settings
+
+    func setLanguage(_ language: AppLanguage) {
+        progress.setLanguage(language)
+        downloadCardWorld = nil
+
+        // Keep the selected world only when the new language can actually show
+        // it; otherwise return to the always-ready world 1.
+        let voice = Self.packVoice(language: language, voice: progress.settings.voice)
+        let stillPlayable = activeWorld == .p1
+            || (progress.isWorldUnlocked(activeWorld, language: language)
+                && downloads.isReady(world: activeWorld, language: language, voice: voice))
+        if !stillPlayable {
+            activeWorld = .p1
+            progress.setActiveWorld(.p1)
+        }
+    }
+
+    func setNarrator(_ voice: String) {
+        progress.setVoice(voice)
+    }
+
+    func setMode(_ mode: GameMode) {
+        progress.setMode(mode)
+    }
+
+    func resetProgress() {
+        progress.reset()
+        activeWorld = .p1
+        session = nil
+        wordPanel = nil
+        levelComplete = nil
+        downloadCardWorld = nil
+        route = .home
+    }
+
+    // MARK: - Session wiring
+
+    /// Creates a session with every progress callback attached. Task 12 adds
+    /// hint locks and voice; the evidence contract is Task 7's.
+    private func makeSession(level: Int, world: WorldID) -> LevelSession? {
+        let language = self.language
+        guard let levelContent = content.level(
+            world: world,
+            language: language,
+            level: level
+        ) else { return nil }
+
+        let session = LevelSession(
+            level: level,
+            language: language,
+            content: levelContent,
+            progress: progress.worldProgress(world: world, language: language)
+        )
+
+        session.onAttempt = { [weak self] level, wordIndex, correct in
+            self?.progress.recordAttempt(
+                level: level,
+                wordIndex: wordIndex,
+                correct: correct,
+                world: world,
+                language: language
+            )
+        }
+        session.onWordComplete = { [weak self] level, wordIndex, firstTry in
+            self?.progress.markWordComplete(
+                level: level,
+                wordIndex: wordIndex,
+                firstTry: firstTry,
+                world: world,
+                language: language
+            )
+        }
+        session.onLevelComplete = { [weak self] level in
+            self?.progress.markLevelComplete(
+                level: level,
+                world: world,
+                language: language
+            )
+        }
+        session.canRequestHint = { [weak self] in
+            guard let self else { return false }
+            return self.progress.hintsRemaining(
+                mode: self.progress.settings.mode,
+                level: level,
+                world: world,
+                language: language
+            ) > 0
+        }
+        session.onHintUsed = { [weak self] level in
+            guard let self else { return }
+            self.progress.spendHint(
+                mode: self.progress.settings.mode,
+                level: level,
+                world: world,
+                language: language
+            )
+        }
+        return session
+    }
+}
+
+// MARK: - Launch wiring
+
+extension AppModel {
+    /// The shipping app: bundled world-1 clips, the live pack host and the
+    /// standard save.
+    static func live(content: ContentBundle) -> AppModel {
+        let clipURL: AVAudioOutput.ClipURLResolver = { path in
+            ContentLoader.assetURL(for: path, in: .main)
+        }
+        let audio = AudioEngine(
+            output: AVAudioOutput(clipURL: clipURL),
+            voiceURL: { _, voice, word in
+                let path = word.audio[voice] ?? word.audio["default"]
+                return path.flatMap(clipURL)
+            }
+        )
+        let config = PackConfig(
+            baseURL: PackConfig.liveBaseURL,
+            expectedVersion: content.version
+        )
+        let downloads = DownloadManager(
+            config: config,
+            client: URLSessionPackClient(baseURL: config.baseURL)
+        )
+        return AppModel(
+            content: content,
+            progress: ProgressStore(),
+            audio: audio,
+            downloads: downloads,
+            gameCenter: UnavailableGameCenter()
+        )
+    }
+
+    /// UI tests: a fresh English save, an isolated pack root and a client that
+    /// always reports offline. The home therefore never waits for the network
+    /// and every assertion starts from level 1.
+    static func uiTest(content: ContentBundle) -> AppModel {
+        let suiteName = "letter-buckets.ui-test"
+        let key = "letter-buckets.ui-test.save"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        defaults.removePersistentDomain(forName: suiteName)
+        if let data = try? JSONEncoder().encode(SaveData.makeDefault(language: .en)) {
+            defaults.set(data, forKey: key)
+        }
+
+        let packRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LetterBucketsUITestPacks", isDirectory: true)
+        try? FileManager.default.removeItem(at: packRoot)
+
+        let config = PackConfig(
+            baseURL: PackConfig.liveBaseURL,
+            expectedVersion: content.version
+        )
+        let downloads = DownloadManager(
+            config: config,
+            client: NoNetworkPackClient(),
+            store: PackStore(root: packRoot)
+        )
+        let audio = AudioEngine(
+            output: SilentAudioOutput(),
+            voiceURL: { _, _, _ in nil }
+        )
+        return AppModel(
+            content: content,
+            progress: ProgressStore(defaults: defaults, key: key),
+            audio: audio,
+            downloads: downloads
+        )
+    }
+}
+
+// MARK: - Supporting types
+
+/// The three visible world states plus the two download states. The home uses
+/// this for the switcher; Task 15 reuses it in the grown-ups settings.
+enum WorldAvailability: Equatable {
+    case locked
+    case needsDownload
+    case downloading(progress: Double)
+    case failed(message: String)
+    case ready
+}
+
+/// Data carrier for the Task 12 word panel.
+struct WordPanelState: Equatable {
+    var level: Int
+    var wordIndex: Int
+}
+
+/// Data carrier for the Task 13 level-complete overlay.
+struct LevelCompleteState: Equatable {
+    var world: WorldID
+    var level: Int
+}
+
+/// The Game Center seam. Task 16 adds `GameCenterService` and conforms it to
+/// this protocol; the app model and Settings already hold the injection point.
+@MainActor
+protocol GameCenterProviding: AnyObject {
+    var isAuthenticated: Bool { get }
+    func authenticate() async -> Bool
+}
+
+/// Used until Task 16 supplies the real Game Center service.
+@MainActor
+final class UnavailableGameCenter: GameCenterProviding {
+    var isAuthenticated: Bool { false }
+    func authenticate() async -> Bool { false }
+}
+
+/// A pack client that never touches the network, for deterministic UI tests.
+struct NoNetworkPackClient: PackClient {
+    func manifest(for pack: PackLocation) async throws -> PackManifest {
+        throw PackClientError.transport(code: .notConnectedToInternet)
+    }
+
+    func file(at path: String, in pack: PackLocation) async throws -> Data {
+        throw PackClientError.transport(code: .notConnectedToInternet)
+    }
+}
+
+/// A silent audio output for UI tests: same engine policy, no session or files.
+@MainActor
+final class SilentAudioOutput: AudioOutput {
+    var onVoiceEnded: (() -> Void)?
+    var onSFXEnded: (() -> Void)?
+
+    func activate() {}
+    func playMusic() {}
+    func stopMusic() {}
+    func duckMusic() {}
+    func restoreMusic() {}
+    func playVoice(url: URL) { onVoiceEnded?() }
+    func stopVoice() {}
+    func playSFX(_ name: String) { onSFXEnded?() }
+    func stopSFX() {}
+    func setVolumes(_ volumes: Volumes) {}
+    func setVoiceEnabled(_ enabled: Bool) {}
+    func handleBackground() {}
+    func handleForeground() {}
+}

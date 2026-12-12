@@ -1,55 +1,55 @@
 import SwiftUI
 
-/// Placeholder router for the Task 4 scaffold. Task 10 moves route ownership
-/// into `AppModel`; until then local `@State` is enough to prove the shell.
+/// The router. `AppModel` owns the route; this view only chooses the screen.
 struct RootView: View {
-    @State private var route: AppRoute = .home
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
-            switch route {
+            switch model.route {
             case .home:
-                HomeView(
-                    onPlay: { route = .levelMap },
-                    onSettings: { route = .settings }
-                )
+                HomeView(model: model)
             case .levelMap:
                 PlaceholderScreen(
                     title: "Level Map",
                     message: "The level map arrives with Task 11.",
-                    onBack: { route = .home }
+                    onBack: { model.goBack() }
                 )
-            case .level(let world, let level):
+            case let .level(world, level):
                 PlaceholderScreen(
                     title: "Level \(level)",
                     message: "\(world.displayName) opens with the word panel in Task 12.",
-                    onBack: { route = .levelMap }
+                    onBack: { model.goBack() }
                 )
             case .wordBook:
                 PlaceholderScreen(
                     title: "Word Book",
                     message: "Every word you meet lands here.",
-                    onBack: { route = .home }
+                    onBack: { model.goBack() }
                 )
             case .album:
                 PlaceholderScreen(
                     title: "Album",
                     message: "Stickers and badges fill the album.",
-                    onBack: { route = .home }
+                    onBack: { model.goBack() }
                 )
             case .progress:
                 PlaceholderScreen(
                     title: "Progress",
                     message: "Your grown-ups see the numbers here.",
-                    onBack: { route = .home }
+                    onBack: { model.goBack() }
                 )
             case .settings:
                 PlaceholderScreen(
                     title: "Settings",
                     message: "Language, narrator, sound and downloads arrive with Task 15.",
-                    onBack: { route = .home }
+                    onBack: { model.goBack() }
                 )
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            model.audio.handleScenePhase(phase)
         }
     }
 }

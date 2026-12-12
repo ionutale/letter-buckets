@@ -2,33 +2,56 @@ import SwiftUI
 
 @main
 struct LetterBucketsApp: App {
-    private let content: Result<ContentBundle, ContentError>
+    private enum Launch {
+        case ready(ContentBundle)
+        case failed(ContentError)
+    }
+
+    private let launch: Launch
+    private let isUITest: Bool
 
     init() {
+        isUITest = CommandLine.arguments.contains("--ui-test")
+
         do {
-            content = .success(try ContentLoader.load(bundle: .main))
+            launch = .ready(try ContentLoader.load(bundle: .main))
         } catch let error as ContentError {
-            content = .failure(error)
+            launch = .failed(error)
         } catch {
-            content = .failure(.invalidContent(detail: error.localizedDescription))
+            launch = .failed(.invalidContent(detail: error.localizedDescription))
         }
     }
 
     var body: some Scene {
         WindowGroup {
-            contentView
-                .preferredColorScheme(.light)
+            Group {
+                switch launch {
+                case let .ready(content):
+                    AppRoot(content: content, isUITest: isUITest)
+                case let .failed(error):
+                    ContentErrorView(error: error)
+                }
+            }
+            .preferredColorScheme(.light)
         }
     }
+}
 
-    @ViewBuilder
-    private var contentView: some View {
-        switch content {
-        case .success:
-            // Home owns the loaded bundle from Task 10 onwards.
-            RootView()
-        case let .failure(error):
-            ContentErrorView(error: error)
-        }
+/// Creates the observable app model once and keeps it alive for the window.
+private struct AppRoot: View {
+    @StateObject private var model: AppModel
+
+    @MainActor
+    init(content: ContentBundle, isUITest: Bool) {
+        _model = StateObject(
+            wrappedValue: isUITest
+                ? AppModel.uiTest(content: content)
+                : AppModel.live(content: content)
+        )
+    }
+
+    var body: some View {
+        RootView()
+            .environmentObject(model)
     }
 }
