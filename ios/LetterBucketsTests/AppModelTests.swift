@@ -17,6 +17,7 @@ final class AppModelTests: XCTestCase {
         var readyPack: PackLocation?
         var audio: AudioEngine?
         var client: PackClient = NoNetworkPackClient()
+        var gameCenter: GameCenterProviding?
     }
 
     /// Records the audio policy's decisions without a player or a clip.
@@ -111,7 +112,8 @@ final class AppModelTests: XCTestCase {
             content: content,
             progress: progress,
             audio: audio,
-            downloads: downloads
+            downloads: downloads,
+            gameCenter: options.gameCenter
         )
 
         addTeardownBlock {
@@ -516,6 +518,83 @@ final class AppModelTests: XCTestCase {
             "The shown completion card must keep suppressing the focus restore."
         )
         XCTAssertNotNil(model.levelComplete)
+    }
+
+    // MARK: - Game Center wiring
+
+    /// A provider that records every call, so the app model's seam can be
+    /// asserted without GameKit or the network.
+    @MainActor
+    private final class RecordingGameCenter: GameCenterProviding {
+        var isAuthenticated = true
+        var authenticateCalls = 0
+        var reports: [AchievementProgress] = []
+        var presentCalls = 0
+        var onReport: (() -> Void)?
+
+        func authenticate() async -> Bool {
+            authenticateCalls += 1
+            return isAuthenticated
+        }
+
+        func report(progress: AchievementProgress) async {
+            reports.append(progress)
+            onReport?()
+        }
+
+        func present() async {
+            presentCalls += 1
+        }
+    }
+
+    func testLaunchAuthenticatesSilentlyAndSyncsLocalProgress() async throws {
+        let gameCenter = RecordingGameCenter()
+        let harness = try makeHarness(Options(gameCenter: gameCenter))
+
+        let authenticated = await harness.model.startGameCenter()
+
+        XCTAssertTrue(authenticated)
+        XCTAssertEqual(gameCenter.authenticateCalls, 1)
+        XCTAssertEqual(gameCenter.reports.count, 1)
+        XCTAssertEqual(gameCenter.reports.first?.bestLevelsCleared, 0)
+        XCTAssertEqual(
+            gameCenter.presentCalls,
+            0,
+            "Silent launch must never present the sign-in screen."
+        )
+    }
+
+    func testACompletedWordReportsTheProgressSnapshot() async throws {
+        let reported = expectation(description: "Game Center report")
+        let gameCenter = RecordingGameCenter()
+        gameCenter.onReport = { reported.fulfill() }
+        let harness = try makeHarness(Options(gameCenter: gameCenter))
+
+        harness.model.openLevelMap()
+        harness.model.openLevel(1)
+        _ = try solveWord(harness.model, index: 0)
+
+        await fulfillment(of: [reported], timeout: 2)
+
+        let snapshot = try XCTUnwrap(gameCenter.reports.last)
+        XCTAssertEqual(
+            snapshot.bestWordsCompleted,
+            1,
+            "The completed word must be in the reported snapshot."
+        )
+        XCTAssertEqual(snapshot.cleared(in: .p1, language: .en), 0)
+    }
+
+    func testPresentAchievementsSignsInFirstAndForwardsEveryTime() async throws {
+        let gameCenter = RecordingGameCenter()
+        gameCenter.isAuthenticated = false
+        let harness = try makeHarness(Options(gameCenter: gameCenter))
+
+        await harness.model.presentGameCenterAchievements()
+
+        XCTAssertEqual(gameCenter.authenticateCalls, 1)
+        XCTAssertEqual(gameCenter.presentCalls, 1)
+        XCTAssertTrue(gameCenter.reports.isEmpty, "A signed-out sync reports nothing.")
     }
 
     /// Opens a bucket and walks the manual hint chain to its auto-place. Level 1

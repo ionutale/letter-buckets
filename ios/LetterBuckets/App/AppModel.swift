@@ -103,6 +103,11 @@ final class AppModel: ObservableObject {
         downloads.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        if let gameCenter {
+            gameCenter.objectWillChange
+                .sink { [weak self] _ in self?.objectWillChange.send() }
+                .store(in: &cancellables)
+        }
     }
 
     // MARK: - Current level and counts
@@ -636,6 +641,68 @@ final class AppModel: ObservableObject {
         downloadCardWorld = nil
     }
 
+    // MARK: - Game Center
+
+    /// The save shaped for achievement evaluation. One cleared-level total per
+    /// world per language and one completed-word total per language; the
+    /// catalog picks any language for chapters/worlds and the best single
+    /// language for milestones.
+    var achievementProgress: AchievementProgress {
+        var clearedLevels: [AppLanguage: [WorldID: Int]] = [:]
+        var wordsCompleted: [AppLanguage: Int] = [:]
+
+        for language in AppLanguage.allCases {
+            let locale = progress.progress(language: language)
+            var perWorld: [WorldID: Int] = [:]
+            var words = 0
+            for world in WorldID.allCases {
+                let worldProgress = locale[world]
+                perWorld[world] = worldProgress.clearedThrough
+                words += worldProgress.metrics.wordsCompleted
+            }
+            clearedLevels[language] = perWorld
+            wordsCompleted[language] = words
+        }
+
+        return AchievementProgress(
+            clearedLevels: clearedLevels,
+            wordsCompleted: wordsCompleted
+        )
+    }
+
+    /// Silent authentication at launch, then a mirror of any progress already
+    /// saved on this device. Never presents the sign-in view.
+    @discardableResult
+    func startGameCenter() async -> Bool {
+        guard let gameCenter else { return false }
+
+        let authenticated = await gameCenter.authenticate()
+        if authenticated {
+            await gameCenter.report(progress: achievementProgress)
+        }
+        return authenticated
+    }
+
+    /// The grown-ups action: try the silent sign-in once more, then present the
+    /// system Game Center screen (which owns the sign-in UI when needed).
+    func presentGameCenterAchievements() async {
+        guard let gameCenter else { return }
+        if !gameCenter.isAuthenticated {
+            _ = await startGameCenter()
+        }
+        await gameCenter.present()
+    }
+
+    /// Fire-and-forget after a word or level completion. Reporting can never
+    /// block play and never throws; the service drops failures.
+    private func reportAchievements() {
+        guard let gameCenter, gameCenter.isAuthenticated else { return }
+        let snapshot = achievementProgress
+        Task {
+            await gameCenter.report(progress: snapshot)
+        }
+    }
+
     // MARK: - Settings
 
     /// The Italian narrators exported with the content. Settings single-sources
@@ -780,13 +847,15 @@ final class AppModel: ObservableObject {
             )
         }
         session.onWordComplete = { [weak self] level, wordIndex, firstTry in
-            self?.progress.markWordComplete(
+            guard let self else { return }
+            self.progress.markWordComplete(
                 level: level,
                 wordIndex: wordIndex,
                 firstTry: firstTry,
                 world: world,
                 language: language
             )
+            self.reportAchievements()
         }
         session.onLevelComplete = { [weak self] level in
             guard let self else { return }
@@ -800,6 +869,7 @@ final class AppModel: ObservableObject {
                 world: world,
                 badgesBefore: badgesBefore
             )
+            self.reportAchievements()
         }
         session.canRequestHint = { [weak self] in
             guard let self else { return false }
@@ -848,12 +918,13 @@ extension AppModel {
             config: config,
             client: URLSessionPackClient(baseURL: config.baseURL)
         )
+        let gameCenter = GameCenterService(client: GameKitGameCenterClient())
         return AppModel(
             content: content,
             progress: ProgressStore(),
             audio: audio,
             downloads: downloads,
-            gameCenter: UnavailableGameCenter()
+            gameCenter: gameCenter
         )
     }
 
@@ -1126,19 +1197,26 @@ enum CompletionAction: Equatable {
     case wordBook
 }
 
-/// The Game Center seam. Task 16 adds `GameCenterService` and conforms it to
-/// this protocol; the app model and Settings already hold the injection point.
+/// The Game Center seam. `GameCenterService` is the shipping implementation;
+/// the app model and Settings hold only this protocol, and the service's
+/// published authentication state is forwarded through `AppModel`.
 @MainActor
-protocol GameCenterProviding: AnyObject {
+protocol GameCenterProviding: AnyObject, ObservableObject
+where ObjectWillChangePublisher == ObservableObjectPublisher {
     var isAuthenticated: Bool { get }
     func authenticate() async -> Bool
+    func report(progress: AchievementProgress) async
+    func present() async
 }
 
-/// Used until Task 16 supplies the real Game Center service.
+/// Used when no Game Center service is injected (unit and UI tests, and any
+/// future build without the capability).
 @MainActor
 final class UnavailableGameCenter: GameCenterProviding {
     var isAuthenticated: Bool { false }
     func authenticate() async -> Bool { false }
+    func report(progress: AchievementProgress) async {}
+    func present() async {}
 }
 
 /// A pack client that never touches the network, for deterministic UI tests.

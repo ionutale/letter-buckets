@@ -229,7 +229,15 @@ struct SettingsView: View {
 
     private var grownUps: some View {
         VStack(alignment: .leading, spacing: Theme.space3) {
-            GameCenterRow(isAuthenticated: model.gameCenter?.isAuthenticated ?? false)
+            GameCenterRow(
+                isAuthenticated: model.gameCenter?.isAuthenticated ?? false,
+                onConnect: {
+                    Task { await model.startGameCenter() }
+                },
+                onPresent: {
+                    Task { await model.presentGameCenterAchievements() }
+                }
+            )
 
             VStack(alignment: .leading, spacing: Theme.space2) {
                 Text("Reset progress")

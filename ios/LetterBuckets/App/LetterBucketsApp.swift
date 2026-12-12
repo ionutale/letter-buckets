@@ -90,5 +90,8 @@ private struct AppRoot: View {
     var body: some View {
         RootView()
             .environmentObject(model)
+            .task {
+                await model.startGameCenter()
+            }
     }
 }

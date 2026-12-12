@@ -1,0 +1,24 @@
+id,title,description,points,image
+chapter_p1_1,Home & Garden,"Clear all ten levels of World 1, Chapter 1: Home & Garden.",10,achievements/chapter_p1_1.png
+chapter_p1_2,Farm & Animals,"Clear all ten levels of World 1, Chapter 2: Farm & Animals.",10,achievements/chapter_p1_2.png
+chapter_p1_3,Town & Journeys,"Clear all ten levels of World 1, Chapter 3: Town & Journeys.",10,achievements/chapter_p1_3.png
+chapter_p1_4,Nature & Weather,"Clear all ten levels of World 1, Chapter 4: Nature & Weather.",10,achievements/chapter_p1_4.png
+chapter_p1_5,Big Wide World,"Clear all ten levels of World 1, Chapter 5: Big Wide World.",10,achievements/chapter_p1_5.png
+chapter_p2_1,Around the house,"Clear all ten levels of World 2, Chapter 1: Around the house.",10,achievements/chapter_p2_1.png
+chapter_p2_2,In the city,"Clear all ten levels of World 2, Chapter 2: In the city.",10,achievements/chapter_p2_2.png
+chapter_p2_3,Machines,"Clear all ten levels of World 2, Chapter 3: Machines.",10,achievements/chapter_p2_3.png
+chapter_p2_4,Wild places,"Clear all ten levels of World 2, Chapter 4: Wild places.",10,achievements/chapter_p2_4.png
+chapter_p2_5,Fairy tales,"Clear all ten levels of World 2, Chapter 5: Fairy tales.",10,achievements/chapter_p2_5.png
+chapter_p3_1,Me and others,"Clear all ten levels of World 3, Chapter 1: Me and others.",10,achievements/chapter_p3_1.png
+chapter_p3_2,At the table,"Clear all ten levels of World 3, Chapter 2: At the table.",10,achievements/chapter_p3_2.png
+chapter_p3_3,Festivals,"Clear all ten levels of World 3, Chapter 3: Festivals.",10,achievements/chapter_p3_3.png
+chapter_p3_4,Sky and earth,"Clear all ten levels of World 3, Chapter 4: Sky and earth.",10,achievements/chapter_p3_4.png
+chapter_p3_5,Stories and heroes,"Clear all ten levels of World 3, Chapter 5: Stories and heroes.",10,achievements/chapter_p3_5.png
+world_p1,World 1 complete,Finish all fifty levels of World 1.,50,achievements/world_p1.png
+world_p2,World 2 complete,Finish all fifty levels of World 2.,50,achievements/world_p2.png
+world_p3,World 3 complete,Finish all fifty levels of World 3.,50,achievements/world_p3.png
+levels_10,First ten levels,Clear 10 levels in one language.,10,achievements/levels_10.png
+levels_50,Fifty levels,Clear 50 levels in one language.,25,achievements/levels_50.png
+levels_100,One hundred levels,Clear 100 levels in one language.,50,achievements/levels_100.png
+levels_150,All 150 levels,Clear all 150 levels in one language.,75,achievements/levels_150.png
+words_450,Every word,Complete all 450 words in one language.,100,achievements/words_450.png
