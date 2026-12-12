@@ -44,6 +44,13 @@ final class AppModel: ObservableObject {
     /// full-screen cover above the route, so the overlay cannot be visible yet).
     private var pendingLevelComplete: LevelCompleteState?
 
+    /// `true` while a completion card is shown or waiting for the word panel to
+    /// close. The level screen must not pull VoiceOver focus back to a bucket
+    /// in that case: the completion card owns focus.
+    var isCompletionPresentedOrPending: Bool {
+        levelComplete != nil || pendingLevelComplete != nil
+    }
+
     private var cancellables: Set<AnyCancellable> = []
     /// The idle hint cadence for sessions this model creates. Production waits
     /// 10 s; `--ui-test` shortens it so no test waits a real 10 s.
@@ -409,8 +416,7 @@ final class AppModel: ObservableObject {
         audio.stopVoice()
         wordPanel = nil
         if let pendingLevelComplete {
-            self.pendingLevelComplete = nil
-            levelComplete = pendingLevelComplete
+            presentCompletion(pendingLevelComplete)
         }
     }
 
@@ -544,15 +550,15 @@ final class AppModel: ObservableObject {
     }
 
     /// A fresh third-word completion (never a restored level): the level marks
-    /// are already written by the session callbacks, so this only plays the
-    /// level cue and assembles the overlay's presentation data.
+    /// are already written by the session callbacks, so this only assembles the
+    /// overlay's presentation data. The level cue is deliberately not played
+    /// here — the solved word's clip starts 0.7 s later and would cut it off;
+    /// `presentCompletion` plays it once the word panel (and its voice) is gone.
     private func handleLevelComplete(
         level: Int,
         world: WorldID,
         badgesBefore: [Badge]
     ) {
-        audio.playSFX("level-complete")
-
         let chapter = ProgressRules.chapter(for: level)
         let levelContent = content.level(world: world, language: language, level: level)
         let badgesAfter = progress.badges(
@@ -575,10 +581,19 @@ final class AppModel: ObservableObject {
         )
 
         if wordPanel == nil {
-            levelComplete = state
+            presentCompletion(state)
         } else {
             pendingLevelComplete = state
         }
+    }
+
+    /// The single point where the completion card becomes visible. It runs
+    /// after the word panel has closed (so its voice is stopped) and plays the
+    /// level flourish there, with no clip overlapping it.
+    private func presentCompletion(_ state: LevelCompleteState) {
+        pendingLevelComplete = nil
+        levelComplete = state
+        audio.playSFX("level-complete")
     }
 
     // MARK: - Downloads

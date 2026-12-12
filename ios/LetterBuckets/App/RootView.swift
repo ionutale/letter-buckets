@@ -56,6 +56,12 @@ struct RootView: View {
                     )
                 }
             }
+            // The completion card is a modal surface: while it is up, the level
+            // underneath must leave the accessibility tree so VoiceOver/Switch
+            // Control cannot reach its back, Play again or buckets, and it must
+            // not accept hit testing either.
+            .accessibilityHidden(model.levelComplete != nil)
+            .allowsHitTesting(model.levelComplete == nil)
 
             if let state = model.levelComplete {
                 LevelCompleteView(model: model, state: state)

@@ -33,6 +33,22 @@ final class CompletionTests: XCTestCase {
             complete.waitForExistence(timeout: 6),
             "The third word must open the level-complete overlay after the panel closes."
         )
+        // The card is modal: the covered level must not be reachable with
+        // VoiceOver/Switch Control while it is up. XCUITest still lists
+        // accessibility-hidden SwiftUI nodes, so this asserts the hit-testing
+        // guard as well as the visible card.
+        XCTAssertFalse(
+            app.buttons["level.back"].isHittable,
+            "The covered level's back control must not be hittable."
+        )
+        XCTAssertFalse(
+            app.buttons["level.bucket.0"].isHittable,
+            "The covered level's buckets must not be hittable."
+        )
+        XCTAssertFalse(
+            app.buttons["level.playAgain"].isHittable,
+            "The covered level's Play again must not be hittable."
+        )
         XCTAssertTrue(app.buttons["complete.next"].exists, "The overlay needs a primary action.")
         XCTAssertTrue(app.buttons["complete.back"].exists, "The overlay needs a back action.")
         XCTAssertTrue(

@@ -15,6 +15,31 @@ final class AppModelTests: XCTestCase {
         var language: AppLanguage = .en
         var activeWorld: WorldID = .p1
         var readyPack: PackLocation?
+        var audio: AudioEngine?
+    }
+
+    /// Records the audio policy's decisions without a player or a clip.
+    private final class SpyAudioOutput: AudioOutput {
+        var onVoiceEnded: (() -> Void)?
+        var onSFXEnded: (() -> Void)?
+
+        var playedSFX: [String] = []
+        var playedVoices: [URL] = []
+        var stopVoiceCount = 0
+
+        func activate() {}
+        func playMusic() {}
+        func stopMusic() {}
+        func duckMusic() {}
+        func restoreMusic() {}
+        func playVoice(url: URL) { playedVoices.append(url) }
+        func stopVoice() { stopVoiceCount += 1 }
+        func playSFX(_ name: String) { playedSFX.append(name) }
+        func stopSFX() {}
+        func setVolumes(_ volumes: Volumes) {}
+        func setVoiceEnabled(_ enabled: Bool) {}
+        func handleBackground() {}
+        func handleForeground() {}
     }
 
     private func makeHarness(_ options: Options = Options()) throws -> Harness {
@@ -53,7 +78,7 @@ final class AppModelTests: XCTestCase {
             client: NoNetworkPackClient(),
             store: store
         )
-        let audio = AudioEngine(
+        let audio = options.audio ?? AudioEngine(
             output: SilentAudioOutput(),
             voiceURL: { _, _, _ in nil }
         )
@@ -293,6 +318,112 @@ final class AppModelTests: XCTestCase {
 
         XCTAssertNil(harness.model.levelComplete)
         XCTAssertEqual(harness.model.route, .wordBook)
+    }
+
+    // MARK: - Completion cue and focus
+
+    /// The level flourish must not start under the word panel. Task 12 starts
+    /// the solved word's clip 0.7 s after its chime, and a voice stops active
+    /// SFX; playing `level-complete` inside the third-word completion would cut
+    /// it. It now plays at the panel-close promotion, after the voice is
+    /// stopped.
+    func testTheLevelCuePlaysAfterThePanelAndTheWordVoice() throws {
+        let output = SpyAudioOutput()
+        let voiceURL = URL(fileURLWithPath: "/tmp/letter-buckets-test-voice.mp3")
+        let engine = AudioEngine(output: output) { _, _, _ in voiceURL }
+        let harness = try makeHarness(Options(audio: engine))
+        let model = harness.model
+
+        model.openLevelMap()
+        model.openLevel(1)
+
+        _ = try solveWord(model, index: 0)
+        model.closeWordPanel()
+        _ = try solveWord(model, index: 1)
+        model.closeWordPanel()
+        _ = try solveWord(model, index: 2)
+
+        XCTAssertNil(
+            model.levelComplete,
+            "The card must stay deferred while the word panel is still open."
+        )
+        XCTAssertEqual(
+            output.playedSFX,
+            [],
+            "No level cue may start while the panel's word voice is still running."
+        )
+
+        // The clip Task 12 starts after `word-complete` is still sounding when
+        // the child leaves the done card.
+        let level = try XCTUnwrap(model.levelContent(1))
+        engine.playVoice(language: .en, voice: "default", word: level.words[2])
+        XCTAssertFalse(output.playedVoices.isEmpty)
+
+        model.closeWordPanel()
+
+        XCTAssertNotNil(model.levelComplete)
+        XCTAssertEqual(
+            output.playedSFX,
+            ["level-complete"],
+            "Closing the panel plays the level cue exactly once, after the voice."
+        )
+        XCTAssertGreaterThan(
+            output.stopVoiceCount,
+            0,
+            "The panel close must stop the word clip before the effect."
+        )
+    }
+
+    /// The level screen's focus restore is gated on this condition, so a
+    /// completion card never gets VoiceOver pulled back to a bucket behind it.
+    func testACompletionSuppressesTheBucketFocusRestore() throws {
+        let harness = try makeHarness()
+        let model = harness.model
+        model.openLevelMap()
+        model.openLevel(1)
+
+        _ = try solveWord(model, index: 0)
+        XCTAssertFalse(
+            model.isCompletionPresentedOrPending,
+            "A first or second word does not suppress the bucket focus restore."
+        )
+        model.closeWordPanel()
+
+        _ = try solveWord(model, index: 1)
+        XCTAssertFalse(model.isCompletionPresentedOrPending)
+        model.closeWordPanel()
+
+        _ = try solveWord(model, index: 2)
+        XCTAssertTrue(
+            model.isCompletionPresentedOrPending,
+            "A completion waiting for the panel close must suppress the focus restore."
+        )
+        XCTAssertNil(model.levelComplete)
+
+        model.closeWordPanel()
+
+        XCTAssertTrue(
+            model.isCompletionPresentedOrPending,
+            "The shown completion card must keep suppressing the focus restore."
+        )
+        XCTAssertNotNil(model.levelComplete)
+    }
+
+    /// Opens a bucket and walks the manual hint chain to its auto-place. Level 1
+    /// words hide one letter, so three accepted presses complete the word.
+    @discardableResult
+    private func solveWord(_ model: AppModel, index: Int) throws -> LevelSession {
+        model.openBucket(index)
+        let session = try XCTUnwrap(model.session)
+        for _ in 0..<3 {
+            XCTAssertNotNil(session.requestHint(), "The hint chain must advance.")
+        }
+        XCTAssertEqual(
+            session.buckets[index].status,
+            .done,
+            "Level 1's one-gap word must complete on the auto-place step."
+        )
+        return session
     }
 
     /// A bucket tap only prepares the word panel; the panel is Task 12's screen.

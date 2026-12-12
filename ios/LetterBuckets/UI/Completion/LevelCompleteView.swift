@@ -14,6 +14,7 @@ struct LevelCompleteView: View {
     let state: LevelCompleteState
 
     @State private var announced = false
+    @AccessibilityFocusState private var headingFocused: Bool
 
     var body: some View {
         ZStack {
@@ -70,6 +71,7 @@ struct LevelCompleteView: View {
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($headingFocused)
 
             Text(String(localized: "Level \(state.level)"))
                 .font(.nunito(14, weight: .heavy))
@@ -135,6 +137,9 @@ struct LevelCompleteView: View {
     private func announce() {
         guard !announced else { return }
         announced = true
+        // Move VoiceOver into the card; the route behind it is hidden from
+        // accessibility in RootView for as long as the card is up.
+        headingFocused = true
         UIAccessibility.post(notification: .announcement, argument: titleText)
     }
 }

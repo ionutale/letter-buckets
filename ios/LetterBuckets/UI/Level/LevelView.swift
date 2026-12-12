@@ -58,8 +58,10 @@ struct LevelView: View {
         }
         .onChange(of: model.wordPanel) { oldValue, newValue in
             // Task 12 traps focus in the panel cover; when the cover closes,
-            // put VoiceOver back on the bucket that was opened.
+            // put VoiceOver back on the bucket that was opened. A completion
+            // card takes focus instead, so never pull it behind the overlay.
             guard let oldValue, newValue == nil else { return }
+            guard !model.isCompletionPresentedOrPending else { return }
             focusedBucket = oldValue.wordIndex
         }
     }
