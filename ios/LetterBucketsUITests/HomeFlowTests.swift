@@ -62,11 +62,11 @@ final class HomeFlowTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 10))
         play.tap()
         XCTAssertTrue(
-            app.staticTexts["Level Map"].waitForExistence(timeout: 5),
-            "Play must open the level map placeholder."
+            app.staticTexts["Levels"].waitForExistence(timeout: 5),
+            "Play must open the level map."
         )
 
-        app.buttons["placeholder.back"].tap()
+        app.buttons["map.back"].tap()
         let settings = app.buttons["home.settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
@@ -85,7 +85,7 @@ final class HomeFlowTests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(
-            app.staticTexts["Level Map"].waitForExistence(timeout: 10),
+            app.staticTexts["Levels"].waitForExistence(timeout: 10),
             "The fixture opens the level map before asking for unready world 2."
         )
         XCTAssertTrue(
@@ -97,7 +97,7 @@ final class HomeFlowTests: XCTestCase {
 
         app.buttons["home.download.close"].tap()
         XCTAssertTrue(
-            app.staticTexts["Level Map"].waitForExistence(timeout: 5),
+            app.staticTexts["Levels"].waitForExistence(timeout: 5),
             "Closing the card returns to the route underneath it."
         )
         XCTAssertFalse(app.buttons["home.download.retry"].exists)

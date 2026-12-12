@@ -110,6 +110,37 @@ final class AppModel: ObservableObject {
         progress.worldProgress(world: activeWorld, language: language).chapterStamps
     }
 
+    // MARK: - Level map
+
+    /// The highest level finished in the active world and language. Every level
+    /// at or below it is done; the level after it is the current one.
+    var clearedThrough: Int {
+        progress.worldProgress(world: activeWorld, language: language).clearedThrough
+    }
+
+    func isLevelDone(_ level: Int) -> Bool {
+        (1...ProgressRules.maxLevel).contains(level) && level <= clearedThrough
+    }
+
+    func isLevelOpen(_ level: Int) -> Bool {
+        progress.isLevelOpen(level, world: activeWorld, language: language)
+    }
+
+    /// The localized chapter name from the content, with a plain fallback so a
+    /// damaged bundle never shows an empty tab.
+    func chapterName(_ chapter: Int) -> String {
+        content.chapterName(world: activeWorld, language: language, chapter: chapter)
+            ?? String(localized: "Chapter \(chapter)")
+    }
+
+    func levelContent(_ level: Int) -> LevelContent? {
+        content.level(world: activeWorld, language: language, level: level)
+    }
+
+    func levelTheme(_ level: Int) -> String {
+        levelContent(level)?.theme ?? ""
+    }
+
     var wordsUnlocked: Int {
         progress.worldProgress(world: activeWorld, language: language).unlocked.count
     }
@@ -218,10 +249,19 @@ final class AppModel: ObservableObject {
     }
 
     func openLevel(_ level: Int) {
+        // The map is guarded, but a pack can disappear between the map and the
+        // tap. Never open a level with missing art.
+        guard activeWorld == .p1 || availability(of: activeWorld) == .ready else {
+            downloadCardWorld = activeWorld
+            return
+        }
         guard content.level(world: activeWorld, language: language, level: level) != nil else {
             return
         }
+        leaveLevelIfActive()
         audio.stopVoice()
+        wordPanel = nil
+        levelComplete = nil
         session = makeSession(level: level, world: activeWorld)
         route = .level(world: activeWorld, level: level)
     }
@@ -229,8 +269,10 @@ final class AppModel: ObservableObject {
     /// Opens the map only when the active world is playable. If its pack became
     /// unready after launch (a narrator or language change, or a deleted pack),
     /// the preparation card is the destination — never a map over missing art.
-    /// Play, the Levels shelf and any later caller share this gate.
+    /// Play, the Levels shelf, the level's back action and any later caller share
+    /// this gate.
     func openLevelMap() {
+        leaveLevelIfActive()
         guard activeWorld == .p1 || availability(of: activeWorld) == .ready else {
             downloadCardWorld = activeWorld
             return
@@ -239,41 +281,98 @@ final class AppModel: ObservableObject {
     }
 
     func openWordBook() {
+        leaveLevelIfActive()
         route = .wordBook
     }
 
     func openAlbum() {
+        leaveLevelIfActive()
         route = .album
     }
 
     func openProgress() {
+        leaveLevelIfActive()
         route = .progress
     }
 
     func openSettings() {
+        leaveLevelIfActive()
         downloadCardWorld = nil
         route = .settings
     }
 
     /// Back behaviour that keeps the word panel and music consistent.
+    ///
+    /// Back from a level is a map entry point like Play and the Levels shelf, so
+    /// it re-checks the readiness gate instead of assigning `.levelMap` (R33).
+    /// A world whose pack became unready during the level lands on the home with
+    /// its preparation card, never on a map over missing art.
     func goBack() {
         switch route {
         case .home:
             break
         case .level:
-            audio.stopVoice()
-            session = nil
-            route = .levelMap
+            leaveLevelIfActive()
+            route = .home
+            openLevelMap()
         case .levelMap, .wordBook, .album, .progress, .settings:
             route = .home
         }
     }
 
     private func activate(_ world: WorldID) {
+        leaveLevelIfActive()
         downloadCardWorld = nil
         activeWorld = world
         progress.setActiveWorld(world)
         route = .levelMap
+    }
+
+    /// R32: `session != nil` exactly while the `.level` route is active. Every
+    /// route change away from a live level stops the voice and drops the
+    /// session, the panel and the completion carrier.
+    private func leaveLevelIfActive() {
+        guard case .level = route else { return }
+        audio.stopVoice()
+        session = nil
+        wordPanel = nil
+        levelComplete = nil
+    }
+
+    // MARK: - Level screen
+
+    var isMuted: Bool { progress.settings.muted }
+
+    /// Sound applies to the engine first, then persists. Task 15's settings
+    /// screen uses the same pair.
+    func setMuted(_ muted: Bool) {
+        audio.setMuted(muted)
+        progress.setMuted(muted)
+    }
+
+    /// Opens one bucket and asks the word panel to show it. Task 12 mounts the
+    /// panel; the session and the voice are already here.
+    func openBucket(_ index: Int) {
+        guard let session, session.content.words.indices.contains(index) else { return }
+        session.openBucket(index)
+        wordPanel = WordPanelState(level: session.level, wordIndex: index)
+        audio.playVoice(
+            language: language,
+            voice: progress.settings.voice,
+            word: session.content.words[index]
+        )
+    }
+
+    /// Clears this level's three words and attempt evidence, then reopens the
+    /// level from the store. Unlocked words, `clearedThrough`, stamps, stickers
+    /// and badges stay put.
+    func playAgain() {
+        guard let current = session else { return }
+        audio.stopVoice()
+        wordPanel = nil
+        levelComplete = nil
+        progress.playAgain(level: current.level, world: activeWorld, language: language)
+        session = makeSession(level: current.level, world: activeWorld)
     }
 
     // MARK: - Downloads
@@ -318,6 +417,7 @@ final class AppModel: ObservableObject {
     }
 
     func resetProgress() {
+        audio.stopVoice()
         progress.reset()
         activeWorld = .p1
         session = nil

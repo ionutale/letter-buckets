@@ -163,4 +163,62 @@ final class AppModelTests: XCTestCase {
         )
         XCTAssertEqual(harness.model.downloadCardWorld, .p2)
     }
+
+    /// R32: the level screen owns its session. Any route that leaves the level
+    /// — not only the level's own back action — must stop the voice and drop
+    /// the session, so `session != nil` exactly while `.level` is active.
+    func testLeavingTheLevelForSettingsOrTheMapClearsTheSession() throws {
+        let harness = try makeHarness()
+        harness.model.openLevelMap()
+        harness.model.openLevel(1)
+
+        XCTAssertEqual(harness.model.route, .level(world: .p1, level: 1))
+        XCTAssertNotNil(harness.model.session, "Opening a level must create its session.")
+
+        harness.model.openSettings()
+
+        XCTAssertEqual(harness.model.route, .settings)
+        XCTAssertNil(
+            harness.model.session,
+            "A route change away from the level must drop the session."
+        )
+
+        harness.model.openLevelMap()
+        harness.model.openLevel(1)
+        XCTAssertNotNil(harness.model.session)
+
+        harness.model.goBack()
+
+        XCTAssertEqual(harness.model.route, .levelMap)
+        XCTAssertNil(harness.model.session, "Back from a level must drop the session.")
+    }
+
+    /// R33: back from a level is a map entry point like Play and the Levels
+    /// shelf. A narrator change during the level can leave the active world's
+    /// pack unready, so back must open the preparation card, not a map over
+    /// missing art.
+    func testLevelBackOpensThePreparationCardWhenThePackBecameUnready() throws {
+        let narratorPack = PackLocation(world: .p2, language: .it, voice: "narratrice")
+        let harness = try makeHarness(
+            Options(language: .it, activeWorld: .p2, readyPack: narratorPack)
+        )
+
+        harness.model.openLevelMap()
+        harness.model.openLevel(1)
+        XCTAssertEqual(harness.model.route, .level(world: .p2, level: 1))
+        XCTAssertNotNil(harness.model.session)
+
+        harness.model.setNarrator("chiara")
+        XCTAssertEqual(harness.model.availability(of: .p2), .needsDownload)
+
+        harness.model.goBack()
+
+        XCTAssertEqual(
+            harness.model.route,
+            .home,
+            "Back from a level must not open a map over missing art."
+        )
+        XCTAssertEqual(harness.model.downloadCardWorld, .p2)
+        XCTAssertNil(harness.model.session)
+    }
 }

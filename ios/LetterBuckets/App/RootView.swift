@@ -16,17 +16,20 @@ struct RootView: View {
                 case .home:
                     HomeView(model: model)
                 case .levelMap:
-                    PlaceholderScreen(
-                        title: "Level Map",
-                        message: "The level map arrives with Task 11.",
-                        onBack: { model.goBack() }
-                    )
-                case let .level(world, level):
-                    PlaceholderScreen(
-                        title: "Level \(level)",
-                        message: "\(world.displayName) opens with the word panel in Task 12.",
-                        onBack: { model.goBack() }
-                    )
+                    LevelMapView(model: model)
+                case let .level(_, level):
+                    if model.session != nil {
+                        LevelView(model: model, level: level)
+                    } else {
+                        // R32 keeps the session alive exactly while the level is
+                        // active, so this is only a safety net for a damaged
+                        // route; never an empty board.
+                        PlaceholderScreen(
+                            title: String(localized: "Level \(level)"),
+                            message: String(localized: "This level is not ready."),
+                            onBack: { model.goBack() }
+                        )
+                    }
                 case .wordBook:
                     PlaceholderScreen(
                         title: "Word Book",

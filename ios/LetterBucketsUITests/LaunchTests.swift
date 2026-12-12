@@ -21,9 +21,9 @@ final class LaunchTests: XCTestCase {
         let play = app.buttons["home.play"]
         XCTAssertTrue(play.waitForExistence(timeout: 10))
         play.tap()
-        XCTAssertTrue(app.staticTexts["Level Map"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Levels"].waitForExistence(timeout: 5))
 
-        app.buttons["placeholder.back"].tap()
+        app.buttons["map.back"].tap()
         let settings = app.buttons["home.settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
