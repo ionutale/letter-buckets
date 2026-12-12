@@ -37,11 +37,7 @@ struct RootView: View {
                 case .progress:
                     ProgressScreenView(model: model)
                 case .settings:
-                    PlaceholderScreen(
-                        title: "Settings",
-                        message: "Language, narrator, sound and downloads arrive with Task 15.",
-                        onBack: { model.goBack() }
-                    )
+                    SettingsView(model: model)
                 }
             }
             // The completion card is a modal surface: while it is up, the level

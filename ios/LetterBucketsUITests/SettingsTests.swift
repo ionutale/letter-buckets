@@ -1,0 +1,324 @@
+import XCTest
+
+/// The grown-ups area: language, Italian narrator, mode, sound, downloads,
+/// Game Center, the three-second reset and the in-app About/licenses copy.
+///
+/// `--ui-test-settings` seeds a deterministic save with twelve finished Italian
+/// levels (36 words), three finished English levels and the default settings.
+/// That gives the reset something to clear in the language the test switches to
+/// while other languages keep their progress. The pack client is offline, so the
+/// download surface can prove its offline/retry state without the network.
+final class SettingsTests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    // MARK: - The whole grown-ups flow
+
+    func testLanguageNarratorModeVolumeDownloadsResetAndGameCenter() {
+        let app = launch(["--ui-test-settings"])
+        openSettings(app)
+
+        XCTAssertTrue(
+            app.staticTexts["Settings"].waitForExistence(timeout: 10),
+            "The gear shortcut must open the real settings screen, not a placeholder."
+        )
+
+        // MARK: Language
+
+        let italian = app.buttons["settings.language.it"]
+        XCTAssertTrue(
+            italian.waitForExistence(timeout: 5),
+            "Settings must offer all five native language names."
+        )
+        italian.tap()
+        XCTAssertEqual(
+            italian.value as? String,
+            "Selected",
+            "Switching to Italiano must mark the Italian row as selected."
+        )
+
+        app.buttons["settings.back"].tap()
+        let languageShortcut = app.buttons["home.language"]
+        XCTAssertTrue(languageShortcut.waitForExistence(timeout: 5))
+        XCTAssertEqual(
+            languageShortcut.label,
+            "Language, Italiano",
+            "The home language shortcut must follow the settings choice."
+        )
+
+        let play = app.buttons["home.play"]
+        XCTAssertTrue(
+            play.label.contains("Animali del bosco"),
+            "The home copy must switch to Italian content: \(play.label)"
+        )
+        XCTAssertTrue(
+            app.buttons["home.words"].label.contains("36 of 150 words"),
+            "Italian keeps its own saved progress while English is untouched: "
+                + app.buttons["home.words"].label
+        )
+
+        openSettings(app)
+
+        // MARK: Narrator
+
+        scrollTo(app, "settings.narrator.chiara")
+        let chiara = app.buttons["settings.narrator.chiara"]
+        chiara.tap()
+        XCTAssertEqual(
+            chiara.value as? String,
+            "Selected",
+            "Tapping a narrator row must select it."
+        )
+        XCTAssertTrue(
+            element(app, "settings.narrator.current").label.contains("Maestra Chiara"),
+            "The current narrator line must name the selection."
+        )
+        XCTAssertTrue(
+            element(app, "settings.narrator.preview").label.contains("Previewing Maestra Chiara"),
+            "Tapping a narrator row must play its preview and say so."
+        )
+
+        // MARK: Mode
+
+        scrollTo(app, "settings.mode.hard")
+        let hard = app.buttons["settings.mode.hard"]
+        hard.tap()
+        XCTAssertEqual(
+            hard.value as? String,
+            "Selected",
+            "The mode cards must persist the chosen mode."
+        )
+
+        // MARK: Sound
+
+        scrollTo(app, "settings.volume.music")
+        XCTAssertTrue(
+            app.switches["settings.sound.toggle"].exists,
+            "The sound section needs a master sound toggle."
+        )
+        for channel in ["music", "voice", "sfx"] {
+            XCTAssertTrue(
+                app.sliders["settings.volume.\(channel)"].exists,
+                "The sound section needs a \(channel) volume slider."
+            )
+        }
+
+        let music = app.sliders["settings.volume.music"]
+        music.adjust(toNormalizedSliderPosition: 0.4)
+        let volumeLabel = element(app, "settings.volume.music.value").label
+        XCTAssertNotEqual(
+            volumeLabel,
+            "100%",
+            "Moving the music slider must change the stored volume."
+        )
+
+        // MARK: Download all worlds
+
+        scrollTo(app, "settings.downloadAll")
+        app.buttons["settings.downloadAll"].tap()
+
+        let start = app.buttons["downloadWorlds.start"]
+        XCTAssertTrue(
+            start.waitForExistence(timeout: 5),
+            "The grown-ups download screen must open from Settings."
+        )
+        XCTAssertTrue(
+            element(app, "downloadWorlds.world.p2").exists,
+            "Download all worlds must list world 2."
+        )
+        XCTAssertTrue(
+            element(app, "downloadWorlds.world.p3").exists,
+            "Download all worlds must list world 3."
+        )
+        XCTAssertEqual(
+            element(app, "downloadWorlds.world.p2.name").label,
+            "World 2",
+            "Each download row names its world."
+        )
+        XCTAssertEqual(
+            element(app, "downloadWorlds.world.p3.name").label,
+            "World 3",
+            "Each download row names its world."
+        )
+
+        start.tap()
+
+        let worldTwoStatus = element(app, "downloadWorlds.world.p2.status")
+        XCTAssertTrue(
+            waitForLabel(worldTwoStatus, containing: "offline", timeout: 10),
+            "An offline download must show readable retry copy: \(worldTwoStatus.label)"
+        )
+        let worldThreeStatus = element(app, "downloadWorlds.world.p3.status")
+        XCTAssertTrue(
+            waitForLabel(worldThreeStatus, containing: "offline", timeout: 10),
+            "World 3 must report its own offline state: \(worldThreeStatus.label)"
+        )
+        XCTAssertTrue(
+            app.buttons["downloadWorlds.world.p2.retry"].exists,
+            "A failed world download must offer Try again."
+        )
+        XCTAssertTrue(
+            app.buttons["downloadWorlds.world.p3.retry"].exists,
+            "Every failed world download must offer Try again."
+        )
+
+        app.buttons["downloadWorlds.back"].tap()
+
+        // MARK: Reset with a three-second hold
+
+        scrollTo(app, "settings.reset")
+        let reset = element(app, "settings.reset")
+        XCTAssertTrue(reset.exists, "The reset hold control is missing.")
+        reset.press(forDuration: 3.2)
+
+        let homePlay = app.buttons["home.play"]
+        XCTAssertTrue(
+            homePlay.waitForExistence(timeout: 8),
+            "A completed reset must return to the home."
+        )
+        XCTAssertEqual(
+            app.buttons["home.language"].label,
+            "Language, Italiano",
+            "Reset keeps the chosen language."
+        )
+        XCTAssertTrue(
+            app.buttons["home.words"].label.contains("0 of 150 words"),
+            "Reset clears the active language's words: \(app.buttons["home.words"].label)"
+        )
+        XCTAssertTrue(
+            homePlay.label.contains("Animali domestici"),
+            "Reset returns the Italian save to level 1: \(homePlay.label)"
+        )
+
+        // MARK: Preferences survive the reset
+
+        openSettings(app)
+        XCTAssertEqual(
+            app.buttons["settings.language.it"].value as? String,
+            "Selected",
+            "Reset must keep the language."
+        )
+        scrollTo(app, "settings.narrator.chiara")
+        XCTAssertEqual(
+            app.buttons["settings.narrator.chiara"].value as? String,
+            "Selected",
+            "Reset must keep the narrator."
+        )
+        scrollTo(app, "settings.mode.hard")
+        XCTAssertEqual(
+            app.buttons["settings.mode.hard"].value as? String,
+            "Selected",
+            "Reset must keep the mode."
+        )
+        scrollTo(app, "settings.volume.music")
+        XCTAssertEqual(
+            element(app, "settings.volume.music.value").label,
+            volumeLabel,
+            "Reset must keep the audio volumes."
+        )
+
+        // MARK: Game Center
+
+        scrollTo(app, "settings.gameCenter")
+        let gameCenter = element(app, "settings.gameCenter")
+        XCTAssertTrue(gameCenter.exists, "Settings must show a Game Center status row.")
+        XCTAssertTrue(
+            gameCenter.label.contains("Game Center"),
+            "The Game Center row must name itself: \(gameCenter.label)"
+        )
+    }
+
+    // MARK: - About and licenses
+
+    func testAboutAndLicensesAreInAppText() {
+        let app = launch([])
+        openSettings(app)
+
+        scrollTo(app, "settings.howToPlay")
+        XCTAssertTrue(app.buttons["settings.howToPlay"].exists, "How to play is missing.")
+
+        scrollTo(app, "settings.about")
+        app.buttons["settings.about"].tap()
+        XCTAssertTrue(
+            element(app, "about.title").waitForExistence(timeout: 5),
+            "About must open in the app."
+        )
+        let about = element(app, "about.body").label
+        for expected in ["AIU Media", "Nunito", "FLUX.2-klein", "Qwen3-TTS", "Stable Audio", "Gemini"] {
+            XCTAssertTrue(
+                about.contains(expected),
+                "The About text must credit \(expected): \(about)"
+            )
+        }
+        app.buttons["about.back"].tap()
+
+        scrollTo(app, "settings.licenses")
+        app.buttons["settings.licenses"].tap()
+        XCTAssertTrue(
+            element(app, "licenses.title").waitForExistence(timeout: 5),
+            "Licenses must open in the app."
+        )
+        let licenses = element(app, "licenses.body").label
+        for expected in [
+            "SIL Open Font License",
+            "FLUX.2-klein",
+            "Qwen3-TTS",
+            "Piper",
+            "Stable Audio",
+            "Gemini TTS",
+        ] {
+            XCTAssertTrue(
+                licenses.contains(expected),
+                "The licenses text must cover \(expected): \(licenses)"
+            )
+        }
+        app.buttons["licenses.back"].tap()
+    }
+
+    // MARK: - Navigation helpers
+
+    private func launch(_ extraArguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test"] + extraArguments
+        app.launch()
+        return app
+    }
+
+    private func openSettings(_ app: XCUIApplication) {
+        let button = app.buttons["home.settings"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "The settings shortcut is missing.")
+        button.tap()
+    }
+
+    private func scrollTo(_ app: XCUIApplication, _ identifier: String) {
+        let target = element(app, identifier)
+        var swipes = 0
+        while !target.isHittable, swipes < 10 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(
+            target.isHittable,
+            "Could not scroll to \(identifier) after \(swipes) swipes."
+        )
+    }
+
+    // MARK: - Element helpers
+
+    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func waitForLabel(
+        _ element: XCUIElement,
+        containing text: String,
+        timeout: TimeInterval
+    ) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS[c] %@", text),
+            object: element
+        )
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+}

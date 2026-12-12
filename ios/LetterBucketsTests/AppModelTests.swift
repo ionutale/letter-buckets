@@ -247,6 +247,35 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(harness.model.session)
     }
 
+    // MARK: - Narrator packs
+
+    /// R30: Italian world 2–3 packs are per narrator. A narrator change must
+    /// prepare the active world's new pack, not leave the world reporting
+    /// `.missing` until the parent finds the download screen.
+    func testChangingTheNarratorPreparesTheActiveWorldsNewPack() async throws {
+        let narratorPack = PackLocation(world: .p2, language: .it, voice: "narratrice")
+        let harness = try makeHarness(
+            Options(language: .it, activeWorld: .p2, readyPack: narratorPack)
+        )
+        XCTAssertEqual(harness.model.availability(of: .p2), .ready)
+
+        harness.model.setNarrator("chiara")
+
+        XCTAssertEqual(harness.progress.settings.voice, "chiara")
+        XCTAssertEqual(harness.model.packVoice, "chiara")
+
+        // The test pack client is offline, so a failed state is the positive
+        // evidence that `ensurePack` ran for chiara. Without the call the new
+        // narrator's pack would stay `.missing`.
+        for _ in 0..<200 {
+            if case .failed = harness.model.packStatus(for: .p2) {
+                return
+            }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTFail("Changing the narrator must prepare the active world's new pack.")
+    }
+
     // MARK: - Completion next action
 
     func testNextLevelIsTheNextLevelInTheWorld() throws {

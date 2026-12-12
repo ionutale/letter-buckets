@@ -638,6 +638,56 @@ final class AppModel: ObservableObject {
 
     // MARK: - Settings
 
+    /// The Italian narrators exported with the content. Settings single-sources
+    /// this list from `ContentBundle` instead of copying `Settings.voiceIDs`.
+    var narratorVoices: [Voice] { content.voices(for: .it) }
+
+    var volumes: Volumes { progress.settings.volumes }
+
+    /// Sound settings apply to the engine first, then persist, exactly like
+    /// `setMuted`. The three channels live in the save's one `Volumes` value.
+    func setVolumes(_ volumes: Volumes) {
+        audio.setVolumes(volumes)
+        progress.setVolumes(volumes)
+    }
+
+    /// Plays a short Italian sample for a narrator without changing the
+    /// selection. The narrator rows only exist for Italian.
+    func previewNarrator(_ voice: String) {
+        guard
+            let level = content.level(world: .p1, language: .it, level: 1),
+            let word = level.words.first
+        else { return }
+        audio.playVoice(language: .it, voice: voice, word: word)
+    }
+
+    /// Settings' “Download all worlds”: world 2 and world 3 for the active
+    /// language and narrator. World 1 ships in the bundle and is skipped.
+    func downloadAllWorlds() async {
+        await downloads.downloadAllWorlds(language: language, voice: packVoice)
+    }
+
+    /// The raw pack state for a world, for the grown-ups download list. The
+    /// home uses `availability(of:)`, which also applies the unlock and world 1
+    /// rules.
+    func packStatus(for world: WorldID) -> PackStatus {
+        downloads.status(world: world, language: language, voice: packVoice)
+    }
+
+    /// “How to play” restarts the coach marks. The first coach card lives on
+    /// level 1, so a fresh save opens level 1 straight away; a later save
+    /// returns home and the word-panel coach still appears on its next word.
+    func replayHowToPlay() {
+        progress.setCoachDone(false)
+        leaveLevelIfActive()
+        downloadCardWorld = nil
+        if currentLevel == 1 {
+            openLevel(1)
+        } else {
+            route = .home
+        }
+    }
+
     func setLanguage(_ language: AppLanguage) {
         progress.setLanguage(language)
         downloadCardWorld = nil
@@ -656,6 +706,15 @@ final class AppModel: ObservableObject {
 
     func setNarrator(_ voice: String) {
         progress.setVoice(voice)
+
+        // R30: an Italian world 2–3 pack is per narrator, so a switch can leave
+        // the active world without its clips. Prepare the new narrator's pack
+        // for that world; world 1 is bundled for every narrator and is a no-op.
+        guard language == .it, activeWorld != .p1 else { return }
+        let world = activeWorld
+        Task { [weak self] in
+            await self?.ensureWorldReady(world)
+        }
     }
 
     func setMode(_ mode: GameMode) {
@@ -901,6 +960,33 @@ extension AppModel {
                 progress.markLevelComplete(level: level, world: .p1, language: .en)
             }
             progress.setCoachDone(true)
+        case .settings:
+            // Italian has twelve finished levels (36 words) and English three
+            // (9 words), so SettingsTests can switch language, prove the home
+            // counts follow it, and reset only the active language.
+            for level in 1...12 {
+                for wordIndex in 0..<ProgressRules.wordsPerLevel {
+                    progress.markWordComplete(
+                        level: level,
+                        wordIndex: wordIndex,
+                        world: .p1,
+                        language: .it
+                    )
+                }
+                progress.markLevelComplete(level: level, world: .p1, language: .it)
+            }
+            for level in 1...3 {
+                for wordIndex in 0..<ProgressRules.wordsPerLevel {
+                    progress.markWordComplete(
+                        level: level,
+                        wordIndex: wordIndex,
+                        world: .p1,
+                        language: .en
+                    )
+                }
+                progress.markLevelComplete(level: level, world: .p1, language: .en)
+            }
+            progress.setCoachDone(true)
         case .clean:
             break
         }
@@ -945,7 +1031,7 @@ extension AppModel {
         case .chapterTen:
             model.openLevelMap()
             model.openLevel(10)
-        case .hardHints, .clean, .collected:
+        case .hardHints, .clean, .collected, .settings:
             break
         }
         return model
@@ -989,6 +1075,10 @@ enum UITestScenario: Equatable {
     /// recorded placement per word. Gives the Word Book, album and progress
     /// screens fixed counts to assert.
     case collected
+    /// Italian levels 1–12 and English levels 1–3 finished, so Settings can
+    /// switch language, reset the active language and prove the other languages
+    /// keep their own progress.
+    case settings
 }
 
 /// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`

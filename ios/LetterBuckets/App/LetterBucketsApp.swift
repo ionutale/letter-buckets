@@ -29,6 +29,8 @@ struct LetterBucketsApp: App {
             uiTestScenario = .chapterTen
         } else if arguments.contains("--ui-test-collected") {
             uiTestScenario = .collected
+        } else if arguments.contains("--ui-test-settings") {
+            uiTestScenario = .settings
         } else {
             uiTestScenario = .clean
         }
