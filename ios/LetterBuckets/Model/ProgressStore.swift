@@ -377,10 +377,12 @@ final class ProgressStore: ObservableObject {
     }
 
     /// Clears the active language across all three worlds. Preferences are
-    /// kept, and the coach marks start again as for a fresh child.
+    /// kept, the coach marks start again as for a fresh child, and the app
+    /// returns to world 1 because worlds 2–3 are locked again.
     func reset() {
         update { save in
             save[save.settings.language] = LocaleProgress()
+            save.settings.activeWorld = .p1
             save.settings.coachDone = false
         }
     }

@@ -510,7 +510,8 @@ final class ProgressStoreTests: XCTestCase {
         XCTAssertEqual(settings.mode, .medium)
         XCTAssertTrue(settings.muted)
         XCTAssertEqual(settings.volumes, Volumes(music: 0.4, voice: 0.5, sfx: 0.6))
-        XCTAssertEqual(settings.activeWorld, .p2)
+        // Worlds 2–3 are locked again, so reset returns to world 1.
+        XCTAssertEqual(settings.activeWorld, .p1)
         // Reset starts the coach marks again, as a fresh child would see them.
         XCTAssertFalse(settings.coachDone)
     }
@@ -695,6 +696,31 @@ final class ProgressStoreTests: XCTestCase {
 
         XCTAssertEqual(progress.unlocked, ["1:0": true, "9:2": true])
         XCTAssertEqual(progress.wordMistakes, ["1:0": 3, "9:2": 1])
+    }
+
+    func testAZeroMistakeCountDoesNotBlockACleanLevel() {
+        let harness = makeHarness()
+        defer { harness.cleanUp() }
+
+        harness.writeRaw(
+            """
+            {"version":1,"locales":{"en":{"worlds":{"p1":{
+              "clearedThrough":1,
+              "levelWords":{"1":[0,1,2]},
+              "unlocked":{"1:0":true,"1:1":true,"1:2":true},
+              "wordMistakes":{"1:0":0}
+            }}}}}
+            """
+        )
+
+        let store = harness.makeStore()
+        XCTAssertEqual(world(store).wordMistakes["1:0"], 0)
+
+        store.markLevelComplete(level: 1, language: .en)
+
+        let progress = world(store)
+        XCTAssertTrue(progress.cleanLevels.contains(1))
+        XCTAssertTrue(progress.noHelpLevels.contains(1))
     }
 
     func testPartialWorldsGetDefaultsAndUnknownKeysAreDropped() {

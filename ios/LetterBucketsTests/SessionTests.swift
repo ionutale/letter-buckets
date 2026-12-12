@@ -183,6 +183,33 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(session.buckets[1].status, .done)
     }
 
+    func testReopeningADoneWordAtLaterLevelsLeavesNoDecoysInTheTray() {
+        let session = makeSession(level: 31, words: ["PLANET", "GARDEN", "SILVER"])
+        var attempts: [Bool] = []
+        session.onAttempt = { _, _, correct in attempts.append(correct) }
+
+        session.openBucket(0)
+        XCTAssertFalse(
+            session.word?.spec.decoys.isEmpty ?? true,
+            "Level 31+ words carry a decoy"
+        )
+        solveCurrentWord(session)
+        XCTAssertEqual(session.buckets[0].status, .done)
+
+        session.closeWord()
+        session.openBucket(0)
+
+        XCTAssertEqual(session.word?.remaining, [])
+        XCTAssertEqual(session.word?.placed.count, session.word?.spec.gaps.count)
+        XCTAssertEqual(session.word?.isComplete, true)
+
+        // A stray tap on the review card must not record a mistake against a
+        // word that was already solved first try.
+        XCTAssertEqual(session.place(tileID: "t0", slot: session.word!.spec.gaps[0]), .wrong)
+        XCTAssertEqual(session.mistakeCount(forWord: 0), 0)
+        XCTAssertFalse(attempts.contains(false))
+    }
+
     func testDoneBucketsRestoredFromProgressAreNotRenotified() {
         var progress = WorldProgress()
         progress.levelWords = [1: [0, 1]]
@@ -309,6 +336,33 @@ final class SessionTests: XCTestCase {
         XCTAssertNil(session.requestHint())
         XCTAssertFalse(session.hintedThisLevel)
         XCTAssertEqual(hints, 0)
+    }
+
+    func testAnExhaustedHintBudgetVetoesThePressAndTheSpend() {
+        let session = makeSession()
+        var remaining = 1
+        var spends = 0
+        session.canRequestHint = { remaining > 0 }
+        session.onHintUsed = { _ in
+            spends += 1
+            remaining -= 1
+        }
+
+        session.openBucket(0)
+        XCTAssertTrue(isPulseSlot(session.requestHint()))
+        XCTAssertEqual(spends, 1)
+        XCTAssertEqual(remaining, 0)
+        XCTAssertTrue(session.hintedThisLevel)
+
+        let step = session.hintStep
+        let hint = session.lastHint
+
+        // The gate runs before evidence, callbacks and the chain, so an
+        // exhausted reserve grants nothing.
+        XCTAssertNil(session.requestHint())
+        XCTAssertEqual(spends, 1)
+        XCTAssertEqual(session.hintStep, step)
+        XCTAssertEqual(session.lastHint, hint)
     }
 
     func testManualHintsWalkTheChainAndRestartAfterAnAutoPlace() {

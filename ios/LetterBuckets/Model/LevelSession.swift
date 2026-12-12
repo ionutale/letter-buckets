@@ -67,6 +67,12 @@ final class LevelSession {
     var onAttempt: ((Int, Int, Bool) -> Void)?
     /// (level) — only manual hints fire this; automatic hints are free.
     var onHintUsed: ((Int) -> Void)?
+    /// The caller's budget gate, mirroring the web's `canHint`. It is consulted
+    /// before a manual press records evidence, spends a hint or advances the
+    /// chain, so an exhausted Medium/Hard reserve cannot keep granting nudges.
+    /// `nil` means unlimited (the default; the caller may still check
+    /// `ProgressStore.hintsRemaining` itself).
+    var canRequestHint: (() -> Bool)?
 
     /// Production waits 10 seconds between hint steps; tests shorten it.
     var hintInterval: TimeInterval = 10 {
@@ -189,6 +195,12 @@ final class LevelSession {
             return .wrong
         }
 
+        // A solved word is review-only. Ignore stray placements without
+        // recording attempt evidence against a word that is already done.
+        guard !state.isComplete else {
+            return .wrong
+        }
+
         let (next, outcome) = PuzzleEngine.place(state, tileID: tileID, slot: slot)
         word = next
         hintStep = 0
@@ -220,12 +232,15 @@ final class LevelSession {
 
     // MARK: - Hints
 
-    /// A manual hint. Callers gate this on the mode's budget; the session only
-    /// records evidence and advances the chain. A deliberate press is an
-    /// interaction, so it restarts the chain after an automatic placement.
+    /// A manual hint. The caller's `canRequestHint` budget gate runs first; a
+    /// denied press leaves the evidence, callbacks and chain untouched. On an
+    /// accepted press the caller's `onHintUsed` handler spends exactly one
+    /// manual hint. A deliberate press is an interaction, so it restarts the
+    /// chain after an automatic placement.
     @discardableResult
     func requestHint() -> HintAction? {
         guard openIndex != nil, word != nil else { return nil }
+        guard canRequestHint?() ?? true else { return nil }
 
         // A deliberate press is an interaction: restart the chain after an
         // automatic placement before asking what the next nudge is.
@@ -373,6 +388,9 @@ final class LevelSession {
             guard let tile = state.remaining.first(where: { $0.letter == letter }) else { continue }
             state = PuzzleEngine.place(state, tileID: tile.id, slot: slot).0
         }
+        // A solved word is review-only: the tray has no tiles left, decoys
+        // included. The web reference empties it too.
+        state.remaining = []
         return state
     }
 }

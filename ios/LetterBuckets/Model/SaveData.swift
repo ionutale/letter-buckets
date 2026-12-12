@@ -223,7 +223,9 @@ struct WorldProgress: Codable, Equatable {
     }
 
     func hasMistakes(level: Int) -> Bool {
-        wordMistakes.keys.contains { ProgressRules.parseWordKey($0)?.level == level }
+        wordMistakes.contains { key, count in
+            count > 0 && ProgressRules.parseWordKey(key)?.level == level
+        }
     }
 }
 
