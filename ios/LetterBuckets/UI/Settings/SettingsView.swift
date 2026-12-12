@@ -232,7 +232,7 @@ struct SettingsView: View {
             GameCenterRow(
                 isAuthenticated: model.gameCenter?.isAuthenticated ?? false,
                 onConnect: {
-                    Task { await model.startGameCenter() }
+                    Task { await model.presentGameCenterAchievements() }
                 },
                 onPresent: {
                     Task { await model.presentGameCenterAchievements() }

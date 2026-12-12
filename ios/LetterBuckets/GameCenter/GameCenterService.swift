@@ -8,6 +8,8 @@ import Foundation
 ///   Center itself also ignores a repeated completed achievement.
 /// - Reporting never blocks a completion and never throws. A failed or
 ///   unauthenticated report is simply retried on the next completion.
+/// - The service follows the client's persistent authentication callback, so a
+///   sign-in through the system screen updates `isAuthenticated` immediately.
 @MainActor
 final class GameCenterService: ObservableObject, GameCenterProviding {
     @Published private(set) var isAuthenticated: Bool
@@ -16,16 +18,19 @@ final class GameCenterService: ObservableObject, GameCenterProviding {
     private var reported: Set<String> = []
     private var inFlight: Set<String> = []
 
-    init(client: GameCenterClient, isAuthenticated: Bool = false) {
+    init(client: GameCenterClient, isAuthenticated: Bool? = nil) {
         self.client = client
-        self.isAuthenticated = isAuthenticated
+        self.isAuthenticated = isAuthenticated ?? client.isAuthenticated
+        client.onAuthenticationChanged = { [weak self] authenticated in
+            self?.isAuthenticated = authenticated
+        }
     }
 
-    /// Silent authentication. The client never presents the sign-in view at
-    /// launch; `present()` is the explicit grown-ups action.
+    /// Silent authentication at launch. Never presents the sign-in view; only
+    /// `present()` does that.
     @discardableResult
     func authenticate() async -> Bool {
-        let authenticated = await client.authenticate()
+        let authenticated = await client.authenticate(presentSignIn: false)
         isAuthenticated = authenticated
         return authenticated
     }
@@ -55,9 +60,18 @@ final class GameCenterService: ObservableObject, GameCenterProviding {
         inFlight.subtract(ids)
     }
 
-    /// The explicit grown-ups action. It presents the system Game Center screen;
-    /// when signed out, that screen owns the sign-in flow.
+    /// The explicit grown-ups action: signed in, open achievements; signed out,
+    /// present the sign-in path (the handler's view or the system screen).
     func present() async {
-        await client.presentAchievements()
+        if isAuthenticated {
+            await client.presentAchievements()
+            return
+        }
+
+        let authenticated = await client.authenticate(presentSignIn: true)
+        isAuthenticated = authenticated
+        if authenticated {
+            await client.presentAchievements()
+        }
     }
 }

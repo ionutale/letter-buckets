@@ -12,15 +12,20 @@ final class GameCenterServiceTests: XCTestCase {
 
     @MainActor
     private final class FakeClient: GameCenterClient {
-        var authenticationResult = true
+        var isAuthenticated = true
+        var onAuthenticationChanged: (@MainActor (Bool) -> Void)?
         var authenticateCalls = 0
+        var presentSignInCalls = 0
         var reportError: Error?
         var reportedBatches: [[String]] = []
-        var presentCalls = 0
+        var presentAchievementsCalls = 0
 
-        func authenticate() async -> Bool {
+        func authenticate(presentSignIn: Bool) async -> Bool {
             authenticateCalls += 1
-            return authenticationResult
+            if presentSignIn {
+                presentSignInCalls += 1
+            }
+            return isAuthenticated
         }
 
         func report(_ ids: [String]) async throws {
@@ -31,7 +36,14 @@ final class GameCenterServiceTests: XCTestCase {
         }
 
         func presentAchievements() async {
-            presentCalls += 1
+            presentAchievementsCalls += 1
+        }
+
+        /// Simulates a later GameKit authentication callback, for example after
+        /// a system-screen sign-in.
+        func simulateAuthenticationChange(_ authenticated: Bool) {
+            isAuthenticated = authenticated
+            onAuthenticationChanged?(authenticated)
         }
 
         var reportedIDs: [String] {
@@ -61,7 +73,7 @@ final class GameCenterServiceTests: XCTestCase {
         authenticated: Bool = true
     ) async -> (service: GameCenterService, client: FakeClient) {
         let client = FakeClient()
-        client.authenticationResult = authenticated
+        client.isAuthenticated = authenticated
         let service = GameCenterService(client: client)
         _ = await service.authenticate()
         return (service, client)
@@ -71,20 +83,27 @@ final class GameCenterServiceTests: XCTestCase {
 
     func testAuthenticationUpdatesTheObservableState() async {
         let client = FakeClient()
-        client.authenticationResult = true
+        client.isAuthenticated = false
         let service = GameCenterService(client: client)
 
         XCTAssertFalse(service.isAuthenticated, "A new service starts signed out.")
+
+        client.isAuthenticated = true
         let result = await service.authenticate()
 
         XCTAssertTrue(result)
         XCTAssertTrue(service.isAuthenticated)
         XCTAssertEqual(client.authenticateCalls, 1)
+        XCTAssertEqual(
+            client.presentSignInCalls,
+            0,
+            "Launch authentication stays silent."
+        )
     }
 
     func testAFailedAuthenticationLeavesTheServiceSignedOut() async {
         let client = FakeClient()
-        client.authenticationResult = false
+        client.isAuthenticated = false
         let service = GameCenterService(client: client)
 
         let result = await service.authenticate()
@@ -94,10 +113,28 @@ final class GameCenterServiceTests: XCTestCase {
         XCTAssertEqual(client.authenticateCalls, 1)
     }
 
+    /// The client installs one persistent GameKit handler. A later system
+    /// sign-in must reach the service, not be swallowed after the first attempt.
+    func testAPersistentCallbackUpdatesTheServiceAfterTheFirstAuthentication() async {
+        let client = FakeClient()
+        client.isAuthenticated = false
+        let service = GameCenterService(client: client)
+
+        _ = await service.authenticate()
+        XCTAssertFalse(service.isAuthenticated)
+
+        client.simulateAuthenticationChange(true)
+        XCTAssertTrue(service.isAuthenticated)
+
+        client.simulateAuthenticationChange(false)
+        XCTAssertFalse(service.isAuthenticated)
+    }
+
     // MARK: - Reporting guards
 
     func testReportingBeforeSignInNeverCallsTheClient() async {
         let client = FakeClient()
+        client.isAuthenticated = false
         let service = GameCenterService(client: client)
 
         await service.report(progress: progress(levels: 150, words: 450))
@@ -221,28 +258,47 @@ final class GameCenterServiceTests: XCTestCase {
 
     // MARK: - Presenting
 
-    func testPresentForwardsTheSystemScreen() async {
-        let client = FakeClient()
-        let service = GameCenterService(client: client)
-
-        await service.present()
-        XCTAssertEqual(client.presentCalls, 1)
-
-        _ = await service.authenticate()
-        await service.present()
-        XCTAssertEqual(client.presentCalls, 2)
-    }
-
-    func testPresentNeverThrowsForASignedOutPlayer() async {
+    func testTheSignedOutPresentActionPresentsSignInAndNotAchievements() async {
         let (service, client) = await makeService(authenticated: false)
 
         await service.present()
 
         XCTAssertFalse(service.isAuthenticated)
         XCTAssertEqual(
-            client.presentCalls,
+            client.presentSignInCalls,
             1,
-            "The grown-ups button still presents the system sign-in/achievements screen."
+            "The signed-out grown-ups action must present the sign-in path."
         )
+        XCTAssertEqual(
+            client.presentAchievementsCalls,
+            0,
+            "Signing in first must not also open the achievements screen."
+        )
+    }
+
+    func testASuccessfulSystemSignInUpdatesTheServiceAndOpensAchievementsLater() async {
+        let (service, client) = await makeService(authenticated: false)
+        await service.present()
+
+        // GameKit's persistent handler reports the sign-in after the system UI.
+        client.simulateAuthenticationChange(true)
+        XCTAssertTrue(service.isAuthenticated)
+
+        await service.present()
+        XCTAssertEqual(client.presentAchievementsCalls, 1)
+        XCTAssertEqual(
+            client.presentSignInCalls,
+            1,
+            "The sign-in path is only used once."
+        )
+    }
+
+    func testTheSignedInPresentActionOpensAchievements() async {
+        let (service, client) = await makeService(authenticated: true)
+
+        await service.present()
+
+        XCTAssertEqual(client.presentAchievementsCalls, 1)
+        XCTAssertEqual(client.presentSignInCalls, 0)
     }
 }

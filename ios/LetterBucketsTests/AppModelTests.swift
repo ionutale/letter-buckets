@@ -585,15 +585,23 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(snapshot.cleared(in: .p1, language: .en), 0)
     }
 
-    func testPresentAchievementsSignsInFirstAndForwardsEveryTime() async throws {
+    func testTheSignedOutSettingsActionPresentsTheSignInPath() async throws {
         let gameCenter = RecordingGameCenter()
         gameCenter.isAuthenticated = false
         let harness = try makeHarness(Options(gameCenter: gameCenter))
 
         await harness.model.presentGameCenterAchievements()
 
-        XCTAssertEqual(gameCenter.authenticateCalls, 1)
-        XCTAssertEqual(gameCenter.presentCalls, 1)
+        XCTAssertEqual(
+            gameCenter.presentCalls,
+            1,
+            "The signed-out Connect action must present, not silently authenticate."
+        )
+        XCTAssertEqual(
+            gameCenter.authenticateCalls,
+            0,
+            "The explicit action owns the sign-in UI; it must not be a silent no-op."
+        )
         XCTAssertTrue(gameCenter.reports.isEmpty, "A signed-out sync reports nothing.")
     }
 

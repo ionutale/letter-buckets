@@ -683,13 +683,11 @@ final class AppModel: ObservableObject {
         return authenticated
     }
 
-    /// The grown-ups action: try the silent sign-in once more, then present the
-    /// system Game Center screen (which owns the sign-in UI when needed).
+    /// The grown-ups action: signed in, open the achievements screen; signed
+    /// out, present the explicit sign-in path. The service follows GameKit's
+    /// persistent auth callback, so its status updates after a system sign-in.
     func presentGameCenterAchievements() async {
         guard let gameCenter else { return }
-        if !gameCenter.isAuthenticated {
-            _ = await startGameCenter()
-        }
         await gameCenter.present()
     }
 
