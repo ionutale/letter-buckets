@@ -1,17 +1,25 @@
 import SwiftUI
 
 /// The three-second reset. A press-and-hold fills the capsule with berry ink and
-/// only fires the action once the hold completes; lifting or dragging away
-/// cancels it. The gesture works with a touch, a stylus and XCUITest's
-/// `press(forDuration:)`.
+/// only fires the action once the hold completes.
+///
+/// `LongPressGesture` owns the cancellation rules: a short tap, a drag past
+/// `maximumDistance`, a stolen scroll or an interruption calls `pressing(false)`
+/// and stops the timer. A raw drag only reports `onEnded`, which is why the old
+/// version could keep filling after the finger left the capsule.
 struct ResetHoldButton: View {
     let action: () -> Void
 
     @State private var isPressing = false
+    @State private var didComplete = false
     @State private var progress: Double = 0
+    @State private var holdStartedAt: Date?
     @State private var holdTask: Task<Void, Never>?
 
     private let holdDuration: TimeInterval = 3
+    /// The capsule is 56 pt tall, so leaving it vertically is a 28 pt move.
+    /// A 24 pt allowance cancels before the finger can slip off the end.
+    private let maximumDistance: CGFloat = 24
 
     private var percent: Int {
         Int((min(max(progress, 0), 1) * 100).rounded())
@@ -50,10 +58,17 @@ struct ResetHoldButton: View {
             Capsule().strokeBorder(Theme.berry.opacity(0.45), lineWidth: 2)
         )
         .contentShape(Capsule())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in beginHold() }
-                .onEnded { _ in cancelHold() }
+        .onLongPressGesture(
+            minimumDuration: holdDuration,
+            maximumDistance: maximumDistance,
+            pressing: { pressing in
+                if pressing {
+                    beginHold()
+                } else {
+                    endHold()
+                }
+            },
+            perform: { completeHold() }
         )
         .onDisappear { cancelHold() }
         .accessibilityElement(children: .ignore)
@@ -67,34 +82,60 @@ struct ResetHoldButton: View {
     private func beginHold() {
         guard !isPressing else { return }
         isPressing = true
+        didComplete = false
         progress = 0
 
         let started = Date()
+        holdStartedAt = started
         holdTask?.cancel()
         holdTask = Task { @MainActor in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 50_000_000)
-                guard !Task.isCancelled, isPressing else { return }
+                guard !Task.isCancelled, isPressing, !didComplete else { return }
 
                 let elapsed = Date().timeIntervalSince(started) / holdDuration
                 progress = min(1, elapsed)
 
                 if progress >= 1 {
-                    isPressing = false
-                    holdTask = nil
-                    action()
+                    // The long-press callback should fire at the same moment;
+                    // this is the timer's fallback so a completed hold always
+                    // resets even if the gesture's perform is delayed.
+                    completeHold()
                     return
                 }
             }
         }
     }
 
-    private func cancelHold() {
+    /// `pressing(false)` can arrive just before `perform` when the long press
+    /// succeeds, so a release after the full duration completes rather than
+    /// cancels. A release before it — including a short tap — cancels.
+    private func endHold() {
+        guard !didComplete else { return }
+        if let started = holdStartedAt, Date().timeIntervalSince(started) >= holdDuration {
+            completeHold()
+        } else {
+            cancelHold()
+        }
+    }
+
+    private func completeHold() {
+        guard isPressing, !didComplete else { return }
+        didComplete = true
         isPressing = false
+        progress = 1
+        holdStartedAt = nil
         holdTask?.cancel()
         holdTask = nil
-        if progress < 1 {
-            progress = 0
-        }
+        action()
+    }
+
+    private func cancelHold() {
+        guard !didComplete else { return }
+        isPressing = false
+        holdStartedAt = nil
+        holdTask?.cancel()
+        holdTask = nil
+        progress = 0
     }
 }

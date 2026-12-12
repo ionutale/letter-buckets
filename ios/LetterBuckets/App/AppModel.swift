@@ -667,6 +667,15 @@ final class AppModel: ObservableObject {
         await downloads.downloadAllWorlds(language: language, voice: packVoice)
     }
 
+    /// One world from the grown-ups download list. This is deliberately a
+    /// pre-download: worlds 2–3 stay locked until world 1 is finished, so it
+    /// must not share `ensureWorldReady`'s unlock gate. Level and map entry
+    /// still go through `openWorld`/`openLevelMap`, which keep that gate.
+    func downloadWorld(_ world: WorldID) async {
+        guard world != .p1 else { return }
+        await downloads.ensurePack(world: world, language: language, voice: packVoice)
+    }
+
     /// The raw pack state for a world, for the grown-ups download list. The
     /// home uses `availability(of:)`, which also applies the unlock and world 1
     /// rules.

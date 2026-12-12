@@ -16,6 +16,7 @@ final class AppModelTests: XCTestCase {
         var activeWorld: WorldID = .p1
         var readyPack: PackLocation?
         var audio: AudioEngine?
+        var client: PackClient = NoNetworkPackClient()
     }
 
     /// Records the audio policy's decisions without a player or a clip.
@@ -42,8 +43,32 @@ final class AppModelTests: XCTestCase {
         func handleForeground() {}
     }
 
-    private func makeHarness(_ options: Options = Options()) throws -> Harness {
-        let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
+    /// Records which packs the manager asks for. Every request fails offline,
+    /// so a recorded request proves the download path ran without touching the
+    /// network or needing a real host.
+    private final class RecordingPackClient: PackClient, @unchecked Sendable {
+        private let lock = NSLock()
+        private var packs: [PackLocation] = []
+
+        var requested: [PackLocation] {
+            lock.lock()
+            defer { lock.unlock() }
+            return packs
+        }
+
+        func manifest(for pack: PackLocation) async throws -> PackManifest {
+            lock.lock()
+            packs.append(pack)
+            lock.unlock()
+            throw PackClientError.transport(code: .notConnectedToInternet)
+        }
+
+        func file(at path: String, in pack: PackLocation) async throws -> Data {
+            throw PackClientError.transport(code: .notConnectedToInternet)
+        }
+    }
+
+    private func makeHarness(_ options: Options = Options()) throws -> Harness {        let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
 
         let suite = "letter-buckets.appmodel-tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -75,7 +100,7 @@ final class AppModelTests: XCTestCase {
                 baseURL: PackConfig.liveBaseURL,
                 expectedVersion: content.version
             ),
-            client: NoNetworkPackClient(),
+            client: options.client,
             store: store
         )
         let audio = options.audio ?? AudioEngine(
@@ -274,6 +299,35 @@ final class AppModelTests: XCTestCase {
             try await Task.sleep(nanoseconds: 5_000_000)
         }
         XCTFail("Changing the narrator must prepare the active world's new pack.")
+    }
+
+    // MARK: - Grown-ups downloads
+
+    /// The grown-ups download screen exists to pre-download worlds 2–3 before
+    /// they unlock. Its per-world action must bypass the unlock gate (unlike
+    /// `ensureWorldReady` and every level/map entry point) and still leave the
+    /// world locked.
+    func testDownloadWorldStartsALockedWorldsPackWithoutUnlockingIt() async throws {
+        let client = RecordingPackClient()
+        let harness = try makeHarness(Options(client: client))
+        XCTAssertEqual(harness.model.availability(of: .p2), .locked)
+
+        await harness.model.downloadWorld(.p2)
+
+        XCTAssertEqual(
+            client.requested,
+            [PackLocation(world: .p2, language: .en, voice: "default")],
+            "The row action must ask for the locked world's pack."
+        )
+        XCTAssertEqual(
+            harness.model.availability(of: .p2),
+            .locked,
+            "Pre-downloading must not unlock the world."
+        )
+
+        harness.model.openWorld(.p2)
+        XCTAssertEqual(harness.model.route, .home, "The world switch still keeps its unlock gate.")
+        XCTAssertNil(harness.model.downloadCardWorld)
     }
 
     // MARK: - Completion next action

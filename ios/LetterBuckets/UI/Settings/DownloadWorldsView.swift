@@ -160,7 +160,7 @@ struct DownloadWorldsView: View {
 
     private func retryButton(_ world: WorldID, title: LocalizedStringKey) -> some View {
         Button {
-            Task { await model.ensureWorldReady(world) }
+            Task { await model.downloadWorld(world) }
         } label: {
             Text(title)
                 .font(.nunito(15, weight: .heavy))

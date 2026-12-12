@@ -142,17 +142,26 @@ final class SettingsTests: XCTestCase {
             "Each download row names its world."
         )
 
-        start.tap()
-
+        // The fixture has world 1 only at level 12, so worlds 2 and 3 are still
+        // locked. The row action is a pre-download and must work anyway.
         let worldTwoStatus = element(app, "downloadWorlds.world.p2.status")
+        let worldThreeStatus = element(app, "downloadWorlds.world.p3.status")
+        app.buttons["downloadWorlds.world.p2.retry"].tap()
         XCTAssertTrue(
             waitForLabel(worldTwoStatus, containing: "offline", timeout: 10),
-            "An offline download must show readable retry copy: \(worldTwoStatus.label)"
+            "A locked world's row action must start its pack: \(worldTwoStatus.label)"
         )
-        let worldThreeStatus = element(app, "downloadWorlds.world.p3.status")
+        XCTAssertFalse(
+            worldThreeStatus.label.localizedCaseInsensitiveContains("offline"),
+            "Downloading world 2 must not start world 3: \(worldThreeStatus.label)"
+        )
+
+        // The big action still prepares every world; it retries world 2 and
+        // starts the still-missing world 3.
+        start.tap()
         XCTAssertTrue(
             waitForLabel(worldThreeStatus, containing: "offline", timeout: 10),
-            "World 3 must report its own offline state: \(worldThreeStatus.label)"
+            "Download all worlds must cover world 3: \(worldThreeStatus.label)"
         )
         XCTAssertTrue(
             app.buttons["downloadWorlds.world.p2.retry"].exists,
@@ -226,6 +235,45 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(
             gameCenter.label.contains("Game Center"),
             "The Game Center row must name itself: \(gameCenter.label)"
+        )
+    }
+
+    // MARK: - Reset hold cancellation
+
+    /// The three-second hold is destructive, so a tap and a drag-away must both
+    /// cancel the timer. The full hold in the main test proves the positive
+    /// path; this test waits past three seconds to prove neither shortcut fires.
+    func testResetCancelsOnAShortTapAndADragAway() {
+        let app = launch(["--ui-test-settings"])
+        openSettings(app)
+        scrollTo(app, "settings.reset")
+
+        let reset = element(app, "settings.reset")
+        XCTAssertTrue(reset.isHittable, "The reset hold control is missing.")
+
+        reset.tap()
+        Thread.sleep(forTimeInterval: 3.4)
+        XCTAssertTrue(
+            app.staticTexts["Settings"].waitForExistence(timeout: 2),
+            "A short tap must not reset progress."
+        )
+        XCTAssertTrue(
+            element(app, "settings.reset").exists,
+            "A short tap must leave the reset control in place."
+        )
+
+        let away = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        reset.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(
+                forDuration: 0.5,
+                thenDragTo: away,
+                withVelocity: .slow,
+                thenHoldForDuration: 3.2
+            )
+        Thread.sleep(forTimeInterval: 0.3)
+        XCTAssertTrue(
+            app.staticTexts["Settings"].waitForExistence(timeout: 2),
+            "Dragging off the reset capsule must cancel the hold, even while the finger keeps pressing."
         )
     }
 
