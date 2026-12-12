@@ -59,7 +59,7 @@ struct RootView: View {
         .statusBarHidden(model.hidesSystemUI)
         .persistentSystemOverlays(model.hidesSystemUI ? .hidden : .automatic)
         .onChange(of: scenePhase) { _, phase in
-            model.audio.handleScenePhase(phase)
+            model.handleScenePhase(phase)
         }
         .fullScreenCover(item: $model.wordPanel) { state in
             Group {

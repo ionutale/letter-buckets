@@ -490,6 +490,69 @@ final class DownloadManagerTests: XCTestCase {
         XCTAssertNil(client.url(for: "/etc/passwd", in: pack))
     }
 
+    // MARK: - Scene phase
+
+    /// Leaving the foreground cancels an in-flight pack instead of letting it
+    /// stall: the row reports “needs preparing”, never a failure, and the return
+    /// to the foreground finishes both worlds.
+    func testBackgroundSuspendsADownloadAndForegroundResumesIt() async throws {
+        let p2 = makePack(.p2, .en)
+        let p3 = makePack(.p3, .en)
+        let manifests = [
+            p2: makeManifest(paths: Self.defaultPaths, world: .p2, language: .en),
+            p3: makeManifest(paths: Self.defaultPaths, world: .p3, language: .en)
+        ]
+        let client = MockPackClient(manifests: manifests)
+        await client.setDelay(nanoseconds: 300_000_000)
+        let manager = makeManager(client)
+
+        let download = Task {
+            await manager.downloadAllWorlds(language: .en, voice: "default")
+        }
+        await waitUntil { await client.requestedPaths.count >= 1 }
+        manager.suspend()
+        await download.value
+
+        XCTAssertTrue(manager.isSuspended, "A background scene must pause the downloader")
+        XCTAssertEqual(status(manager, p2), .missing, "A pause is not a failure")
+        XCTAssertEqual(status(manager, p3), .missing, "A pause is not a failure")
+        let pausedRequests = await client.manifestRequests
+        XCTAssertEqual(
+            pausedRequests,
+            [p2],
+            "World 3 must not start while the app is in the background"
+        )
+
+        // The resume is what the app does on scenePhase == .active.
+        await client.setDelay(nanoseconds: 0)
+        await manager.resume()
+
+        XCTAssertFalse(manager.isSuspended)
+        XCTAssertEqual(status(manager, p2), .ready)
+        XCTAssertEqual(status(manager, p3), .ready, "The queued world must resume too")
+        let resumedRequests = await client.manifestRequests
+        XCTAssertEqual(resumedRequests, [p2, p2, p3], "Both paused worlds restart exactly once")
+    }
+
+    func testSuspendBeforeAnyDownloadKeepsTheRequestForForeground() async throws {
+        let pack = makePack()
+        let client = MockPackClient(manifests: [pack: makeManifest(paths: Self.defaultPaths)])
+        let manager = makeManager(client)
+
+        manager.suspend()
+        await manager.ensurePack(world: pack.world, language: pack.language, voice: pack.voice)
+
+        XCTAssertEqual(status(manager, pack), .missing)
+        let pausedRequests = await client.manifestRequests
+        XCTAssertTrue(pausedRequests.isEmpty, "A background request must not touch the network")
+
+        await manager.resume()
+
+        XCTAssertEqual(status(manager, pack), .ready)
+        let resumedRequests = await client.manifestRequests
+        XCTAssertEqual(resumedRequests, [pack])
+    }
+
     // MARK: - Harness
 
     private func makePack(
@@ -510,6 +573,20 @@ final class DownloadManagerTests: XCTestCase {
 
     private func status(_ manager: DownloadManager, _ pack: PackLocation) -> PackStatus {
         manager.status(world: pack.world, language: pack.language, voice: pack.voice)
+    }
+
+    /// Polls until the download's first asset request is in flight, so a
+    /// suspend lands inside the pipeline rather than before it starts.
+    private func waitUntil(
+        timeout: TimeInterval = 3,
+        _ condition: @escaping () async -> Bool
+    ) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if await condition() { return }
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTFail("Timed out waiting for the download to start")
     }
 
     private func makeManifest(

@@ -9,27 +9,44 @@ import SwiftUI
 struct BadgeRow: View {
     let badges: [Badge]
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: Theme.space2) {
-            ForEach(badges, id: \.self) { badge in
-                Text(badge.displayName)
-                    .font(.nunito(13, weight: .heavy))
-                    .foregroundStyle(badge.foreground)
-                    .padding(.horizontal, Theme.space3)
-                    .frame(minHeight: 32)
-                    .background(badge.background, in: Capsule())
-                    .overlay(
-                        Capsule().strokeBorder(
-                            badge.usesBorder ? Theme.border : Color.clear,
-                            lineWidth: 2
-                        )
-                    )
-                    .accessibilityIdentifier("complete.badge.\(badge.rawValue)")
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // At accessibility sizes four capsules cannot share a row: each
+                // label needs the full width for its longest word. Stacking them
+                // keeps every badge readable instead of clipping the row.
+                VStack(alignment: .leading, spacing: Theme.space2) {
+                    chips(badges)
+                }
+            } else {
+                HStack(spacing: Theme.space2) {
+                    chips(badges)
+                }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("complete.badges")
         .accessibilityLabel(L10n.string("badges_new"))
+    }
+
+    private func chips(_ badges: [Badge]) -> some View {
+        ForEach(badges, id: \.self) { badge in
+            Text(badge.displayName)
+                .font(.nunito(13, weight: .heavy))
+                .foregroundStyle(badge.foreground)
+                .padding(.horizontal, Theme.space3)
+                .frame(minHeight: 32)
+                .background(badge.background, in: Capsule())
+                .overlay(
+                    Capsule().strokeBorder(
+                        badge.usesBorder ? Theme.border : Color.clear,
+                        lineWidth: 2
+                    )
+                )
+                .accessibilityIdentifier("complete.badge.\(badge.rawValue)")
+        }
     }
 }
 

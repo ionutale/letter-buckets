@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import SwiftUI
 
 /// The one owner of app state: content, saved progress, audio, downloads and
 /// the current route.
@@ -756,6 +757,21 @@ final class AppModel: ObservableObject {
 
     // MARK: - Downloads
 
+    /// One scene-phase hook for the app. Audio follows its own mute/duck policy;
+    /// downloads pause on the way out and resume on the way back, so a pack can
+    /// never sit half done behind a row that still says “needs preparing”.
+    func handleScenePhase(_ phase: ScenePhase) {
+        audio.handleScenePhase(phase)
+        switch phase {
+        case .active:
+            Task { await downloads.resume() }
+        case .inactive, .background:
+            downloads.suspend()
+        @unknown default:
+            break
+        }
+    }
+
     /// Starts or retries one world's pack. The card stays on screen while the
     /// status moves through downloading, failed and ready.
     func ensureWorldReady(_ world: WorldID) async {
@@ -1204,7 +1220,7 @@ extension AppModel {
                 progress.markLevelComplete(level: level, world: .p1, language: language)
             }
             progress.setCoachStepsDone(CoachStep.all)
-        case .readyWorldTwo:
+        case .readyWorldTwo, .readyWorlds:
             break
         case .collected:
             // Twelve finished levels = 36 words and 12 stickers. One word on
@@ -1277,12 +1293,25 @@ extension AppModel {
         try? FileManager.default.removeItem(at: packRoot)
 
         let store = PackStore(root: packRoot)
-        if scenario == .readyWorldTwo {
-            Self.writeUITestWorldTwoPack(
+        switch scenario {
+        case .readyWorldTwo:
+            Self.writeUITestPack(
+                world: .p2,
                 content: content,
                 language: language,
                 store: store
             )
+        case .readyWorlds:
+            for world in [WorldID.p2, .p3] {
+                Self.writeUITestPack(
+                    world: world,
+                    content: content,
+                    language: language,
+                    store: store
+                )
+            }
+        default:
+            break
         }
 
         let config = PackConfig(
@@ -1343,22 +1372,23 @@ extension AppModel {
             model.openLevelMap()
             model.openLevel(9)
         case .hardHints, .clean, .collected, .settings, .screenshot, .screenshotAlbum,
-             .readyWorldTwo:
+             .readyWorldTwo, .readyWorlds:
             break
         }
         return model
     }
 
-    /// Writes a ready world-2 pack for the UI-test preview path. The bytes do
-    /// not need to decode: the test asserts the review route and the child gate,
-    /// and the app's UI-test audio output is silent.
-    private static func writeUITestWorldTwoPack(
+    /// Writes a ready pack for one world for the UI-test download/preview paths.
+    /// The bytes do not need to decode: the test asserts the review route and
+    /// the ready row, and the app's UI-test audio output is silent.
+    private static func writeUITestPack(
+        world: WorldID,
         content: ContentBundle,
         language: AppLanguage,
         store: PackStore
     ) {
         guard
-            let level = content.level(world: .p2, language: language, level: 1),
+            let level = content.level(world: world, language: language, level: 1),
             let word = level.words.first
         else { return }
 
@@ -1371,7 +1401,7 @@ extension AppModel {
         ]
         let manifest = PackManifest(
             version: content.version,
-            world: WorldID.p2.rawValue,
+            world: world.rawValue,
             language: language.rawValue,
             voice: voice,
             totalBytes: assets.values.reduce(0) { $0 + $1.count },
@@ -1379,7 +1409,7 @@ extension AppModel {
                 PackFile(path: path, bytes: assets[path]!.count, sha256: "")
             }
         )
-        let pack = PackLocation(world: .p2, language: language, voice: voice)
+        let pack = PackLocation(world: world, language: language, voice: voice)
         for (path, data) in assets {
             try? store.write(data, to: path, in: pack)
         }
@@ -1445,6 +1475,10 @@ enum UITestScenario: Equatable {
     /// A clean English save with a ready world-2 pack, for the grown-ups
     /// “Preview world 2” review path.
     case readyWorldTwo
+    /// A clean English save with world-2 and world-3 packs already on disk, so
+    /// the download screen can prove its “All worlds ready” state is real and
+    /// not a no-op “Download again”.
+    case readyWorlds
 }
 
 /// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`

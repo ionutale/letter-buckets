@@ -206,7 +206,9 @@ struct DownloadWorldsView: View {
         .buttonStyle(.plain)
         .disabled(isDownloading || allReady)
         .accessibilityIdentifier("downloadWorlds.start")
-        .accessibilityHint(L10n.string("downloadIntro"))
+        .accessibilityHint(
+            allReady ? L10n.string("downloadAllReady") : L10n.string("downloadIntro")
+        )
     }
 
     private var startTitle: String {

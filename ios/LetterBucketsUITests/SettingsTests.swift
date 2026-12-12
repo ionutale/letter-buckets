@@ -357,6 +357,85 @@ final class SettingsTests: XCTestCase {
         )
     }
 
+    // MARK: - Narrator is Italian-only
+
+    /// The narrator choice exists only for Italian. Every other language has no
+    /// narrator section at all, so there is no empty gap where it would be.
+    func testNarratorPickerAppearsOnlyForItalian() {
+        let app = launch(["--ui-test-settings"])
+        openSettings(app)
+
+        XCTAssertTrue(
+            app.buttons["settings.language.it"].waitForExistence(timeout: 10),
+            "The language rows must be available."
+        )
+
+        for code in ["en", "ro", "de", "ru"] {
+            app.buttons["settings.language.\(code)"].tap()
+            XCTAssertFalse(
+                app.buttons["settings.narrator.chiara"].exists,
+                "The narrator rows must be hidden for \(code)."
+            )
+            XCTAssertFalse(
+                element(app, "settings.narrator.current").exists,
+                "The narrator summary must be hidden for \(code)."
+            )
+            XCTAssertFalse(
+                app.staticTexts["Narrator"].exists,
+                "The narrator section must not leave an empty gap for \(code)."
+            )
+        }
+
+        app.buttons["settings.language.it"].tap()
+        scrollTo(app, "settings.narrator.chiara")
+        XCTAssertTrue(
+            app.buttons["settings.narrator.chiara"].exists,
+            "Italian must keep the narrator picker."
+        )
+        XCTAssertTrue(
+            app.staticTexts["Narratore"].exists,
+            "Italian must keep the localized narrator heading."
+        )
+    }
+
+    // MARK: - Ready worlds
+
+    /// Both packs ready: the action says so and is disabled. It must never offer
+    /// a “Download again” that `ensurePack` would answer with an immediate
+    /// return.
+    func testBothWorldsReadyShowsAnAccurateDisabledAction() {
+        let app = launch(["--ui-test-ready-worlds"])
+        openSettings(app)
+        scrollTo(app, "settings.downloadAll")
+        app.buttons["settings.downloadAll"].tap()
+
+        let start = app.buttons["downloadWorlds.start"]
+        XCTAssertTrue(
+            start.waitForExistence(timeout: 5),
+            "The grown-ups download screen must open."
+        )
+        XCTAssertEqual(
+            start.label,
+            "All worlds ready",
+            "A ready pack must not offer a download that does nothing."
+        )
+        XCTAssertFalse(start.isEnabled, "There is nothing left to download.")
+
+        XCTAssertTrue(
+            app.buttons["downloadWorlds.world.p2.preview"].waitForExistence(timeout: 5),
+            "A ready world offers its preview action."
+        )
+        XCTAssertTrue(
+            app.buttons["downloadWorlds.world.p3.preview"].exists,
+            "Both ready worlds offer their preview action."
+        )
+        XCTAssertEqual(
+            element(app, "downloadWorlds.status").label,
+            "Worlds 2 and 3 are ready to play offline.",
+            "The status copy must agree with the action."
+        )
+    }
+
     // MARK: - About and licenses
     func testAboutAndLicensesAreInAppText() {
         let app = launch([])

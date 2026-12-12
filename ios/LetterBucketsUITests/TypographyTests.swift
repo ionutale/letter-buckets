@@ -4,9 +4,9 @@ import XCTest
 ///
 /// The letter tiles stay a stable size, so a word row never reflows away from
 /// its slots. Labels scale, so the large accessibility sizes are the hard case
-/// for the home, the map and the word panel. Run the 8-letter test on an
-/// iPhone SE-class 320 pt simulator; the accessibility-size test runs on any
-/// phone.
+/// for the home, the map, the word panel and the completion badges. Run the
+/// 8-letter test on an iPhone SE-class 320 pt simulator; the accessibility-size
+/// test runs on any phone.
 final class TypographyTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -167,5 +167,104 @@ final class TypographyTests: XCTestCase {
                 "Tray tile \(index) is below the 44 pt target."
             )
         }
+    }
+
+    // MARK: - Completion badges
+
+    /// The four chapter badges share one row at the default text size. The
+    /// screenshot set depends on that shape, so it is pinned here.
+    func testTheFourChapterBadgesStayOnOneRowAtDefaultTextSize() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test", "--ui-test-screenshot-complete"]
+        app.launch()
+
+        XCTAssertTrue(
+            element(app, "complete").waitForExistence(timeout: 10),
+            "The completion fixture must present the card."
+        )
+        let badges = badgeElements(app)
+        XCTAssertEqual(badges.count, 4, "The chapter-ten card shows four badges.")
+
+        let window = app.windows.firstMatch
+        let frames = badgeFrames(badges)
+        for (index, frame) in frames.enumerated() {
+            XCTAssertGreaterThanOrEqual(frame.minX, window.frame.minX - 0.5)
+            XCTAssertLessThanOrEqual(
+                frame.maxX,
+                window.frame.maxX + 0.5,
+                "Default-size badge \(index) must stay inside the screen."
+            )
+        }
+
+        for index in 1..<frames.count {
+            XCTAssertGreaterThanOrEqual(
+                frames[index].minX,
+                frames[index - 1].maxX - 1,
+                "Default-size badges must sit side by side, not wrap."
+            )
+        }
+        XCTAssertLessThanOrEqual(
+            frames.map(\.maxY).max()! - frames.map(\.minY).min()!,
+            64,
+            "The four badges must stay in one visual band at the default size."
+        )
+    }
+
+    /// At accessibility sizes the labels can no longer share a row. The row must
+    /// wrap into separate rows without clipping and without losing a badge.
+    func testTheFourChapterBadgesWrapWithoutClippingAtAccessibilitySizes() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--ui-test",
+            "--ui-test-screenshot-complete",
+            "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityXXXL"
+        ]
+        app.launch()
+
+        XCTAssertTrue(
+            element(app, "complete").waitForExistence(timeout: 10),
+            "The completion card must render at accessibility sizes."
+        )
+        let badges = badgeElements(app)
+        XCTAssertEqual(badges.count, 4, "Wrapping must keep every badge.")
+
+        let window = app.windows.firstMatch
+        let frames = badgeFrames(badges)
+        for (index, frame) in frames.enumerated() {
+            XCTAssertGreaterThan(frame.width, 0)
+            XCTAssertGreaterThanOrEqual(
+                frame.minX,
+                window.frame.minX - 0.5,
+                "Accessibility badge \(index) starts outside the screen."
+            )
+            XCTAssertLessThanOrEqual(
+                frame.maxX,
+                window.frame.maxX + 0.5,
+                "Accessibility badge \(index) is clipped at the right edge."
+            )
+        }
+        XCTAssertGreaterThanOrEqual(
+            Set(frames.map { Int($0.minY.rounded()) }).count,
+            2,
+            "Accessibility sizes must wrap the badges onto more than one row."
+        )
+    }
+
+    // MARK: - Badge helpers
+
+    private func badgeElements(_ app: XCUIApplication) -> [XCUIElement] {
+        let query = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH 'complete.badge.'")
+        )
+        return (0..<query.count).map { query.element(boundBy: $0) }
+    }
+
+    private func badgeFrames(_ badges: [XCUIElement]) -> [CGRect] {
+        badges.map(\.frame).sorted { $0.minX < $1.minX }
+    }
+
+    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 }

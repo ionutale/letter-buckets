@@ -87,6 +87,20 @@ final class DownloadManager: ObservableObject {
     /// an existing failure instead of leaving frozen copy (R78).
     private var failures: [PackLocation: Error] = [:]
 
+    /// `true` while the app is in the background. A pack that was downloading
+    /// is cancelled and remembered, never reported as a failure: the foreground
+    /// `resume()` restarts it, so leaving the app can never silently stall a
+    /// download behind a row that says “needs preparing”.
+    private(set) var isSuspended = false
+
+    /// Packs interrupted by `suspend()` or requested while suspended. The
+    /// partial folder stays on disk without a manifest; the normal retry path
+    /// clears it before downloading again.
+    private var suspendedPacks: Set<PackLocation> = []
+
+    /// The running pipeline per pack, so `suspend()` can cancel it.
+    private var pipelines: [PackLocation: Task<Void, Error>] = [:]
+
     init(config: PackConfig, client: PackClient, store: PackStore = PackStore()) {
         self.config = config
         self.client = client
@@ -158,16 +172,62 @@ final class DownloadManager: ObservableObject {
             set(.ready, for: pack)
             return
         }
+        // A request that arrives while the app is in the background is kept for
+        // the foreground resume instead of starting a download the system will
+        // suspend anyway.
+        if isSuspended {
+            suspendedPacks.insert(pack)
+            return
+        }
 
         set(.downloading(progress: 0), for: pack)
 
+        let task = Task { try await self.download(pack) }
+        pipelines[pack] = task
+        defer { pipelines[pack] = nil }
+
         do {
-            try await download(pack)
+            try await task.value
             failures[pack] = nil
             set(.ready, for: pack)
         } catch {
+            if isSuspended || Self.isCancellation(error) {
+                // Paused, not failed: no error row, and `resume()` retries it.
+                suspendedPacks.insert(pack)
+                set(.missing, for: pack)
+                return
+            }
             failures[pack] = error
             set(.failed(message: Self.message(for: error)), for: pack)
+        }
+    }
+
+    /// Pauses every in-flight pack because the app left the foreground. The
+    /// partial pack never carries its completion manifest, so it can never look
+    /// ready, and `resume()` starts it again from an empty folder.
+    func suspend() {
+        guard !isSuspended else { return }
+        isSuspended = true
+        for (pack, task) in pipelines {
+            suspendedPacks.insert(pack)
+            task.cancel()
+        }
+    }
+
+    /// Restarts the packs interrupted by `suspend()`, in world order. Called
+    /// when the app returns to the foreground.
+    func resume() async {
+        guard isSuspended else { return }
+        isSuspended = false
+
+        let packs = suspendedPacks.sorted {
+            ($0.world.rawValue, $0.language.rawValue, $0.voice)
+                < ($1.world.rawValue, $1.language.rawValue, $1.voice)
+        }
+        suspendedPacks.removeAll()
+
+        for pack in packs {
+            await ensurePack(world: pack.world, language: pack.language, voice: pack.voice)
         }
     }
 
@@ -296,6 +356,19 @@ final class DownloadManager: ObservableObject {
 
     nonisolated static func sha256(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// `Task.cancel()` surfaces as `CancellationError` for our own sleeps and as
+    /// `URLError.cancelled` from URLSession. Either one is a pause, not a pack
+    /// failure.
+    private static func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError {
+            return true
+        }
+        if let error = error as? URLError, error.code == .cancelled {
+            return true
+        }
+        return false
     }
 
     // MARK: - Status and copy
