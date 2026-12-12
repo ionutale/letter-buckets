@@ -320,6 +320,32 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(harness.model.route, .wordBook)
     }
 
+    // MARK: - Collection screens
+
+    /// A Word Book chip has no live session, so `hearWord(level:wordIndex:)`
+    /// resolves the saved word's clip from the level content. An out-of-range
+    /// word index is silent instead of playing the wrong clip.
+    func testTheWordBookPlaysTheSavedWordsClip() throws {
+        let output = SpyAudioOutput()
+        let voiceURL = URL(fileURLWithPath: "/tmp/letter-buckets-wordbook.mp3")
+        let engine = AudioEngine(output: output) { _, _, _ in voiceURL }
+        let harness = try makeHarness(Options(audio: engine))
+
+        harness.model.hearWord(level: 1, wordIndex: 0)
+        XCTAssertEqual(
+            output.playedVoices,
+            [voiceURL],
+            "An unlocked chip must play the word's clip."
+        )
+
+        harness.model.hearWord(level: 1, wordIndex: 9)
+        XCTAssertEqual(
+            output.playedVoices,
+            [voiceURL],
+            "A word index outside the level must play nothing."
+        )
+    }
+
     // MARK: - Completion cue and focus
 
     /// The level flourish must not start under the word panel. Task 12 starts

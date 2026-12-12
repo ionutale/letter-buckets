@@ -27,6 +27,8 @@ struct LetterBucketsApp: App {
             uiTestScenario = .twoGapLevel
         } else if arguments.contains("--ui-test-chapter-ten") {
             uiTestScenario = .chapterTen
+        } else if arguments.contains("--ui-test-collected") {
+            uiTestScenario = .collected
         } else {
             uiTestScenario = .clean
         }

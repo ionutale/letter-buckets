@@ -31,23 +31,11 @@ struct RootView: View {
                         )
                     }
                 case .wordBook:
-                    PlaceholderScreen(
-                        title: "Word Book",
-                        message: "Every word you meet lands here.",
-                        onBack: { model.goBack() }
-                    )
+                    WordBookView(model: model)
                 case .album:
-                    PlaceholderScreen(
-                        title: "Album",
-                        message: "Stickers and badges fill the album.",
-                        onBack: { model.goBack() }
-                    )
+                    AlbumView(model: model)
                 case .progress:
-                    PlaceholderScreen(
-                        title: "Progress",
-                        message: "Your grown-ups see the numbers here.",
-                        onBack: { model.goBack() }
-                    )
+                    ProgressScreenView(model: model)
                 case .settings:
                     PlaceholderScreen(
                         title: "Settings",

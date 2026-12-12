@@ -129,6 +129,12 @@ final class AppModel: ObservableObject {
         progress.worldProgress(world: activeWorld, language: language).chapterStamps
     }
 
+    /// The active world and language's saved progress. The Word Book, album and
+    /// progress screens read this instead of reaching into the save.
+    var worldProgress: WorldProgress {
+        progress.worldProgress(world: activeWorld, language: language)
+    }
+
     // MARK: - Level map
 
     /// The highest level finished in the active world and language. Every level
@@ -549,6 +555,25 @@ final class AppModel: ObservableObject {
         )
     }
 
+    /// Plays one word from the Word Book. A saved word has no session, so the
+    /// clip is resolved from the level content exactly like a level bucket's.
+    func hearWord(level: Int, wordIndex: Int) {
+        guard
+            let levelContent = content.level(
+                world: activeWorld,
+                language: language,
+                level: level
+            ),
+            levelContent.words.indices.contains(wordIndex)
+        else { return }
+
+        audio.playVoice(
+            language: language,
+            voice: progress.settings.voice,
+            word: levelContent.words[wordIndex]
+        )
+    }
+
     /// A fresh third-word completion (never a restored level): the level marks
     /// are already written by the session callbacks, so this only assembles the
     /// overlay's presentation data. The level cue is deliberately not played
@@ -778,8 +803,10 @@ extension AppModel {
     /// hint is visible as 5 → 4. `.twoGapLevel` clears levels 1–4 and opens
     /// level 5, whose words hide two letters. `.chapterTen` finishes levels 1–9
     /// cleanly and without hints and opens level 10, so its overlay can prove
-    /// the chapter stamp and the four new badges. All of them use the isolated
-    /// save and the offline pack client.
+    /// the chapter stamp and the four new badges. `.collected` finishes levels
+    /// 1–12 with one mistaken word and one recorded attempt per word, so the
+    /// Word Book, album and progress screens have fixed counts. All of them use
+    /// the isolated save and the offline pack client.
     ///
     /// `hintInterval` is the idle hint cadence for every session the model
     /// creates. 8 s keeps the chain shorter than production without racing an
@@ -839,6 +866,41 @@ extension AppModel {
                 progress.markLevelComplete(level: level, world: .p1, language: .en)
             }
             progress.setCoachDone(true)
+        case .collected:
+            // Twelve finished levels = 36 words and 12 stickers. One word on
+            // level 12 is solved after a wrong placement, so the progress
+            // screen has a mistake to count. Every word records one correct
+            // placement (36) and level 12 records one wrong (1): 97% accuracy.
+            for level in 1...12 {
+                for wordIndex in 0..<ProgressRules.wordsPerLevel {
+                    progress.recordAttempt(
+                        level: level,
+                        wordIndex: wordIndex,
+                        correct: true,
+                        world: .p1,
+                        language: .en
+                    )
+                    let isMistake = level == 12 && wordIndex == 0
+                    if isMistake {
+                        progress.recordAttempt(
+                            level: level,
+                            wordIndex: wordIndex,
+                            correct: false,
+                            world: .p1,
+                            language: .en
+                        )
+                    }
+                    progress.markWordComplete(
+                        level: level,
+                        wordIndex: wordIndex,
+                        firstTry: !isMistake,
+                        world: .p1,
+                        language: .en
+                    )
+                }
+                progress.markLevelComplete(level: level, world: .p1, language: .en)
+            }
+            progress.setCoachDone(true)
         case .clean:
             break
         }
@@ -883,7 +945,7 @@ extension AppModel {
         case .chapterTen:
             model.openLevelMap()
             model.openLevel(10)
-        case .hardHints, .clean:
+        case .hardHints, .clean, .collected:
             break
         }
         return model
@@ -923,6 +985,10 @@ enum UITestScenario: Equatable {
     /// completion closes chapter 1: the overlay must show the stamp and the
     /// four newly earned chapter badges without nine levels of hand play.
     case chapterTen
+    /// Levels 1–12 finished, 36 words and 12 stickers, with one mistake and one
+    /// recorded placement per word. Gives the Word Book, album and progress
+    /// screens fixed counts to assert.
+    case collected
 }
 
 /// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`
