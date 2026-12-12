@@ -26,6 +26,8 @@
 		"ios:content": "node scripts/build-ios-content.mjs",
 		"preios:content:check": "pnpm content:export",
 		"ios:content:check": "node scripts/build-ios-content.mjs --check",
+		"ios:packs": "node scripts/build-ios-packs.mjs",
+		"ios:packs:check": "node scripts/build-ios-packs.mjs --check",
 		"ios:fixtures": "node --import tsx scripts/build-puzzle-fixtures.mjs",
 		"assets:audio": "node scripts/generate_audio.mjs",
 		"assets:art": "python3 scripts/generate_art.py",
