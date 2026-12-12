@@ -573,11 +573,24 @@ final class AppModel: ObservableObject {
 
     var isHintBudgetUnlimited: Bool { mode.hintsPerChapter == nil }
 
-    var coachDone: Bool { progress.settings.coachDone }
+    /// Whether one coach card has already been dismissed. The two cards are
+    /// independent: the bucket card never suppresses the panel card.
+    func isCoachStepDone(_ step: CoachStep) -> Bool {
+        progress.settings.coachSteps.contains(step)
+    }
 
-    /// Dismisses coach step 1 or 2. “How to play” in Settings resets the flag.
-    func dismissCoach() {
-        progress.setCoachDone(true)
+    /// Dismisses one coach card. “How to play” in Settings replays both cards
+    /// from a static sheet without resetting this save.
+    func dismissCoach(_ step: CoachStep) {
+        progress.setCoachStepDone(step, true)
+    }
+
+    /// A manual hint can advance only an unfinished word with budget left.
+    /// The panel's lightbulb, its disabled state and its accessibility value
+    /// all share this one rule.
+    func canRequestHint(level: Int, isWordComplete: Bool) -> Bool {
+        guard !isWordComplete else { return false }
+        return hintsRemaining(level: level) > 0
     }
 
     // MARK: - Completion
@@ -1138,12 +1151,12 @@ extension AppModel {
             }
         case .hardHints:
             progress.setMode(.hard)
-            progress.setCoachDone(true)
+            progress.setCoachStepsDone(CoachStep.all)
         case .twoGapLevel:
             for level in 1...4 {
                 progress.markLevelComplete(level: level, world: .p1, language: language)
             }
-            progress.setCoachDone(true)
+            progress.setCoachStepsDone(CoachStep.all)
         case .chapterTen, .screenshot, .screenshotComplete:
             for level in 1...9 {
                 for wordIndex in 0..<ProgressRules.wordsPerLevel {
@@ -1163,7 +1176,7 @@ extension AppModel {
                 }
                 progress.markLevelComplete(level: level, world: .p1, language: language)
             }
-            progress.setCoachDone(true)
+            progress.setCoachStepsDone(CoachStep.all)
         case .screenshotAlbum:
             // The album is the “after level 10” image: chapter 1 is complete,
             // with its stamp and all four badges, matching the completion card.
@@ -1185,12 +1198,12 @@ extension AppModel {
                 }
                 progress.markLevelComplete(level: level, world: .p1, language: language)
             }
-            progress.setCoachDone(true)
+            progress.setCoachStepsDone(CoachStep.all)
         case .longWord:
             for level in 1...8 {
                 progress.markLevelComplete(level: level, world: .p1, language: language)
             }
-            progress.setCoachDone(true)
+            progress.setCoachStepsDone(CoachStep.all)
         case .readyWorldTwo:
             break
         case .collected:
@@ -1227,7 +1240,7 @@ extension AppModel {
                 }
                 progress.markLevelComplete(level: level, world: .p1, language: language)
             }
-            progress.setCoachDone(true)
+            progress.setCoachStepsDone(CoachStep.all)
         case .settings:
             // Italian has twelve finished levels (36 words) and English three
             // (9 words), so SettingsTests can switch language, prove the home
@@ -1254,7 +1267,7 @@ extension AppModel {
                 }
                 progress.markLevelComplete(level: level, world: .p1, language: .en)
             }
-            progress.setCoachDone(true)
+            progress.setCoachStepsDone(CoachStep.all)
         case .clean:
             break
         }

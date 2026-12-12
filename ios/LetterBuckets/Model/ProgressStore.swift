@@ -136,8 +136,20 @@ final class ProgressStore: ObservableObject {
         updateSettings { $0.voice = voice }
     }
 
-    func setCoachDone(_ done: Bool) {
-        updateSettings { $0.coachDone = done }
+    func setCoachStepDone(_ step: CoachStep, _ done: Bool) {
+        updateSettings { settings in
+            if done {
+                settings.coachSteps.insert(step)
+            } else {
+                settings.coachSteps.remove(step)
+            }
+        }
+    }
+
+    /// Sets every coach step at once. Used by deterministic fixtures and by the
+    /// whole-coach reset; play itself dismisses one step at a time.
+    func setCoachStepsDone(_ steps: Set<CoachStep>) {
+        updateSettings { $0.coachSteps = steps }
     }
 
     // MARK: - Reading progress
@@ -383,7 +395,7 @@ final class ProgressStore: ObservableObject {
         update { save in
             save[save.settings.language] = LocaleProgress()
             save.settings.activeWorld = .p1
-            save.settings.coachDone = false
+            save.settings.coachSteps.removeAll()
         }
     }
 

@@ -23,7 +23,7 @@ struct LevelView: View {
     private var isComplete: Bool { session?.isLevelComplete == true }
 
     private var showsCoach: Bool {
-        level == 1 && !model.coachDone && !isComplete && model.wordPanel == nil
+        level == 1 && !model.isCoachStepDone(.bucket) && !isComplete && model.wordPanel == nil
     }
 
     private let bucketColors: [Color] = [Theme.sage, Theme.ochre, Theme.berry]
@@ -51,7 +51,7 @@ struct LevelView: View {
             .frame(maxWidth: 480)
 
             if showsCoach {
-                CoachMarkView(step: 1, onDismiss: { model.dismissCoach() })
+                CoachMarkView(step: 1, onDismiss: { model.dismissCoach(.bucket) })
                     .padding(.horizontal, Theme.space4)
                     .padding(.bottom, Theme.space4)
             }

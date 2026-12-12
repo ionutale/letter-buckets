@@ -86,6 +86,15 @@ enum GameMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// The first-run coach cards, tracked independently: dismissing the level's
+/// bucket card must not hide the word panel's tile card, and vice versa.
+enum CoachStep: String, CaseIterable, Codable, Hashable {
+    case bucket
+    case panel
+
+    static let all: Set<CoachStep> = Set(allCases)
+}
+
 /// The three independent volume channels, each 0…1.
 struct Volumes: Codable, Equatable {
     var music: Double
@@ -134,7 +143,24 @@ struct Settings: Codable, Equatable {
     var volumes: Volumes
     var activeWorld: WorldID
     var voice: String
-    var coachDone: Bool
+    /// The coach cards this child has dismissed. Saved as a set so each step
+    /// stands alone; a legacy save's single `coachDone` becomes both steps.
+    var coachSteps: Set<CoachStep>
+
+    enum CodingKeys: String, CodingKey {
+        case language
+        case mode
+        case muted
+        case volumes
+        case activeWorld
+        case voice
+        case coachSteps
+    }
+
+    /// The pre-split key, read only to migrate old saves.
+    private enum LegacyCodingKeys: String, CodingKey {
+        case coachDone
+    }
 
     init(
         language: AppLanguage = .systemDefault(),
@@ -143,7 +169,7 @@ struct Settings: Codable, Equatable {
         volumes: Volumes = .full,
         activeWorld: WorldID = .p1,
         voice: String = Settings.defaultVoice,
-        coachDone: Bool = false
+        coachSteps: Set<CoachStep> = []
     ) {
         self.language = language
         self.mode = mode
@@ -151,7 +177,7 @@ struct Settings: Codable, Equatable {
         self.volumes = volumes.clamped()
         self.activeWorld = activeWorld
         self.voice = Settings.voiceIDs.contains(voice) ? voice : Settings.defaultVoice
-        self.coachDone = coachDone
+        self.coachSteps = coachSteps
     }
 }
 
@@ -159,6 +185,18 @@ extension Settings {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let fallback = Settings()
+
+        // A save written before the split has one `coachDone` flag and no
+        // `coachSteps` key. Treat it as both steps so the cards do not return.
+        let coachSteps: Set<CoachStep>
+        if container.contains(.coachSteps) {
+            let raw = (try? container.decodeIfPresent([String].self, forKey: .coachSteps)) ?? nil
+            coachSteps = Set((raw ?? []).compactMap(CoachStep.init(rawValue:)))
+        } else {
+            let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
+            coachSteps = legacy.lenientBool(forKey: .coachDone) == true ? CoachStep.all : []
+        }
+
         self.init(
             language: container.lenientValue(AppLanguage.self, forKey: .language) ?? fallback.language,
             mode: container.lenientValue(GameMode.self, forKey: .mode) ?? fallback.mode,
@@ -166,7 +204,7 @@ extension Settings {
             volumes: container.lenientValue(Volumes.self, forKey: .volumes) ?? fallback.volumes,
             activeWorld: container.lenientValue(WorldID.self, forKey: .activeWorld) ?? fallback.activeWorld,
             voice: container.lenientString(forKey: .voice) ?? fallback.voice,
-            coachDone: container.lenientBool(forKey: .coachDone) ?? fallback.coachDone
+            coachSteps: coachSteps
         )
     }
 }

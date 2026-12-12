@@ -52,7 +52,7 @@ struct WordPanelView: View {
             }
 
             if showCoach {
-                CoachMarkView(step: 2, onDismiss: { model.dismissCoach() })
+                CoachMarkView(step: 2, onDismiss: { model.dismissCoach(.panel) })
                     .padding(.horizontal, Theme.space4)
                     .padding(.top, 64)
             }
@@ -348,7 +348,9 @@ struct WordPanelView: View {
     // MARK: - State
 
     private var showCoach: Bool {
-        !model.coachDone && session.openIndex != nil && !(session.word?.isComplete ?? true)
+        !model.isCoachStepDone(.panel)
+            && session.openIndex != nil
+            && !(session.word?.isComplete ?? true)
     }
 
     private var isHintLimited: Bool { !model.isHintBudgetUnlimited }
@@ -356,7 +358,10 @@ struct WordPanelView: View {
     /// A completed word is review-only: no hint can advance it, so the
     /// lightbulb must not invite a press that does nothing.
     private var isHintDisabled: Bool {
-        hintsRemaining == 0 || session.word?.isComplete == true
+        !model.canRequestHint(
+            level: session.level,
+            isWordComplete: session.word?.isComplete ?? true
+        )
     }
 
     private var hintsRemaining: Int {

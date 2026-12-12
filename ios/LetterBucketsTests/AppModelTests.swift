@@ -688,10 +688,26 @@ final class AppModelTests: XCTestCase {
         harness.model.openLevelMap()
         harness.model.openLevel(50)
         let session = try XCTUnwrap(harness.model.session)
+        XCTAssertEqual(
+            harness.model.availability(of: .p2),
+            .locked,
+            "World 2 must stay locked until play clears world 1's level 50."
+        )
 
         // The session owns the third-word completion callback; invoking it is
         // the same path a real completion takes, without playing fifty levels.
         session.onLevelComplete?(ProgressRules.maxLevel)
+
+        XCTAssertEqual(
+            harness.model.availability(of: .p2),
+            .needsDownload,
+            "Recording the clear unlocks world 2 without the card or a pack."
+        )
+        XCTAssertNil(
+            harness.model.downloadCardWorld,
+            "Readiness starts on the clear, not from the completion card's Next action."
+        )
+        XCTAssertEqual(harness.model.route, .level(world: .p1, level: 50))
 
         let expected = PackLocation(world: .p2, language: .en, voice: "default")
         for _ in 0..<200 {
@@ -1030,5 +1046,43 @@ final class AppModelTests: XCTestCase {
             "A paused chain must not record an attempt."
         )
         XCTAssertEqual(session.hintStep, 0, "The paused chain must not advance.")
+    }
+
+    // MARK: - Manual hint availability
+
+    /// A completed word is review-only. Easy mode's unlimited budget must not
+    /// leave the lightbulb enabled on a word no hint can advance.
+    func testTheHintIsUnavailableOnACompleteWord() throws {
+        let harness = try makeHarness()
+
+        XCTAssertEqual(harness.model.mode, .easy)
+        XCTAssertTrue(
+            harness.model.canRequestHint(level: 1, isWordComplete: false),
+            "Easy mode's unlimited budget offers the hint on an open word."
+        )
+        XCTAssertFalse(
+            harness.model.canRequestHint(level: 1, isWordComplete: true),
+            "A complete word must not offer a hint."
+        )
+    }
+
+    /// The budget rule stays: Hard mode's chapter reserve turns the same answer
+    /// off once every press has been spent.
+    func testTheHintIsUnavailableWhenTheChapterBudgetIsSpent() throws {
+        let harness = try makeHarness()
+        harness.progress.setMode(.hard)
+        for _ in 0..<5 {
+            XCTAssertTrue(
+                harness.progress.spendHint(
+                    mode: .hard,
+                    level: 1,
+                    world: .p1,
+                    language: .en
+                )
+            )
+        }
+
+        XCTAssertEqual(harness.model.hintsRemaining(level: 1), 0)
+        XCTAssertFalse(harness.model.canRequestHint(level: 1, isWordComplete: false))
     }
 }

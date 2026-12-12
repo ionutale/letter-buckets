@@ -31,6 +31,15 @@ final class WordPanelTests: XCTestCase {
         XCTAssertTrue(element(app, "coach").label.contains("Tap a bucket"))
         XCTAssertTrue(app.buttons["coach.gotIt"].exists)
 
+        // Dismissing the bucket card must not suppress the panel card: the two
+        // steps are tracked independently.
+        app.buttons["coach.gotIt"].tap()
+        XCTAssertEqual(
+            waitUntilGone(element(app, "coach")),
+            .completed,
+            "Got it must dismiss coach step 1."
+        )
+
         openFirstBucket(app)
 
         XCTAssertTrue(app.buttons["wordPanel.close"].exists, "The panel needs a close action.")
@@ -52,10 +61,10 @@ final class WordPanelTests: XCTestCase {
             "The tray must hold the level's single tile."
         )
 
-        // Step 2 replaces step 1 inside the panel while the coach is pending.
+        // Step 2 replaces step 1 inside the panel even though step 1 is done.
         XCTAssertTrue(
             element(app, "coach").waitForExistence(timeout: 3),
-            "The panel must show coach step 2."
+            "The panel must show coach step 2 after the bucket card is dismissed."
         )
         XCTAssertTrue(
             app.staticTexts["Drag the letter to the gap, or tap it, then tap the gap."].exists,
@@ -67,6 +76,14 @@ final class WordPanelTests: XCTestCase {
             waitUntilGone(element(app, "coach")),
             .completed,
             "Got it must dismiss the coach mark."
+        )
+
+        // Once both steps are done, reopening a word keeps the panel clear.
+        app.buttons["wordPanel.close"].tap()
+        openFirstBucket(app)
+        XCTAssertFalse(
+            element(app, "coach").waitForExistence(timeout: 2),
+            "A dismissed coach must not return on the next word."
         )
     }
 

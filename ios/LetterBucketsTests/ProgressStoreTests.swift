@@ -84,7 +84,7 @@ final class ProgressStoreTests: XCTestCase {
         XCTAssertEqual(store.settings.volumes, Volumes(music: 1, voice: 1, sfx: 1))
         XCTAssertEqual(store.settings.activeWorld, .p1)
         XCTAssertEqual(store.settings.voice, "narratrice")
-        XCTAssertFalse(store.settings.coachDone)
+        XCTAssertTrue(store.settings.coachSteps.isEmpty)
 
         XCTAssertEqual(store.data.locales.count, AppLanguage.allCases.count)
         for language in AppLanguage.allCases {
@@ -487,7 +487,7 @@ final class ProgressStoreTests: XCTestCase {
         store.setMuted(true)
         store.setVolumes(Volumes(music: 0.4, voice: 0.5, sfx: 0.6))
         store.setActiveWorld(.p2)
-        store.setCoachDone(true)
+        store.setCoachStepsDone(CoachStep.all)
 
         completeLevel(store, level: 1, world: .p1, language: .en)
         completeLevel(store, level: 1, world: .p2, language: .en)
@@ -513,7 +513,7 @@ final class ProgressStoreTests: XCTestCase {
         // Worlds 2–3 are locked again, so reset returns to world 1.
         XCTAssertEqual(settings.activeWorld, .p1)
         // Reset starts the coach marks again, as a fresh child would see them.
-        XCTAssertFalse(settings.coachDone)
+        XCTAssertTrue(settings.coachSteps.isEmpty)
     }
 
     // MARK: - Persistence and sanitising
@@ -529,10 +529,67 @@ final class ProgressStoreTests: XCTestCase {
         store.setVolumes(Volumes(music: 0.2, voice: 0.8, sfx: 0.6))
         store.setActiveWorld(.p3)
         store.setVoice("marco")
-        store.setCoachDone(true)
+        store.setCoachStepsDone(CoachStep.all)
 
         let reloaded = harness.makeStore()
         XCTAssertEqual(reloaded.settings, store.settings)
+    }
+
+    /// The two coach cards stand alone: a child who dismisses the bucket card
+    /// must still see the panel card, and the split must survive a relaunch.
+    func testCoachStepsPersistIndependently() {
+        let harness = makeHarness()
+        defer { harness.cleanUp() }
+        let store = harness.makeStore()
+
+        store.setCoachStepDone(.bucket, true)
+
+        let reloaded = harness.makeStore()
+        XCTAssertEqual(reloaded.settings.coachSteps, [.bucket])
+        XCTAssertTrue(reloaded.settings.coachSteps.contains(.bucket))
+        XCTAssertFalse(reloaded.settings.coachSteps.contains(.panel))
+
+        reloaded.setCoachStepDone(.panel, true)
+        XCTAssertEqual(reloaded.settings.coachSteps, CoachStep.all)
+    }
+
+    /// A save from before the split has one `coachDone` flag. A true flag must
+    /// migrate to both steps so the coach never reappears for that child.
+    func testLegacyCoachDoneMigratesToBothCoachSteps() throws {
+        let harness = makeHarness()
+        defer { harness.cleanUp() }
+
+        harness.writeRaw(#"{"version":1,"settings":{"coachDone":true},"locales":{}}"#)
+
+        let store = harness.makeStore()
+        XCTAssertEqual(store.settings.coachSteps, CoachStep.all)
+
+        store.save()
+        XCTAssertEqual(try harness.readRaw().settings.coachSteps, CoachStep.all)
+    }
+
+    /// A save with the split key and a stale legacy flag trusts the split key;
+    /// otherwise a half-dismissed coach would silently jump to fully done.
+    func testCoachStepsKeyWinsOverTheLegacyFlag() {
+        let harness = makeHarness()
+        defer { harness.cleanUp() }
+
+        harness.writeRaw(
+            #"{"version":1,"settings":{"coachDone":true,"coachSteps":["bucket"]},"locales":{}}"#
+        )
+
+        let store = harness.makeStore()
+        XCTAssertEqual(store.settings.coachSteps, [.bucket])
+    }
+
+    /// An old save whose flag is false still sees both cards, in sequence.
+    func testLegacyFalseCoachDoneLeavesBothStepsPending() {
+        let harness = makeHarness()
+        defer { harness.cleanUp() }
+
+        harness.writeRaw(#"{"version":1,"settings":{"coachDone":false},"locales":{}}"#)
+
+        XCTAssertTrue(harness.makeStore().settings.coachSteps.isEmpty)
     }
 
     func testCorruptJSONFallsBackToDefaultsWithoutCrashing() {
@@ -624,7 +681,7 @@ final class ProgressStoreTests: XCTestCase {
         XCTAssertEqual(store.settings.volumes, Volumes(music: 1, voice: 0, sfx: 0.4))
         XCTAssertEqual(store.settings.activeWorld, .p1)
         XCTAssertEqual(store.settings.voice, "narratrice")
-        XCTAssertTrue(store.settings.coachDone)
+        XCTAssertEqual(store.settings.coachSteps, CoachStep.all)
 
         XCTAssertEqual(progress.clearedThrough, 50)
         XCTAssertEqual(progress.levelWords, [1: [0, 1]])
