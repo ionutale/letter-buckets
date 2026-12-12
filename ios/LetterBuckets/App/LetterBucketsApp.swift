@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 @main
@@ -92,6 +93,7 @@ private struct AppRoot: View {
     var body: some View {
         RootView()
             .environmentObject(model)
+            .environment(\.locale, Locale(identifier: model.language.rawValue))
             .task {
                 await model.startGameCenter()
             }

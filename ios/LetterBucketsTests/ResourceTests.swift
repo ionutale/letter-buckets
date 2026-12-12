@@ -13,6 +13,16 @@ import UIKit
 final class ResourceTests: XCTestCase {
     private var appBundle: Bundle { Bundle(for: ContentBundleAnchor.self) }
 
+    override func setUp() {
+        super.setUp()
+        L10n.setLanguage(.en)
+    }
+
+    override func tearDown() {
+        L10n.setLanguage(.en)
+        super.tearDown()
+    }
+
     // MARK: - Fonts
 
     func testEveryNunitoFaceIsBundledAndResolvable() {
@@ -141,6 +151,27 @@ final class ResourceTests: XCTestCase {
             "offline",
             "The helper must return the catalog value, never the raw key."
         )
+    }
+
+    /// The in-app language setting, not the process locale, selects the UI
+    /// bundle. This is the mechanism the Settings picker relies on.
+    func testTheLocalizationHelperFollowsTheInAppLanguage() {
+        L10n.setLanguage(.it)
+        XCTAssertEqual(L10n.string("settings"), "Impostazioni")
+        XCTAssertEqual(L10n.format("level_number", 3), "Livello 3")
+
+        L10n.setLanguage(.ru)
+        XCTAssertEqual(L10n.string("settings"), "Настройки")
+        XCTAssertEqual(L10n.string("word_book"), "Книга слов")
+
+        L10n.setLanguage(.ro)
+        XCTAssertEqual(L10n.string("settings"), "Setări")
+
+        L10n.setLanguage(.de)
+        XCTAssertEqual(L10n.string("settings"), "Einstellungen")
+
+        L10n.setLanguage(.en)
+        XCTAssertEqual(L10n.string("settings"), "Settings")
     }
 
     /// A translation may reorder arguments, but it must never drop or change a

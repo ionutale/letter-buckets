@@ -18,12 +18,16 @@ final class DownloadManagerTests: XCTestCase {
     private var store: PackStore!
 
     override func setUpWithError() throws {
+        // The copy assertions below are English. AppModelTests may leave the
+        // process-local L10n language on an Italian harness; reset it.
+        L10n.setLanguage(.en)
         root = FileManager.default.temporaryDirectory
             .appendingPathComponent("letter-buckets-downloads-\(UUID().uuidString)", isDirectory: true)
         store = PackStore(root: root)
     }
 
     override func tearDownWithError() throws {
+        L10n.setLanguage(.en)
         if let root {
             try? FileManager.default.removeItem(at: root)
         }

@@ -52,7 +52,10 @@ final class TypographyTests: XCTestCase {
 
     /// Level 9's second word is SAUCEPAN: eight letters on a 320 pt screen.
     /// The row must fit inside the window, and the tray tiles stay large enough
-    /// to drag or tap.
+    /// to drag or tap. The inline gaps are ~32.5 pt on the narrowest phone;
+    /// that is the recorded trade-off (8 × 44 pt cannot fit 320 pt), while the
+    /// tray remains the 44 pt target. On a phone wide enough that the inline
+    /// gaps exceed 44 pt, the narrow-phone cap does not apply.
     func testAnEightLetterWordFitsA320PointScreen() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test", "--ui-test-long-word"]
@@ -85,6 +88,12 @@ final class TypographyTests: XCTestCase {
             8,
             "SAUCEPAN must lay out eight letter positions."
         )
+
+        // The accepted small-phone trade-off: 8 × 44 pt + 7 × 4 pt spacing
+        // cannot fit 320 pt. The tray below stays the 44 pt target. Record the
+        // real inline size on this device instead of pretending every gap is
+        // 44 pt; WordRowLayoutTests pins the 320 pt value at 32.5 pt.
+        var inlineGapWidths: [CGFloat] = []
         for index in 0..<row.count {
             let element = row.element(boundBy: index)
             XCTAssertGreaterThanOrEqual(
@@ -96,6 +105,38 @@ final class TypographyTests: XCTestCase {
                 element.frame.maxX,
                 window.frame.maxX + 0.5,
                 "Letter position \(index) runs past the right edge."
+            )
+            if element.identifier.hasPrefix("wordPanel.slot.") {
+                inlineGapWidths.append(element.frame.width)
+                if window.frame.width <= 430 {
+                    XCTAssertLessThanOrEqual(
+                        element.frame.width,
+                        44,
+                        "A narrow-phone 8-letter inline gap stays below 44 pt."
+                    )
+                }
+                XCTAssertGreaterThan(
+                    element.frame.width,
+                    30,
+                    "The inline gap must stay large enough for a deliberate tap."
+                )
+            }
+        }
+        XCTAssertGreaterThan(inlineGapWidths.count, 0, "SAUCEPAN must have at least one inline gap.")
+
+        if let recordedWidth = inlineGapWidths.first {
+            let attachment = XCTAttachment(
+                string: "Inline gap width on a \(Int(window.frame.width)) pt screen: \(recordedWidth) pt"
+            )
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        for width in inlineGapWidths.dropFirst() {
+            XCTAssertEqual(
+                width,
+                inlineGapWidths[0],
+                accuracy: 0.5,
+                "Every inline gap in the row must be the same size."
             )
         }
 

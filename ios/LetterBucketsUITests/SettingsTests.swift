@@ -34,8 +34,13 @@ final class SettingsTests: XCTestCase {
         italian.tap()
         XCTAssertEqual(
             italian.value as? String,
-            "Selected",
+            "Selezionato",
             "Switching to Italiano must mark the Italian row as selected."
+        )
+        XCTAssertEqual(
+            element(app, "settings.title").label,
+            "Impostazioni",
+            "The in-app language picker must switch the Settings chrome immediately."
         )
 
         app.buttons["settings.back"].tap()
@@ -43,7 +48,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(languageShortcut.waitForExistence(timeout: 5))
         XCTAssertEqual(
             languageShortcut.label,
-            "Language, Italiano",
+            "Lingua, Italiano",
             "The home language shortcut must follow the settings choice."
         )
 
@@ -53,7 +58,7 @@ final class SettingsTests: XCTestCase {
             "The home copy must switch to Italian content: \(play.label)"
         )
         XCTAssertTrue(
-            app.buttons["home.words"].label.contains("36 of 150 words"),
+            app.buttons["home.words"].label.contains("36 di 150 parole"),
             "Italian keeps its own saved progress while English is untouched: "
                 + app.buttons["home.words"].label
         )
@@ -67,7 +72,7 @@ final class SettingsTests: XCTestCase {
         chiara.tap()
         XCTAssertEqual(
             chiara.value as? String,
-            "Selected",
+            "Selezionato",
             "Tapping a narrator row must select it."
         )
         XCTAssertTrue(
@@ -75,7 +80,7 @@ final class SettingsTests: XCTestCase {
             "The current narrator line must name the selection."
         )
         XCTAssertTrue(
-            element(app, "settings.narrator.preview").label.contains("Previewing Maestra Chiara"),
+            element(app, "settings.narrator.preview").label.contains("Anteprima di Maestra Chiara"),
             "Tapping a narrator row must play its preview and say so."
         )
 
@@ -86,7 +91,7 @@ final class SettingsTests: XCTestCase {
         hard.tap()
         XCTAssertEqual(
             hard.value as? String,
-            "Selected",
+            "Selezionato",
             "The mode cards must persist the chosen mode."
         )
 
@@ -133,12 +138,12 @@ final class SettingsTests: XCTestCase {
         )
         XCTAssertEqual(
             element(app, "downloadWorlds.world.p2.name").label,
-            "World 2",
+            "Mondo 2",
             "Each download row names its world."
         )
         XCTAssertEqual(
             element(app, "downloadWorlds.world.p3.name").label,
-            "World 3",
+            "Mondo 3",
             "Each download row names its world."
         )
 
@@ -188,11 +193,11 @@ final class SettingsTests: XCTestCase {
         )
         XCTAssertEqual(
             app.buttons["home.language"].label,
-            "Language, Italiano",
+            "Lingua, Italiano",
             "Reset keeps the chosen language."
         )
         XCTAssertTrue(
-            app.buttons["home.words"].label.contains("0 of 150 words"),
+            app.buttons["home.words"].label.contains("0 di 150 parole"),
             "Reset clears the active language's words: \(app.buttons["home.words"].label)"
         )
         XCTAssertTrue(
@@ -205,19 +210,19 @@ final class SettingsTests: XCTestCase {
         openSettings(app)
         XCTAssertEqual(
             app.buttons["settings.language.it"].value as? String,
-            "Selected",
+            "Selezionato",
             "Reset must keep the language."
         )
         scrollTo(app, "settings.narrator.chiara")
         XCTAssertEqual(
             app.buttons["settings.narrator.chiara"].value as? String,
-            "Selected",
+            "Selezionato",
             "Reset must keep the narrator."
         )
         scrollTo(app, "settings.mode.hard")
         XCTAssertEqual(
             app.buttons["settings.mode.hard"].value as? String,
-            "Selected",
+            "Selezionato",
             "Reset must keep the mode."
         )
         scrollTo(app, "settings.volume.music")

@@ -90,6 +90,7 @@ final class AppModel: ObservableObject {
                     voice: storedVoice
                 ))
         self.activeWorld = storedWorldIsUsable ? storedWorld : .p1
+        L10n.setLanguage(storedLanguage)
 
         audio.setMuted(progress.settings.muted)
         audio.setVolumes(progress.settings.volumes)
@@ -766,6 +767,7 @@ final class AppModel: ObservableObject {
     }
 
     func setLanguage(_ language: AppLanguage) {
+        L10n.setLanguage(language)
         progress.setLanguage(language)
         downloadCardWorld = nil
 

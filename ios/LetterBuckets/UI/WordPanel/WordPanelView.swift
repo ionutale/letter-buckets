@@ -210,8 +210,11 @@ struct WordPanelView: View {
         GeometryReader { proxy in
             let letters = Array(word.spec.word)
             let count = max(1, letters.count)
-            let spacing: CGFloat = 4
-            let size = min(52, (proxy.size.width - CGFloat(count - 1) * spacing) / CGFloat(count))
+            let spacing = WordRowLayout.spacing
+            let size = WordRowLayout.tileSize(
+                forWidth: proxy.size.width,
+                letterCount: count
+            )
 
             HStack(spacing: spacing) {
                 ForEach(Array(letters.enumerated()), id: \.offset) { index, character in
