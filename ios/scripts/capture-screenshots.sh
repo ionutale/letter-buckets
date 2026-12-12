@@ -4,9 +4,9 @@
 #   {en-US,it,ro,de-DE,ru} × {6.9-inch, 6.5-inch} × five screens
 # into ios/AppStore/screenshots/.
 #
-# Requires the iOS 18.5 simulators named below. The status bar is set to a
-# deterministic 9:41 / full battery / Wi-Fi state so the accepted status-bar
-# strip looks the same in every shot, then restored.
+# Requires the iOS 18.5 simulators named below. The capture launch path hides
+# the status bar and home indicator, so the PNGs contain only the app UI and
+# no system chrome.
 #
 #   ./scripts/capture-screenshots.sh
 #
@@ -43,21 +43,15 @@ SIX_NINE="$(find_simulator "$SIX_NINE_NAME")" \
 SIX_FIVE="$(find_simulator "$SIX_FIVE_NAME")" \
     || { echo "error: no $SIX_FIVE_NAME on iOS ${RUN_OS//-/ }" >&2; exit 1; }
 
-cleanup() {
-    xcrun simctl status_bar "$SIX_NINE" clear >/dev/null 2>&1 || true
-    xcrun simctl status_bar "$SIX_FIVE" clear >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
-
 for simulator in "$SIX_NINE" "$SIX_FIVE"; do
     xcrun simctl boot "$simulator" >/dev/null 2>&1 || true
-    xcrun simctl status_bar "$simulator" override \
-        --time "9:41" \
-        --batteryState charged \
-        --batteryLevel 100 \
-        --wifiBars 3 \
-        --cellularBars 4 \
-        --dataNetwork wifi
+    # The simulator can hold an older runner from this or another worktree.
+    # Remove it so the capture always runs the current test bundle.
+    xcrun simctl uninstall "$simulator" com.aiu-media.LetterBucketsUITests.xctrunner \
+        >/dev/null 2>&1 || true
+    xcrun simctl uninstall "$simulator" com.aiu-media.letterbuckets \
+        >/dev/null 2>&1 || true
+    xcrun simctl status_bar "$simulator" clear >/dev/null 2>&1 || true
 done
 
 cd "$IOS_DIR"

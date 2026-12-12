@@ -18,6 +18,9 @@ final class AppModel: ObservableObject {
     let audio: AudioEngine
     let downloads: DownloadManager
     let gameCenter: GameCenterProviding?
+    /// Capture-only: hide the status bar and home indicator on the route and
+    /// on the word-panel cover. Always false in live launches.
+    let hidesSystemUI: Bool
 
     // MARK: - Navigation and play state
 
@@ -64,7 +67,8 @@ final class AppModel: ObservableObject {
         audio: AudioEngine,
         downloads: DownloadManager,
         gameCenter: GameCenterProviding? = nil,
-        hintInterval: TimeInterval = 10
+        hintInterval: TimeInterval = 10,
+        hidesSystemUI: Bool = false
     ) {
         self.content = content
         self.progress = progress
@@ -72,6 +76,7 @@ final class AppModel: ObservableObject {
         self.downloads = downloads
         self.gameCenter = gameCenter
         self.hintInterval = hintInterval
+        self.hidesSystemUI = hidesSystemUI
 
         // A save can name a world that is locked in the current language or
         // whose pack was deleted outside the app. Never open the home on a
@@ -959,7 +964,8 @@ extension AppModel {
         content: ContentBundle,
         scenario: UITestScenario = .clean,
         language: AppLanguage = .en,
-        hintInterval: TimeInterval = 8
+        hintInterval: TimeInterval = 8,
+        hidesSystemUI: Bool = false
     ) -> AppModel {
         let suiteName = "letter-buckets.ui-test"
         let key = "letter-buckets.ui-test.save"
@@ -999,6 +1005,28 @@ extension AppModel {
             progress.setCoachDone(true)
         case .chapterTen, .screenshot, .screenshotComplete:
             for level in 1...9 {
+                for wordIndex in 0..<ProgressRules.wordsPerLevel {
+                    progress.recordAttempt(
+                        level: level,
+                        wordIndex: wordIndex,
+                        correct: true,
+                        world: .p1,
+                        language: language
+                    )
+                    progress.markWordComplete(
+                        level: level,
+                        wordIndex: wordIndex,
+                        world: .p1,
+                        language: language
+                    )
+                }
+                progress.markLevelComplete(level: level, world: .p1, language: language)
+            }
+            progress.setCoachDone(true)
+        case .screenshotAlbum:
+            // The album is the “after level 10” image: chapter 1 is complete,
+            // with its stamp and all four badges, matching the completion card.
+            for level in 1...10 {
                 for wordIndex in 0..<ProgressRules.wordsPerLevel {
                     progress.recordAttempt(
                         level: level,
@@ -1110,7 +1138,8 @@ extension AppModel {
             progress: progress,
             audio: audio,
             downloads: downloads,
-            hintInterval: hintInterval
+            hintInterval: hintInterval,
+            hidesSystemUI: hidesSystemUI
         )
 
         switch scenario {
@@ -1148,7 +1177,7 @@ extension AppModel {
         case .longWord:
             model.openLevelMap()
             model.openLevel(9)
-        case .hardHints, .clean, .collected, .settings, .screenshot:
+        case .hardHints, .clean, .collected, .settings, .screenshot, .screenshotAlbum:
             break
         }
         return model
@@ -1206,6 +1235,10 @@ enum UITestScenario: Equatable {
     /// The screenshot save with level 10 open and its fresh-completion card
     /// presented directly, so the completion screen needs no playthrough.
     case screenshotComplete
+    /// Levels 1–10 finished, staying on the home. The album screenshot opens
+    /// this save so the last image shows the same completed chapter, stamp and
+    /// badges as the level-complete image.
+    case screenshotAlbum
 }
 
 /// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`

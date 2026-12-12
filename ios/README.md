@@ -78,18 +78,18 @@ cd ios
 - Packet overview and status: `docs/ios/app-store.md`.
 - Review notes: `docs/ios/review-notes.txt`.
 
-### Screenshot sizes and the status bar
+### Screenshot sizes and system chrome
 
 | Folder | Simulator | Pixels |
 | --- | --- | --- |
 | `6.9-inch` | iPhone 16 Pro Max | 1320 × 2868 |
 | `6.5-inch` | iPhone 11 Pro Max | 1242 × 2688 |
 
-The captures are full-screen, so they include the system status bar. Cropping it
-would break the exact dimensions App Store Connect requires, so the set accepts
-the bar deliberately; `capture-screenshots.sh` sets it to 9:41 / full battery /
-Wi-Fi before each run and restores it afterwards. See
-`docs/ios/app-store.md` for the recorded decision.
+The captures are full-screen at the exact native size, but the capture launch
+passes `--ui-test-hide-system-ui`, which hides the status bar and home indicator
+only for screenshots. The PNGs therefore contain only the app UI: no clock,
+battery, carrier or home indicator. Normal launches and all other UI tests keep
+the system chrome. See `docs/ios/app-store.md`.
 
 Screenshots use only app UI: no frames, no captions, no marketing overlay. The
 fixtures show levels 1–9 finished and level 10 current, in each language.
@@ -103,12 +103,14 @@ UI tests and screenshots use one isolated save and an offline pack client:
 | `--ui-test` | isolated `letter-buckets.ui-test` save, silent audio, no network |
 | `--ui-test-language=en\|it\|ro\|de\|ru` | seed the save and all chrome in that language |
 | `--ui-test-no-hints` | disable the idle hint chain (layout/screenshot determinism) |
+| `--ui-test-hide-system-ui` | hide the status bar and home indicator (capture only) |
 | `--ui-test-fast-hints` | 0.25 s idle chain for completion tests |
 | `--ui-test-collected` | 12 levels finished, 36 words, 12 stickers, one mistake |
 | `--ui-test-settings` | Italian 12 + English 3 levels, for Settings/reset |
 | `--ui-test-chapter-ten` | levels 1–9 clean, level 10 open |
 | `--ui-test-screenshot` | same as chapter ten, but stays on the home |
 | `--ui-test-screenshot-complete` | level 10 open with its completion card |
+| `--ui-test-screenshot-album` | levels 1–10 finished, album after completion |
 | `--ui-test-long-word` | level 9 open (SAUCEPAN, 8 letters) |
 | `--ui-test-finished-level` | level 1 reopened after completion |
 | `--ui-test-two-gaps` | level 5 open with two-gap words |

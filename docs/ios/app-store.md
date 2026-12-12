@@ -118,6 +118,12 @@ frames and no marketing text:
 | Level complete | `level-complete.png` |
 | Sticker album | `album.png` |
 
+The narrative is ordered: home, map, word panel, level complete, album. The
+level-complete image shows chapter 1 stamped with all four badges; the album
+image is captured from a levels 1–10 save, opens chapter 1 and shows 10/50
+stickers with the same four earned badges. `ScreenshotTests` asserts the filled
+level-10 slot and the 10/50 count before saving the album frame.
+
 | Size | Simulator | Pixels |
 | --- | --- | --- |
 | 6.9-inch | iPhone 16 Pro Max | 1320 × 2868 |
@@ -136,21 +142,22 @@ The test launches the app with:
 
 - `--ui-test` — isolated save, silent audio, offline pack client;
 - `--ui-test-no-hints` — no idle hint chain can change the board between taps;
+- `--ui-test-hide-system-ui` — hide the status bar and home indicator **only
+  for the capture** (normal launches and other tests keep them);
 - `--ui-test-language=en|it|ro|de|ru` — seeds the save in that language and
   switches all chrome copy;
 - `--ui-test-screenshot` — levels 1–9 finished, level 10 current, home route;
 - `--ui-test-screenshot-complete` — level 10 open with its completion card
-  presented directly.
+  presented directly;
+- `--ui-test-screenshot-album` — levels 1–10 finished, album after completion.
 
-**Status bar decision.** The plan asks for “no system status bar artifacts.”
-`XCUIScreen.main.screenshot()` is a full-screen capture and does include the
-system status bar. Cropping it would break the required 1320×2868 / 1242×2688
-dimensions, which App Store Connect checks. The set therefore **accepts the
-status bar deliberately** and the capture script sets it to a deterministic
-state (9:41, full battery, Wi-Fi). The bar contains no user data, notification
-or carrier text. This is the documented deviation; if Apple requests a
-status-bar-free set later, capture with a wrapper that crops and re-pads the
-paper colour, and update the validator.
+**System UI decision.** The plan asks for “no system status bar artifacts.”
+The capture path now hides the status bar and home indicator with
+`--ui-test-hide-system-ui` (`.statusBarHidden` + `.persistentSystemOverlays`),
+so the full-screen capture contains only the app UI. Hiding them does not change
+the native pixel size: every PNG is still exactly 1320×2868 or 1242×2688, which
+the test and validator assert. Normal launches and the rest of the UI suite keep
+the real system chrome.
 
 The localized sets show the language-switched chrome, not only translated
 content. The Home language chip reads EN/IT/RO/DE/RU; the Settings picker is

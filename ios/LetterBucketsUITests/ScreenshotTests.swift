@@ -4,10 +4,11 @@ import XCTest
 /// The App Store screenshot set: five app screens in the five shipped
 /// languages at the two required phone sizes.
 ///
-/// The test captures only the app UI, with no device frame and no marketing
-/// overlay. `XCUIScreen.main.screenshot()` includes the system status bar; that
-/// is accepted and recorded in `ios/README.md`, and the capture script sets
-/// `simctl status_bar` to a deterministic 9:41 state before the run.
+/// The test captures only the app UI, with no device frame, no marketing
+/// overlay and no system chrome: the launches pass `--ui-test-hide-system-ui`,
+/// which hides the status bar and home indicator for the capture only. The
+/// screenshot remains a full-screen native capture, so the PNG is still exactly
+/// 1320×2868 or 1242×2688.
 ///
 /// The full-screen PNG must be exactly 1320×2868 (6.9-inch, iPhone 16 Pro Max)
 /// or 1242×2688 (6.5-inch, iPhone 11 Pro Max). Any other simulator is skipped
@@ -72,6 +73,7 @@ final class ScreenshotTests: XCTestCase {
 
         try captureNavigationScreens(code: code, directory: directory)
         try captureCompletionScreen(code: code, directory: directory)
+        try captureAlbumScreen(code: code, directory: directory)
 
         for screen in Self.screens {
             let url = directory.appendingPathComponent("\(screen).png")
@@ -114,7 +116,8 @@ final class ScreenshotTests: XCTestCase {
             currentLevel.waitForExistence(timeout: 10),
             "The screenshot save must open the map on chapter 1 with level 10 ready."
         )
-        settle()
+        // The Play tap reveals the (normally hidden) home indicator briefly.
+        settle(3.0)
         try save("level-map", to: directory)
 
         currentLevel.tap()
@@ -129,32 +132,10 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["wordPanel.close"].waitForExistence(timeout: 10),
             "Tapping a bucket did not open the word panel."
         )
-        settle()
+        // The bucket tap can reveal the (normally hidden) home indicator for a
+        // moment; let iOS auto-hide it before the frame.
+        settle(3.0)
         try save("word-panel", to: directory)
-
-        app.buttons["wordPanel.close"].tap()
-        XCTAssertTrue(
-            app.buttons["level.back"].waitForExistence(timeout: 10),
-            "Closing the word panel must reveal the level."
-        )
-        app.buttons["level.back"].tap()
-        XCTAssertTrue(
-            app.buttons["map.back"].waitForExistence(timeout: 10),
-            "The level back action must return to the map."
-        )
-        app.buttons["map.back"].tap()
-        XCTAssertTrue(
-            app.buttons["home.album"].waitForExistence(timeout: 10),
-            "The map back action must return home."
-        )
-        app.buttons["home.album"].tap()
-        XCTAssertTrue(
-            app.descendants(matching: .any)["album.count"].waitForExistence(timeout: 10),
-            "The album did not open."
-        )
-        // The pager seeds to the current chapter on the first layout pass.
-        settle(0.8)
-        try save("album", to: directory)
     }
 
     private func captureCompletionScreen(code: String, directory: URL) throws {
@@ -175,11 +156,55 @@ final class ScreenshotTests: XCTestCase {
         try save("level-complete", to: directory)
     }
 
+    /// The last store image must show the same chapter the completion card
+    /// celebrated: chapter 1 finished, 10/50 stickers, all four badges earned.
+    /// The fixture seeds levels 1–10; the pager opens on chapter 2 (the current
+    /// level is 11), so tap chapter 1 before the shot.
+    private func captureAlbumScreen(code: String, directory: URL) throws {
+        let app = launch(
+            code: code,
+            extraArguments: ["--ui-test-screenshot-album"]
+        )
+
+        let album = app.buttons["home.album"]
+        XCTAssertTrue(album.waitForExistence(timeout: 20), "The home album shelf is missing.")
+        album.tap()
+
+        let count = app.descendants(matching: .any)["album.count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10), "The album did not open.")
+        XCTAssertTrue(
+            count.label.contains("10") && count.label.contains("50"),
+            "The album screenshot must reflect the completed chapter (10 of 50), got \(count.label)."
+        )
+
+        app.buttons["album.dot.1"].tap()
+        XCTAssertTrue(
+            waitUntilHittable(app.buttons["album.slot.10"]),
+            "Chapter 1 must show its finished level-10 sticker."
+        )
+        XCTAssertTrue(
+            app.buttons["album.slot.10"].exists,
+            "A finished chapter must fill level 10; an empty slot is not a button."
+        )
+        for badge in ["star", "firsttry", "nohints", "helpfree"] {
+            XCTAssertTrue(
+                app.descendants(matching: .any)["album.badge.1.\(badge)"].exists,
+                "The completed chapter must show its \(badge) badge."
+            )
+        }
+        // The pager tap reveals the home indicator for a moment even with
+        // `persistentSystemOverlays(.hidden)`. Wait for iOS to auto-hide it so
+        // the last frame contains only app UI.
+        settle(3.0)
+        try save("album", to: directory)
+    }
+
     private func launch(code: String, extraArguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "--ui-test",
             "--ui-test-no-hints",
+            "--ui-test-hide-system-ui",
             "--ui-test-language=\(code)"
         ] + extraArguments
         app.launch()
@@ -214,6 +239,17 @@ final class ScreenshotTests: XCTestCase {
     /// one-shot entrance animations before the frame is taken.
     private func settle(_ seconds: TimeInterval = 0.5) {
         Thread.sleep(forTimeInterval: seconds)
+    }
+
+    private func waitUntilHittable(
+        _ element: XCUIElement,
+        timeout: TimeInterval = 10
+    ) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "isHittable == true"),
+            object: element
+        )
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
     // MARK: - Environment

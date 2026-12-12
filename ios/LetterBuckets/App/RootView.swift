@@ -56,17 +56,25 @@ struct RootView: View {
                 downloadOverlay(for: world)
             }
         }
+        .statusBarHidden(model.hidesSystemUI)
+        .persistentSystemOverlays(model.hidesSystemUI ? .hidden : .automatic)
         .onChange(of: scenePhase) { _, phase in
             model.audio.handleScenePhase(phase)
         }
         .fullScreenCover(item: $model.wordPanel) { state in
-            if let session = model.session {
-                WordPanelView(model: model, session: session, state: state)
-            } else {
-                // A damaged route without a session must not leave a blank
-                // cover; close it immediately.
-                Color.clear.onAppear { model.wordPanel = nil }
+            Group {
+                if let session = model.session {
+                    WordPanelView(model: model, session: session, state: state)
+                } else {
+                    // A damaged route without a session must not leave a blank
+                    // cover; close it immediately.
+                    Color.clear.onAppear { model.wordPanel = nil }
+                }
             }
+            // The full-screen cover is its own presentation, so it needs the
+            // capture-only system-UI hiding as well as the root route.
+            .statusBarHidden(model.hidesSystemUI)
+            .persistentSystemOverlays(model.hidesSystemUI ? .hidden : .automatic)
         }
     }
 

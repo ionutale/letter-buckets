@@ -13,10 +13,15 @@ struct LetterBucketsApp: App {
     private let uiTestScenario: UITestScenario
     private let uiTestLanguage: AppLanguage
     private let uiTestHintInterval: TimeInterval
+    /// Capture-only: hide the status bar and home indicator so store PNGs
+    /// contain only the app UI. Normal launches and every other UI test keep
+    /// the system chrome.
+    private let hidesSystemUI: Bool
 
     init() {
         let arguments = CommandLine.arguments
         isUITest = arguments.contains("--ui-test")
+        hidesSystemUI = arguments.contains("--ui-test-hide-system-ui")
         // `--ui-test-language=it` seeds the deterministic save in that language
         // and makes L10n render the whole chrome in it. Used by the store
         // screenshot set (and any future localized fixture).
@@ -45,6 +50,8 @@ struct LetterBucketsApp: App {
             uiTestScenario = .longWord
         } else if arguments.contains("--ui-test-screenshot-complete") {
             uiTestScenario = .screenshotComplete
+        } else if arguments.contains("--ui-test-screenshot-album") {
+            uiTestScenario = .screenshotAlbum
         } else if arguments.contains("--ui-test-screenshot") {
             uiTestScenario = .screenshot
         } else {
@@ -79,7 +86,8 @@ struct LetterBucketsApp: App {
                         isUITest: isUITest,
                         uiTestScenario: uiTestScenario,
                         uiTestLanguage: uiTestLanguage,
-                        uiTestHintInterval: uiTestHintInterval
+                        uiTestHintInterval: uiTestHintInterval,
+                        hidesSystemUI: hidesSystemUI
                     )
                 case let .failed(error):
                     ContentErrorView(error: error)
@@ -100,7 +108,8 @@ private struct AppRoot: View {
         isUITest: Bool,
         uiTestScenario: UITestScenario,
         uiTestLanguage: AppLanguage,
-        uiTestHintInterval: TimeInterval
+        uiTestHintInterval: TimeInterval,
+        hidesSystemUI: Bool
     ) {
         _model = StateObject(
             wrappedValue: isUITest
@@ -108,7 +117,8 @@ private struct AppRoot: View {
                     content: content,
                     scenario: uiTestScenario,
                     language: uiTestLanguage,
-                    hintInterval: uiTestHintInterval
+                    hintInterval: uiTestHintInterval,
+                    hidesSystemUI: hidesSystemUI
                 )
                 : AppModel.live(content: content)
         )
