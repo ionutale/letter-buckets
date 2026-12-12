@@ -71,6 +71,45 @@ function readContent(out) {
 	return JSON.parse(readFileSync(join(out, 'content.json'), 'utf8'));
 }
 
+/** A throwaway checkout with real voice audio and linked art/sfx/music. */
+function prepareVoiceSource() {
+	const source = tempDir('voice-source');
+	mkdirSync(join(source, 'scripts'), { recursive: true });
+	for (const file of [
+		'content.json',
+		'content.p2.json',
+		'content.p3.json',
+		'themes.json',
+		'themes.p2.json',
+		'themes.p3.json',
+		'chapters.json',
+		'voices.json'
+	]) {
+		cpSync(join(ROOT, 'scripts', file), join(source, 'scripts', file));
+	}
+	mkdirSync(join(source, 'static', 'audio'), { recursive: true });
+	for (const dir of ['words', 'p2/words', 'p3/words']) {
+		cpSync(join(ROOT, 'static/audio', dir), join(source, 'static/audio', dir), {
+			recursive: true
+		});
+	}
+	symlinkSync(join(ROOT, 'static/art'), join(source, 'static/art'), 'dir');
+	symlinkSync(join(ROOT, 'static/audio/sfx'), join(source, 'static/audio/sfx'), 'dir');
+	symlinkSync(join(ROOT, 'static/audio/music'), join(source, 'static/audio/music'), 'dir');
+	return source;
+}
+
+/** Every clip the manifest must cover, relative to the checkout root. */
+function expectedVoiceClips() {
+	const clips = [];
+	for (const root of ['static/audio/words', 'static/audio/p2/words', 'static/audio/p3/words']) {
+		for (const file of walk(join(ROOT, root))) {
+			if (file.endsWith('.mp3')) clips.push(`${root}/${file.slice(join(ROOT, root).length + 1)}`);
+		}
+	}
+	return clips.sort();
+}
+
 describe('build-ios-content', () => {
 	let out;
 	let result;
@@ -279,6 +318,169 @@ describe('build-ios-content', () => {
 		assert.notEqual(missing.status, 0);
 		assert.match(missing.stderr, /chapters\.json/);
 		assert.match(missing.stderr, /pnpm content:export/);
+	});
+});
+
+describe('voice freeze gate', () => {
+	let source;
+	let manifestPath;
+	let out;
+	let release;
+
+	before(() => {
+		const exported = spawnSync(
+			process.execPath,
+			['--import', 'tsx', join(ROOT, 'scripts/export_content.ts')],
+			{ cwd: ROOT, encoding: 'utf8' }
+		);
+		assert.equal(exported.status, 0, exported.stderr);
+
+		source = prepareVoiceSource();
+		manifestPath = join(source, 'voice-freeze.json');
+		const generated = runContent(['--source', source, '--write-voice-manifest', manifestPath]);
+		assert.equal(generated.status, 0, generated.stderr);
+
+		out = tempDir('voice-out');
+		release = runContent([
+			'--source',
+			source,
+			'--out',
+			out,
+			'--require-voice-freeze',
+			manifestPath
+		]);
+	});
+
+	after(() => {
+		rmSync(source, { recursive: true, force: true });
+		rmSync(out, { recursive: true, force: true });
+	});
+
+	it('writes a sorted manifest with path, byte size and SHA-256 for every clip', () => {
+		const expected = expectedVoiceClips();
+		const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+		assert.equal(manifest.version, 1);
+		assert.equal(manifest.kind, 'voice-freeze');
+		assert.equal(manifest.clipCount, expected.length);
+		assert.deepEqual(
+			manifest.clips.map((clip) => clip.path),
+			expected
+		);
+		assert.equal(
+			manifest.totalBytes,
+			manifest.clips.reduce((sum, clip) => sum + clip.bytes, 0)
+		);
+		for (const clip of manifest.clips) {
+			assert.deepEqual(Object.keys(clip).sort(), ['bytes', 'path', 'sha256']);
+			assert.ok(clip.path.startsWith('static/audio/'));
+			assert.ok(clip.path.endsWith('.mp3'));
+			assert.ok(Number.isInteger(clip.bytes) && clip.bytes > 0);
+			assert.match(clip.sha256, /^[0-9a-f]{64}$/);
+		}
+		assert.ok(
+			manifest.clips.some((clip) => clip.path.startsWith('static/audio/words/ro/')),
+			'the Romanian world 1 clips are covered'
+		);
+		assert.ok(
+			manifest.clips.some((clip) => clip.path.startsWith('static/audio/p3/words/ro/')),
+			'the Romanian pack clips are covered too'
+		);
+	});
+
+	it('accepts a release export that matches the frozen manifest', () => {
+		assert.equal(release.status, 0, release.stderr);
+		assert.match(
+			release.stdout,
+			new RegExp(`voice freeze: ${expectedVoiceClips().length.toLocaleString('en-US')} clips match`)
+		);
+		assert.match(release.stdout, /450 entries per language/);
+		assert.ok(!release.stdout.includes('not enforced'));
+	});
+
+	it('fails an extra clip with its path and reason', () => {
+		const extra = join(source, 'static/audio/words/ro/zz-moss-leftover.mp3');
+		writeFileSync(extra, 'leftover clip');
+		const failed = runContent([
+			'--source',
+			source,
+			'--out',
+			out,
+			'--require-voice-freeze',
+			manifestPath
+		]);
+		rmSync(extra);
+		assert.notEqual(failed.status, 0);
+		assert.match(failed.stderr, /voice freeze check failed/);
+		assert.match(
+			failed.stderr,
+			/static\/audio\/words\/ro\/zz-moss-leftover\.mp3: extra clip that is not in the voice freeze/
+		);
+	});
+
+	it('fails a changed clip with its path and reason', () => {
+		const changed = join(source, 'static/audio/words/ro/l01-w1.mp3');
+		const original = readFileSync(changed);
+		writeFileSync(changed, Buffer.concat([original, Buffer.from('drift')]));
+		const failed = runContent([
+			'--source',
+			source,
+			'--out',
+			out,
+			'--require-voice-freeze',
+			manifestPath
+		]);
+		writeFileSync(changed, original);
+		assert.notEqual(failed.status, 0);
+		assert.match(failed.stderr, /voice freeze check failed/);
+		assert.match(
+			failed.stderr,
+			/static\/audio\/words\/ro\/l01-w1\.mp3: changed since the voice freeze/
+		);
+	});
+
+	it('fails a missing clip with its path and reason', () => {
+		const missing = join(source, 'static/audio/words/ro/l02-w1.mp3');
+		const original = readFileSync(missing);
+		rmSync(missing);
+		const failed = runContent([
+			'--source',
+			source,
+			'--out',
+			out,
+			'--require-voice-freeze',
+			manifestPath
+		]);
+		writeFileSync(missing, original);
+		assert.notEqual(failed.status, 0);
+		assert.match(failed.stderr, /voice freeze check failed/);
+		assert.match(
+			failed.stderr,
+			/static\/audio\/words\/ro\/l02-w1\.mp3: missing clip listed in the voice freeze/
+		);
+	});
+
+	it('fails clearly when the manifest file is missing', () => {
+		const failed = runContent([
+			'--source',
+			source,
+			'--out',
+			out,
+			'--require-voice-freeze',
+			join(source, 'no-such-manifest.json')
+		]);
+		assert.notEqual(failed.status, 0);
+		assert.match(failed.stderr, /voice freeze manifest is missing/);
+		assert.match(failed.stderr, /--write-voice-manifest/);
+	});
+
+	it('keeps development exports working and marks them unfrozen', () => {
+		const development = tempDir('voice-development');
+		const result = runContent(['--source', source, '--out', development]);
+		assert.equal(result.status, 0, result.stderr);
+		assert.match(result.stdout, /voice freeze: not enforced/);
+		assert.match(result.stdout, /development export/);
+		assert.ok(existsSync(join(development, 'content.json')));
+		rmSync(development, { recursive: true, force: true });
 	});
 });
 

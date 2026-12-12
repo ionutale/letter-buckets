@@ -39,6 +39,21 @@ app tests, which use a deterministic offline pack client.
 Debug builds disable code signing. Release uses automatic signing with the
 team in `project.yml`.
 
+### Voice freeze (release only)
+
+Development exports accept the voice clips currently on disk and print that the
+freeze is not enforced. Release content and pack builds pass a committed
+manifest so a missing, extra or changed clip fails with its path and reason:
+
+```bash
+node scripts/build-ios-content.mjs --write-voice-manifest ios/voice-freeze.json
+node scripts/build-ios-content.mjs --require-voice-freeze ios/voice-freeze.json
+```
+
+Generate the manifest only after the ticket 06 Romanian Gemini freeze and the
+human listening sign-off. No manifest is committed yet. See
+[`docs/ios/voice-freeze.md`](../docs/ios/voice-freeze.md) for the full workflow.
+
 ## Tests
 
 The suite is deterministic and offline. Prefer a dedicated simulator so other

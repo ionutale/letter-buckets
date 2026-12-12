@@ -61,6 +61,12 @@ const LEVELS = 50;
 const WORDS_PER_LEVEL = 3;
 const CHAPTERS = 5;
 
+// The voice freeze covers every shipped word clip, including the worlds 2-3
+// sources that the pack builder reads later. A release export therefore cannot
+// ship a mixed voice library even though it only copies world 1.
+const VOICE_MANIFEST_VERSION = 1;
+const VOICE_ROOTS = ['static/audio/words', 'static/audio/p2/words', 'static/audio/p3/words'];
+
 const problems = [];
 
 function fail(message) {
@@ -85,7 +91,9 @@ function parseArgs(argv) {
 	const options = {
 		out: join(ROOT, 'ios', 'Generated', 'Content'),
 		source: ROOT,
-		check: false
+		check: false,
+		writeVoiceManifest: null,
+		requireVoiceFreeze: null
 	};
 	for (let index = 0; index < argv.length; index++) {
 		const argument = argv[index];
@@ -98,10 +106,27 @@ function parseArgs(argv) {
 				process.exit(2);
 			}
 			options[argument === '--out' ? 'out' : 'source'] = resolve(process.cwd(), value);
+		} else if (argument === '--write-voice-manifest' || argument === '--require-voice-freeze') {
+			const value = argv[++index];
+			if (!value) {
+				console.error(`${argument} needs a file`);
+				process.exit(2);
+			}
+			const key =
+				argument === '--write-voice-manifest' ? 'writeVoiceManifest' : 'requireVoiceFreeze';
+			options[key] = resolve(process.cwd(), value);
 		} else {
 			console.error(`unknown argument ${argument}`);
 			process.exit(2);
 		}
+	}
+	if (options.writeVoiceManifest && options.requireVoiceFreeze) {
+		console.error('use either --write-voice-manifest or --require-voice-freeze, not both');
+		process.exit(2);
+	}
+	if (options.writeVoiceManifest && options.check) {
+		console.error('--write-voice-manifest cannot be combined with --check');
+		process.exit(2);
 	}
 	return options;
 }
@@ -370,6 +395,148 @@ function hashFile(path) {
 	return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
+function sha256(buffer) {
+	return createHash('sha256').update(buffer).digest('hex');
+}
+
+/** Every shipped voice clip below the three worlds' word-audio roots. */
+function listVoiceClips(source) {
+	const clips = [];
+	for (const root of VOICE_ROOTS) {
+		const directory = join(source, root);
+		if (!existsSync(directory)) continue;
+		for (const file of readdirRecursive(directory)) {
+			if (file.endsWith('.mp3')) clips.push(`${root}/${file}`);
+		}
+	}
+	return clips.sort();
+}
+
+/** Manifest of the approved voice clips: path, byte size and SHA-256 each. */
+function buildVoiceManifest(source) {
+	const clips = listVoiceClips(source).map((path) => {
+		const buffer = readFileSync(join(source, path));
+		return { path, bytes: buffer.length, sha256: sha256(buffer) };
+	});
+	return {
+		version: VOICE_MANIFEST_VERSION,
+		kind: 'voice-freeze',
+		clipCount: clips.length,
+		totalBytes: clips.reduce((sum, clip) => sum + clip.bytes, 0),
+		clips
+	};
+}
+
+function writeVoiceManifest(path, source) {
+	const manifest = buildVoiceManifest(source);
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, serialise(manifest));
+	const megabytes = (manifest.totalBytes / (1024 * 1024)).toFixed(1);
+	console.log(
+		`voice freeze: ${manifest.clipCount.toLocaleString('en-US')} clips, ${megabytes} MiB approved`
+	);
+	console.log(`wrote voice freeze manifest ${path}`);
+}
+
+/** Reads and validates a manifest, exiting with a clear error when it is unusable. */
+function readVoiceManifest(path) {
+	if (!existsSync(path)) {
+		console.error(`voice freeze manifest is missing: ${path}`);
+		console.error(
+			'generate it with `--write-voice-manifest <file>` after the human listening sign-off'
+		);
+		process.exit(1);
+	}
+
+	let manifest;
+	try {
+		manifest = readJson(path);
+	} catch (error) {
+		console.error(`voice freeze manifest is not valid JSON: ${path} (${error.message})`);
+		process.exit(1);
+	}
+
+	const invalid = [];
+	if (manifest?.version !== VOICE_MANIFEST_VERSION) {
+		invalid.push(`version is ${manifest?.version}, expected ${VOICE_MANIFEST_VERSION}`);
+	}
+	if (manifest?.kind !== 'voice-freeze') {
+		invalid.push(`kind is ${manifest?.kind}, expected "voice-freeze"`);
+	}
+	if (!Array.isArray(manifest?.clips)) {
+		invalid.push('clips is not an array');
+	}
+	if (Array.isArray(manifest?.clips) && manifest.clipCount !== manifest.clips.length) {
+		invalid.push(`clipCount is ${manifest.clipCount}, found ${manifest.clips.length} clips`);
+	}
+
+	const approved = new Map();
+	for (const clip of Array.isArray(manifest?.clips) ? manifest.clips : []) {
+		if (typeof clip?.path !== 'string' || !clip.path) {
+			invalid.push('a clip has no path');
+			continue;
+		}
+		if (!Number.isInteger(clip.bytes) || clip.bytes < 0) {
+			invalid.push(`${clip.path}: bytes is not a non-negative integer`);
+		}
+		if (typeof clip.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(clip.sha256)) {
+			invalid.push(`${clip.path}: sha256 is not a lowercase hex digest`);
+		}
+		if (approved.has(clip.path)) invalid.push(`${clip.path}: duplicate clip path`);
+		approved.set(clip.path, { bytes: clip.bytes, sha256: clip.sha256 });
+	}
+
+	if (invalid.length > 0) {
+		console.error(`voice freeze manifest is invalid (${invalid.length} problem(s)): ${path}`);
+		for (const problem of invalid.slice(0, 25)) console.error(`  ${problem}`);
+		process.exit(1);
+	}
+
+	return approved;
+}
+
+/** Fails a release export when the on-disk voice library differs from the freeze. */
+function enforceVoiceFreeze(path, source) {
+	const approved = readVoiceManifest(path);
+	const actual = new Map();
+	for (const clipPath of listVoiceClips(source)) {
+		const buffer = readFileSync(join(source, clipPath));
+		actual.set(clipPath, { bytes: buffer.length, sha256: sha256(buffer) });
+	}
+
+	const differences = [];
+	for (const [clipPath, expected] of approved) {
+		const found = actual.get(clipPath);
+		if (!found) {
+			differences.push(`${clipPath}: missing clip listed in the voice freeze`);
+		} else if (found.bytes !== expected.bytes || found.sha256 !== expected.sha256) {
+			differences.push(
+				`${clipPath}: changed since the voice freeze (expected ${expected.sha256.slice(0, 12)}…, found ${found.sha256.slice(0, 12)}…)`
+			);
+		}
+	}
+	for (const clipPath of actual.keys()) {
+		if (!approved.has(clipPath)) {
+			differences.push(`${clipPath}: extra clip that is not in the voice freeze`);
+		}
+	}
+
+	if (differences.length > 0) {
+		console.error(`voice freeze check failed (${differences.length} difference(s)):`);
+		for (const line of differences.slice(0, 25)) console.error(`  ${line}`);
+		if (differences.length > 25) console.error(`  … and ${differences.length - 25} more`);
+		process.exit(1);
+	}
+
+	console.log(`voice freeze: ${actual.size.toLocaleString('en-US')} clips match ${path}`);
+}
+
+function developmentVoiceNote() {
+	console.log(
+		'voice freeze: not enforced (development export; pass --require-voice-freeze <manifest> for a release build)'
+	);
+}
+
 /** Validates an existing tree against the expected document and files. */
 function checkOutput(out, document, copies) {
 	const expected = new Map(copies.map((copy) => [copy.destination, copy.origin]));
@@ -463,6 +630,10 @@ function main() {
 	const chapters = readJson(join(SOURCE, 'scripts', 'chapters.json'));
 	const voices = readJson(join(SOURCE, 'scripts', 'voices.json'));
 
+	// The freeze gate runs before the export plan so a drift or a missing clip
+	// is reported by the manifest comparison, not as a generic missing asset.
+	if (options.requireVoiceFreeze) enforceVoiceFreeze(options.requireVoiceFreeze, SOURCE);
+
 	const { document, copies, counts } = build(SOURCE, packages, chapters, voices);
 
 	if (problems.length > 0) {
@@ -471,11 +642,17 @@ function main() {
 		process.exit(1);
 	}
 
+	if (options.writeVoiceManifest) {
+		writeVoiceManifest(options.writeVoiceManifest, SOURCE);
+		return;
+	}
+
 	if (options.check) {
 		checkOutput(options.out, document, copies);
 		console.log(
 			`ios content is up to date: ${counts.languages} languages, ${counts.entries / counts.languages} entries per language, 50/750/1,350/50 world 1 assets`
 		);
+		if (!options.requireVoiceFreeze) developmentVoiceNote();
 		return;
 	}
 
@@ -495,6 +672,7 @@ function main() {
 		`world 1 assets: ${counts.plates} plates, ${counts.clues} clues, ${counts.clips} clips, ${counts.stickers} stickers, ${counts.sfx} sfx, ${counts.music} music`
 	);
 	console.log(`wrote ${options.out}`);
+	if (!options.requireVoiceFreeze) developmentVoiceNote();
 }
 
 main();
