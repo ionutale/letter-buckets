@@ -23,6 +23,10 @@ final class SettingsTests: XCTestCase {
             app.staticTexts["Settings"].waitForExistence(timeout: 10),
             "The gear shortcut must open the real settings screen, not a placeholder."
         )
+        XCTAssertFalse(
+            app.buttons["settings.narrator.chiara"].exists,
+            "The narrator picker is Italian-only and must stay hidden in English."
+        )
 
         // MARK: Language
 
@@ -282,8 +286,78 @@ final class SettingsTests: XCTestCase {
         )
     }
 
-    // MARK: - About and licenses
+    /// VoiceOver and Switch Control cannot perform a three-second hold. The
+    /// separate reset control must ask for confirmation, and Cancel must leave
+    /// progress untouched.
+    func testAccessibleResetRequiresConfirmation() {
+        let app = launch(["--ui-test-settings"])
+        openSettings(app)
+        scrollTo(app, "settings.reset.accessible")
 
+        let reset = app.buttons["settings.reset.accessible"]
+        XCTAssertTrue(reset.isHittable, "The accessible reset control is missing.")
+
+        reset.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Reset must ask for confirmation.")
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(
+            app.staticTexts["Settings"].waitForExistence(timeout: 3),
+            "Cancel must keep the Settings screen."
+        )
+        XCTAssertTrue(reset.exists, "Cancel must keep the reset control.")
+
+        reset.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Reset progress"].tap()
+
+        XCTAssertTrue(
+            app.buttons["home.play"].waitForExistence(timeout: 8),
+            "Confirming the accessible reset must return to the home."
+        )
+        XCTAssertTrue(
+            app.buttons["home.words"].label.contains("0 of 150 words"),
+            "Confirming the accessible reset must clear the active language."
+        )
+    }
+
+    /// App Review path: a ready world 2 pack can be previewed from the grown-ups
+    /// download screen without unlocking it for the child.
+    func testPreviewWorldTwoOpensItsMapWithoutUnlockingIt() {
+        let app = launch(["--ui-test-ready-world-two"])
+        openSettings(app)
+        scrollTo(app, "settings.downloadAll")
+        app.buttons["settings.downloadAll"].tap()
+
+        let preview = app.buttons["downloadWorlds.world.p2.preview"]
+        XCTAssertTrue(
+            preview.waitForExistence(timeout: 5),
+            "A ready world must offer the grown-ups Preview action."
+        )
+        preview.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["Levels"].waitForExistence(timeout: 5),
+            "Preview World 2 must open its level map."
+        )
+        XCTAssertTrue(
+            app.buttons["map.level.1"].waitForExistence(timeout: 5),
+            "Preview World 2 must offer its first level."
+        )
+
+        app.buttons["map.back"].tap()
+        XCTAssertTrue(
+            app.buttons["home.world.p2"].waitForExistence(timeout: 5),
+            "Leaving preview must return to the home."
+        )
+        XCTAssertTrue(
+            app.buttons["home.world.p2"].label.contains("Locked"),
+            "Preview must not unlock world 2 for the child: "
+                + app.buttons["home.world.p2"].label
+        )
+    }
+
+    // MARK: - About and licenses
     func testAboutAndLicensesAreInAppText() {
         let app = launch([])
         openSettings(app)

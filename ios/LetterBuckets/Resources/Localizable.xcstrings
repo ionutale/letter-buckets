@@ -176,31 +176,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito is bundled under the SIL Open Font License. Illustrations were generated locally with FLUX.2-klein. Word audio was generated with Qwen3-TTS and Piper. Music and sound effects were generated with Stable Audio 3."
+            "value": "Nunito is bundled under the SIL Open Font License. Illustrations were generated locally with FLUX.2-klein. Word audio was generated with Qwen3-TTS and Piper, and the Romanian voice is planned as Gemini TTS for the 1.0 release. Music and sound effects were generated with Stable Audio 3."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito è incluso con la SIL Open Font License. Le illustrazioni sono state generate localmente con FLUX.2-klein. L’audio delle parole è stato generato con Qwen3-TTS e Piper. Musica ed effetti sono stati generati con Stable Audio 3."
+            "value": "Nunito è incluso con la SIL Open Font License. Le illustrazioni sono state generate localmente con FLUX.2-klein. L’audio delle parole è stato generato con Qwen3-TTS e Piper; la voce rumena è prevista con Gemini TTS per la versione 1.0. Musica ed effetti sono stati generati con Stable Audio 3."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito este inclus sub SIL Open Font License. Ilustrațiile au fost generate local cu FLUX.2-klein. Audio-ul cuvintelor a fost generat cu Qwen3-TTS și Piper. Muzica și efectele au fost generate cu Stable Audio 3."
+            "value": "Nunito este inclus sub SIL Open Font License. Ilustrațiile au fost generate local cu FLUX.2-klein. Audio-ul cuvintelor a fost generat cu Qwen3-TTS și Piper; vocea română este planificată cu Gemini TTS pentru versiunea 1.0. Muzica și efectele au fost generate cu Stable Audio 3."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito ist unter der SIL Open Font License enthalten. Die Illustrationen wurden lokal mit FLUX.2-klein erzeugt. Die Wort-Audios wurden mit Qwen3-TTS und Piper erzeugt. Musik und Effekte wurden mit Stable Audio 3 erzeugt."
+            "value": "Nunito ist unter der SIL Open Font License enthalten. Die Illustrationen wurden lokal mit FLUX.2-klein erzeugt. Die Wort-Audios wurden mit Qwen3-TTS und Piper erzeugt; die rumänische Stimme ist für Version 1.0 als Gemini TTS geplant. Musik und Effekte wurden mit Stable Audio 3 erzeugt."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito поставляется по SIL Open Font License. Иллюстрации созданы локально с помощью FLUX.2-klein. Озвучка слов создана с помощью Qwen3-TTS и Piper. Музыка и звуки созданы с помощью Stable Audio 3."
+            "value": "Nunito поставляется по SIL Open Font License. Иллюстрации созданы локально с помощью FLUX.2-klein. Озвучка слов создана с помощью Qwen3-TTS и Piper; румынский голос запланирован на Gemini TTS в версии 1.0. Музыка и звуки созданы с помощью Stable Audio 3."
           }
         }
       }
@@ -210,31 +210,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Romanian voice is generated with Gemini TTS for all 450 words. No cloned reference recording ships."
+            "value": "The Romanian voice is planned as Gemini TTS for all 450 words in the 1.0 release; no cloned reference recording will ship."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La voce rumena è generata con Gemini TTS per tutte le 450 parole. Nessuna registrazione di riferimento clonata è inclusa."
+            "value": "La voce rumena è prevista con Gemini TTS per tutte le 450 parole nella versione 1.0; nessuna registrazione di riferimento clonata sarà inclusa."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vocea română este generată cu Gemini TTS pentru toate cele 450 de cuvinte. Nu este inclusă nicio înregistrare de referință clonată."
+            "value": "Vocea română este planificată cu Gemini TTS pentru toate cele 450 de cuvinte în versiunea 1.0; nu va fi inclusă nicio înregistrare de referință clonată."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die rumänische Stimme wird für alle 450 Wörter mit Gemini TTS erzeugt. Es ist keine geklonte Referenzaufnahme enthalten."
+            "value": "Die rumänische Stimme ist für alle 450 Wörter in Version 1.0 als Gemini TTS geplant; es wird keine geklonte Referenzaufnahme ausgeliefert."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Румынский голос создан с помощью Gemini TTS для всех 450 слов. Клонированных эталонных записей нет."
+            "value": "Румынский голос запланирован как Gemini TTS для всех 450 слов в версии 1.0; клонированные эталонные записи не будут включены."
           }
         }
       }
@@ -244,31 +244,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No accounts, no analytics, no tracking. The app makes no third-party requests except the optional world 2–3 downloads."
+            "value": "No accounts, no analytics, no tracking. The app makes no third-party requests except the optional world 2–3 downloads and the optional Game Center connection."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun account, nessuna analisi, nessun tracciamento. L’app non fa richieste a terzi, tranne i download opzionali dei mondi 2 e 3."
+            "value": "Nessun account, nessuna analisi, nessun tracciamento. L’app non fa richieste a terzi, tranne i download opzionali dei mondi 2 e 3 e la connessione opzionale a Game Center."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fără conturi, fără analize, fără urmărire. Aplicația nu face cereri către terți, în afară de descărcările opționale pentru lumile 2 și 3."
+            "value": "Fără conturi, fără analize, fără urmărire. Aplicația nu face cereri către terți, în afară de descărcările opționale pentru lumile 2 și 3 și conexiunea opțională la Game Center."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Konten, keine Analyse, kein Tracking. Die App stellt keine Anfragen an Dritte, außer den optionalen Downloads für Welt 2 und 3."
+            "value": "Keine Konten, keine Analyse, kein Tracking. Die App stellt keine Anfragen an Dritte, außer den optionalen Downloads für Welt 2 und 3 und der optionalen Game-Center-Verbindung."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Без аккаунтов, без аналитики, без отслеживания. Приложение не обращается к третьим сторонам, кроме необязательной загрузки миров 2 и 3."
+            "value": "Без аккаунтов, без аналитики, без отслеживания. Приложение не обращается к третьим сторонам, кроме необязательной загрузки миров 2 и 3 и необязательного подключения Game Center."
           }
         }
       }
@@ -278,31 +278,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito (OFL). Art generated locally. Romanian voice generated with Gemini TTS. No accounts, no analytics, no tracking."
+            "value": "Nunito (OFL). Art generated locally. Romanian voice: Gemini TTS planned for the 1.0 release. No accounts, no analytics, no tracking."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito (OFL). Arte generata localmente. Voce rumena generata con Gemini TTS. Nessun account, nessuna analisi, nessun tracciamento."
+            "value": "Nunito (OFL). Arte generata localmente. Voce rumena: Gemini TTS prevista per la versione 1.0. Nessun account, nessuna analisi, nessun tracciamento."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito (OFL). Artă generată local. Voce română generată cu Gemini TTS. Fără conturi, fără analize, fără urmărire."
+            "value": "Nunito (OFL). Artă generată local. Voce română: Gemini TTS planificată pentru versiunea 1.0. Fără conturi, fără analize, fără urmărire."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito (OFL). Grafik lokal generiert. Rumänische Stimme mit Gemini TTS erzeugt. Keine Konten, keine Analyse, kein Tracking."
+            "value": "Nunito (OFL). Grafik lokal generiert. Rumänische Stimme: Gemini TTS für Version 1.0 geplant. Keine Konten, keine Analyse, kein Tracking."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito (OFL). Графика создана локально. Румынский голос создан с помощью Gemini TTS. Без аккаунтов, без аналитики, без отслеживания."
+            "value": "Nunito (OFL). Графика создана локально. Румынский голос: Gemini TTS запланирован для версии 1.0. Без аккаунтов, без аналитики, без отслеживания."
           }
         }
       }
@@ -6432,31 +6432,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Word audio — generated locally with Qwen3-TTS (English, German and Italian), Piper (Romanian and Russian) and designed native Italian narrators."
+            "value": "Word audio — generated locally with Qwen3-TTS (English, German and Italian), Piper (Russian) and designed native Italian narrators."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio delle parole — generato localmente con Qwen3-TTS (inglese, tedesco e italiano), Piper (rumeno e russo) e narratori italiani nativi progettati."
+            "value": "Audio delle parole — generato localmente con Qwen3-TTS (inglese, tedesco e italiano), Piper (russo) e narratori italiani nativi progettati."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio pentru cuvinte — generat local cu Qwen3-TTS (engleză, germană și italiană), Piper (română și rusă) și naratori italieni nativi concepuți."
+            "value": "Audio pentru cuvinte — generat local cu Qwen3-TTS (engleză, germană și italiană), Piper (rusă) și naratori italieni nativi concepuți."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wort-Audios — lokal mit Qwen3-TTS (Englisch, Deutsch und Italienisch), Piper (Rumänisch und Russisch) und gestalteten italienischen Erzählern erzeugt."
+            "value": "Wort-Audios — lokal mit Qwen3-TTS (Englisch, Deutsch und Italienisch), Piper (Russisch) und gestalteten italienischen Erzählern erzeugt."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Озвучка слов — создана локально с Qwen3-TTS (английский, немецкий и итальянский), Piper (румынский и русский) и специально созданными итальянскими рассказчиками."
+            "value": "Озвучка слов — создана локально с Qwen3-TTS (английский, немецкий и итальянский), Piper (русский) и специально созданными итальянскими рассказчиками."
           }
         }
       }
@@ -6500,31 +6500,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Romanian voice — Gemini TTS for all 450 words. No MOSS or cloned reference recording is shipped."
+            "value": "Romanian voice — Gemini TTS is planned for all 450 words in the 1.0 release. No MOSS or cloned reference recording will ship."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voce rumena — Gemini TTS per tutte le 450 parole. Nessuna registrazione MOSS o di riferimento clonata è inclusa."
+            "value": "Voce rumena — Gemini TTS è prevista per tutte le 450 parole nella versione 1.0. Nessuna registrazione MOSS o di riferimento clonata sarà inclusa."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voce română — Gemini TTS pentru toate cele 450 de cuvinte. Nu este inclusă nicio înregistrare MOSS sau de referință clonată."
+            "value": "Voce română — Gemini TTS este planificată pentru toate cele 450 de cuvinte în versiunea 1.0. Nu va fi inclusă nicio înregistrare MOSS sau de referință clonată."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rumänische Stimme — Gemini TTS für alle 450 Wörter. Es ist keine MOSS- oder geklonte Referenzaufnahme enthalten."
+            "value": "Rumänische Stimme — Gemini TTS ist für alle 450 Wörter in Version 1.0 geplant. Es wird keine MOSS- oder geklonte Referenzaufnahme ausgeliefert."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Румынский голос — Gemini TTS для всех 450 слов. MOSS и клонированных эталонных записей нет."
+            "value": "Румынский голос — Gemini TTS запланирован для всех 450 слов в версии 1.0. MOSS и клонированные эталонные записи не будут включены."
           }
         }
       }
@@ -9823,6 +9823,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ты справился!"
+          }
+        }
+      }
+    },
+    "cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anulează"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        }
+      }
+    },
+    "resetConfirmMessage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clears this language’s progress on this device. It cannot be undone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azzera i progressi di questa lingua su questo dispositivo. Non può essere annullato."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Șterge progresul acestei limbi de pe acest dispozitiv. Nu poate fi anulat."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dies löscht den Fortschritt dieser Sprache auf diesem Gerät. Es kann nicht rückgängig gemacht werden."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это очистит прогресс этого языка на этом устройстве. Отменить нельзя."
+          }
+        }
+      }
+    },
+    "previewWorld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteprima %@"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previzualizează %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предпросмотр %@"
+          }
+        }
+      }
+    },
+    "allWorldsReady": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All worlds ready"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutti i mondi pronti"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toate lumile sunt pregătite"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Welten bereit"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все миры готовы"
           }
         }
       }

@@ -1,6 +1,7 @@
 # Letter Buckets — App Store packet
 
-Status: **ready to archive and upload; not submitted.** The App Store Connect
+Status: **release packet prepared; archive/upload blocked on the Task 0 Romanian
+voice freeze and the human App Store Connect steps.** The App Store Connect
 record, agreements, tax/banking, API key and final submission are human steps
 (see `account-checklist.md`). The aiu-media privacy page update is also a human
 step on a separate site.

@@ -19,7 +19,12 @@ edited from this folder.
 
 ## Generate and build
 
+The generated content and the puzzle fixtures are gitignored, so build them
+before XcodeGen sees the tree (R16):
+
 ```bash
+pnpm ios:content      # Generate/Content: content.json + world 1 assets
+pnpm ios:fixtures     # Generate/Fixtures: web puzzle parity fixtures
 cd ios
 xcodegen generate
 xcodebuild build \
@@ -27,6 +32,9 @@ xcodebuild build \
   -scheme LetterBuckets \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'
 ```
+
+`pnpm ios:packs` builds the optional world 2–3 packs; it is not needed for the
+app tests, which use a deterministic offline pack client.
 
 Debug builds disable code signing. Release uses automatic signing with the
 team in `project.yml`.
@@ -37,6 +45,8 @@ The suite is deterministic and offline. Prefer a dedicated simulator so other
 worktrees do not share it.
 
 ```bash
+pnpm ios:content
+pnpm ios:fixtures
 cd ios
 xcodebuild test \
   -project LetterBuckets.xcodeproj \
@@ -92,7 +102,9 @@ battery, carrier or home indicator. Normal launches and all other UI tests keep
 the system chrome. See `docs/ios/app-store.md`.
 
 Screenshots use only app UI: no frames, no captions, no marketing overlay. The
-fixtures show levels 1–9 finished and level 10 current, in each language.
+screenshot fixture finishes levels 1–9 with level 10 current, in each language;
+the album fixture finishes levels 1–10 so the album matches the completed
+chapter on the level-complete card.
 
 ## Launch arguments
 
@@ -115,6 +127,7 @@ UI tests and screenshots use one isolated save and an offline pack client:
 | `--ui-test-finished-level` | level 1 reopened after completion |
 | `--ui-test-two-gaps` | level 5 open with two-gap words |
 | `--ui-test-later-chapter` | levels 1–40 cleared (chapter pager stress) |
+| `--ui-test-ready-world-two` | clean save plus a ready world-2 pack (review preview) |
 | `--ui-test-unready-world` | world 2 preparation card over the map |
 
 ## Project layout

@@ -15,7 +15,10 @@ final class AppModelTests: XCTestCase {
         var language: AppLanguage = .en
         var activeWorld: WorldID = .p1
         var readyPack: PackLocation?
+        var packFiles: [String: Data] = [:]
         var audio: AudioEngine?
+        var audioFactory: ((DownloadManager) -> AudioEngine)?
+        var haptics: HapticsProviding?
         var client: PackClient = NoNetworkPackClient()
         var gameCenter: GameCenterProviding?
     }
@@ -69,7 +72,14 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    private func makeHarness(_ options: Options = Options()) throws -> Harness {        let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
+    /// Records the haptic policy's decisions without UIKit.
+    private final class SpyHaptics: HapticsProviding {
+        private(set) var events: [HapticEvent] = []
+        func play(_ event: HapticEvent) { events.append(event) }
+    }
+
+    private func makeHarness(_ options: Options = Options()) throws -> Harness {
+        let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
 
         let suite = "letter-buckets.appmodel-tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -81,7 +91,12 @@ final class AppModelTests: XCTestCase {
         try? FileManager.default.removeItem(at: packRoot)
         let store = PackStore(root: packRoot)
         if let pack = options.readyPack {
-            try writeReadyPack(pack, version: content.version, to: store)
+            try writeReadyPack(
+                pack,
+                version: content.version,
+                to: store,
+                files: options.packFiles
+            )
         }
 
         var save = SaveData.makeDefault(language: options.language)
@@ -104,16 +119,24 @@ final class AppModelTests: XCTestCase {
             client: options.client,
             store: store
         )
-        let audio = options.audio ?? AudioEngine(
-            output: SilentAudioOutput(),
-            voiceURL: { _, _, _ in nil }
-        )
+        let audio: AudioEngine
+        if let injected = options.audio {
+            audio = injected
+        } else if let factory = options.audioFactory {
+            audio = factory(downloads)
+        } else {
+            audio = AudioEngine(
+                output: SilentAudioOutput(),
+                voiceURL: { _, _, _, _ in nil }
+            )
+        }
         let model = AppModel(
             content: content,
             progress: progress,
             audio: audio,
             downloads: downloads,
-            gameCenter: options.gameCenter
+            gameCenter: options.gameCenter,
+            haptics: options.haptics ?? Haptics()
         )
 
         addTeardownBlock {
@@ -123,25 +146,35 @@ final class AppModelTests: XCTestCase {
         return Harness(model: model, progress: progress)
     }
 
-    /// Writes the smallest pack the readiness check accepts: one asset at the
-    /// declared byte count and a same-scope manifest at the content version.
-    /// Hashes are verified during download, not by readiness.
+    /// Writes the smallest pack the readiness check accepts: the requested
+    /// assets plus a same-scope manifest at the content version. Hashes are
+    /// verified during download, not by readiness.
     private func writeReadyPack(
         _ pack: PackLocation,
         version: Int,
-        to store: PackStore
+        to store: PackStore,
+        files: [String: Data] = [:]
     ) throws {
-        let data = Data("\(pack.world.rawValue)-\(pack.language.rawValue)-plate".utf8)
-        let file = PackFile(path: "plates/l01.webp", bytes: data.count, sha256: "")
+        var assets = files
+        if assets["plates/l01.webp"] == nil {
+            assets["plates/l01.webp"] = Data(
+                "\(pack.world.rawValue)-\(pack.language.rawValue)-plate".utf8
+            )
+        }
+        let entries = assets.keys.sorted().map { path in
+            PackFile(path: path, bytes: assets[path]!.count, sha256: "")
+        }
         let manifest = PackManifest(
             version: version,
             world: pack.world.rawValue,
             language: pack.language.rawValue,
             voice: pack.voice,
-            totalBytes: data.count,
-            files: [file]
+            totalBytes: assets.values.reduce(0) { $0 + $1.count },
+            files: entries
         )
-        try store.write(data, to: file.path, in: pack)
+        for (path, data) in assets {
+            try store.write(data, to: path, in: pack)
+        }
         try store.writeManifest(manifest, for: pack)
     }
 
@@ -274,6 +307,178 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(harness.model.session)
     }
 
+    // MARK: - World 2–3 voice and review preview
+
+    /// The smallest world-2 pack that can play a word: the plate, the clue and
+    /// the MP3 the level's first word names.
+    private func p2Assets(content: ContentBundle) throws -> [String: Data] {
+        let level = try XCTUnwrap(content.level(world: .p2, language: .en, level: 1))
+        let word = try XCTUnwrap(level.words.first)
+        let clip = try XCTUnwrap(word.audio["default"])
+        return [
+            level.plate: Data("p2-plate".utf8),
+            word.clue: Data("p2-clue".utf8),
+            clip: Data("p2-mp3".utf8),
+        ]
+    }
+
+    /// The p2/p3 clips are flat pack paths, not bundle paths. The shipping
+    /// resolver must read the downloaded pack for a world 2 word; otherwise a
+    /// bucket-open is silent even though the pack is ready.
+    func testWorldTwoVoiceResolvesFromTheDownloadedPackEndToEnd() throws {
+        let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
+        let pack = PackLocation(world: .p2, language: .en, voice: "default")
+        let assets = try p2Assets(content: content)
+        let output = SpyAudioOutput()
+
+        let harness = try makeHarness(
+            Options(
+                activeWorld: .p2,
+                readyPack: pack,
+                packFiles: assets,
+                audioFactory: { downloads in
+                    AudioEngine(output: output) { language, voice, word, world in
+                        AppModel.wordClipURL(
+                            for: word,
+                            world: world,
+                            language: language,
+                            voice: voice,
+                            downloads: downloads,
+                            bundle: Bundle(for: ContentBundleAnchor.self)
+                        )
+                    }
+                }
+            )
+        )
+
+        let level = try XCTUnwrap(content.level(world: .p2, language: .en, level: 1))
+        let word = try XCTUnwrap(level.words.first)
+        let path = try XCTUnwrap(word.audio["default"])
+        let expected = try XCTUnwrap(harness.model.assetURL(for: path, world: .p2))
+        XCTAssertTrue(
+            expected.path.contains("/v1/p2/en/default/"),
+            "World 2 must resolve inside the downloaded pack: \(expected.path)"
+        )
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: expected.path),
+            "The resolved world 2 clip must be a real pack file."
+        )
+
+        harness.model.openLevelMap()
+        harness.model.openLevel(1)
+        harness.model.openBucket(0)
+        XCTAssertEqual(
+            output.playedVoices.last,
+            expected,
+            "Opening a world 2 bucket must play the pack clip, not a bundle miss."
+        )
+
+        output.playedVoices.removeAll()
+        harness.model.hearWord()
+        XCTAssertEqual(
+            output.playedVoices,
+            [expected],
+            "The panel's hear-word button must resolve the same pack clip."
+        )
+    }
+
+    /// App Review needs worlds 2–3 without clearing fifty levels. The
+    /// grown-ups preview opens a ready world and its map without writing
+    /// progress, and the child unlock gate still reports the world locked.
+    func testPreviewWorldOpensAReadyLockedWorldWithoutUnlockingIt() throws {
+        let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
+        let pack = PackLocation(world: .p2, language: .en, voice: "default")
+        let harness = try makeHarness(
+            Options(readyPack: pack, packFiles: try p2Assets(content: content))
+        )
+
+        XCTAssertFalse(harness.progress.isWorldUnlocked(.p2, language: .en))
+
+        harness.model.previewWorld(.p2)
+
+        XCTAssertEqual(harness.model.activeWorld, .p2)
+        XCTAssertEqual(harness.model.route, .levelMap)
+        XCTAssertFalse(
+            harness.progress.isWorldUnlocked(.p2, language: .en),
+            "Preview must not unlock the world for the child."
+        )
+        XCTAssertEqual(
+            harness.progress.worldProgress(world: .p2, language: .en).clearedThrough,
+            0,
+            "Preview must not write clearedThrough."
+        )
+        XCTAssertEqual(
+            harness.model.currentLevel,
+            1,
+            "Preview opens the world at its first playable level."
+        )
+
+        harness.model.openLevel(1)
+        XCTAssertEqual(harness.model.route, .level(world: .p2, level: 1))
+        XCTAssertNotNil(harness.model.session)
+
+        // Back from the level stays in the preview map; the next back leaves
+        // the preview and the child again starts from world 1.
+        harness.model.goBack()
+        XCTAssertEqual(harness.model.route, .levelMap)
+        harness.model.goBack()
+        XCTAssertEqual(harness.model.route, .home)
+        XCTAssertEqual(harness.model.activeWorld, .p1)
+        XCTAssertFalse(harness.progress.isWorldUnlocked(.p2, language: .en))
+    }
+
+    /// Previewing a world whose pack is not ready must not fake a map over
+    /// missing art; it opens the preparation card, exactly like Play.
+    func testPreviewWorldWithoutItsPackOpensThePreparationCard() throws {
+        let harness = try makeHarness()
+
+        harness.model.previewWorld(.p2)
+
+        XCTAssertEqual(harness.model.route, .home)
+        XCTAssertEqual(harness.model.downloadCardWorld, .p2)
+        XCTAssertEqual(harness.model.activeWorld, .p1)
+    }
+
+    // MARK: - Haptics
+
+    /// A correct placement is a light tap, a wrong one is soft, and a level
+    /// completion adds the success notification exactly once.
+    func testPlacementsWrongLettersAndLevelCompletionFireHaptics() throws {
+        let haptics = SpyHaptics()
+        let harness = try makeHarness(Options(haptics: haptics))
+        let model = harness.model
+
+        model.openLevelMap()
+        model.openLevel(1)
+        model.openBucket(0)
+
+        let session = try XCTUnwrap(model.session)
+        let gap = try XCTUnwrap(session.word?.spec.gaps.first)
+        _ = session.place(tileID: "not-a-real-tile", slot: gap)
+        XCTAssertEqual(
+            haptics.events.last,
+            .wrongPlacement,
+            "A rejected tile must use the soft wrong-letter haptic."
+        )
+
+        _ = try solveWord(model, index: 0)
+        XCTAssertTrue(
+            haptics.events.contains(.tilePlaced),
+            "A correct placement must use the light haptic."
+        )
+        model.closeWordPanel()
+
+        _ = try solveWord(model, index: 1)
+        model.closeWordPanel()
+        _ = try solveWord(model, index: 2)
+
+        XCTAssertEqual(
+            haptics.events.filter { $0 == .levelComplete }.count,
+            1,
+            "A completed level fires the success notification exactly once."
+        )
+    }
+
     // MARK: - Narrator packs
 
     /// R30: Italian world 2–3 packs are per narrator. A narrator change must
@@ -341,6 +546,32 @@ final class AppModelTests: XCTestCase {
             harness.model.nextAction(for: LevelCompleteState(world: .p1, level: 1)),
             .nextLevel(2)
         )
+    }
+
+    /// The spec starts the next world's pack when level 50 is cleared, not
+    /// only when the completion card's Next is tapped. The completion callback
+    /// is the clear moment, so it must ask the download manager immediately.
+    func testClearingLevelFiftyStartsTheNextWorldsPack() async throws {
+        let client = RecordingPackClient()
+        let harness = try makeHarness(Options(client: client))
+
+        for level in 1..<ProgressRules.maxLevel {
+            harness.progress.markLevelComplete(level: level, world: .p1, language: .en)
+        }
+        harness.model.openLevelMap()
+        harness.model.openLevel(50)
+        let session = try XCTUnwrap(harness.model.session)
+
+        // The session owns the third-word completion callback; invoking it is
+        // the same path a real completion takes, without playing fifty levels.
+        session.onLevelComplete?(ProgressRules.maxLevel)
+
+        let expected = PackLocation(world: .p2, language: .en, voice: "default")
+        for _ in 0..<200 {
+            if client.requested.contains(expected) { return }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTFail("Clearing level 50 must start world 2's pack download.")
     }
 
     /// Level 50 of world 1 unlocks world 2. Without its pack the primary action
@@ -413,7 +644,7 @@ final class AppModelTests: XCTestCase {
     func testTheWordBookPlaysTheSavedWordsClip() throws {
         let output = SpyAudioOutput()
         let voiceURL = URL(fileURLWithPath: "/tmp/letter-buckets-wordbook.mp3")
-        let engine = AudioEngine(output: output) { _, _, _ in voiceURL }
+        let engine = AudioEngine(output: output) { _, _, _, _ in voiceURL }
         let harness = try makeHarness(Options(audio: engine))
 
         harness.model.hearWord(level: 1, wordIndex: 0)
@@ -441,7 +672,7 @@ final class AppModelTests: XCTestCase {
     func testTheLevelCuePlaysAfterThePanelAndTheWordVoice() throws {
         let output = SpyAudioOutput()
         let voiceURL = URL(fileURLWithPath: "/tmp/letter-buckets-test-voice.mp3")
-        let engine = AudioEngine(output: output) { _, _, _ in voiceURL }
+        let engine = AudioEngine(output: output) { _, _, _, _ in voiceURL }
         let harness = try makeHarness(Options(audio: engine))
         let model = harness.model
 
@@ -467,7 +698,7 @@ final class AppModelTests: XCTestCase {
         // The clip Task 12 starts after `word-complete` is still sounding when
         // the child leaves the done card.
         let level = try XCTUnwrap(model.levelContent(1))
-        engine.playVoice(language: .en, voice: "default", word: level.words[2])
+        engine.playVoice(language: .en, voice: "default", word: level.words[2], world: .p1)
         XCTAssertFalse(output.playedVoices.isEmpty)
 
         model.closeWordPanel()

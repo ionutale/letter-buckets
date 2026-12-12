@@ -1,5 +1,7 @@
 Es ist kein Konto nötig. Die App öffnet sich auf dem Startbildschirm; Spielen öffnet die Levelkarte. Welt 1 ist enthalten und läuft offline. Die Welten 2 und 3 sind optionale Downloads (wenige MB) von packs.letter-buckets.aiu-media.com und stehen unter Einstellungen > Downloads bereit. Es gibt keine Käufe und keine Anmeldung.
 
+Um Welten 2 und 3 zu testen, ohne fünfzig Level zu schaffen: Einstellungen > Downloads > Alle Welten herunterladen, warten bis eine Welt bereit ist, dann Vorschau Welt 2 oder Vorschau Welt 3 tippen. Das öffnet Karte und Level 1 dieser Welt, ohne den Fortschritt zu ändern oder sie für das Kind freizuschalten.
+
 Der Erwachsenenbereich öffnet sich über das Zahnrad auf dem Startbildschirm: Sprache, Stimme, Modus, Ton, Downloads, Game Center, die Drei-Sekunden-Zurücksetzung, Spielanleitung, Über und Lizenzen. Die Zurücksetzung löscht nur den Fortschritt der gewählten Sprache.
 
 Game Center ist optional und wird nur für 23 Erfolge genutzt; es gibt keine Ranglisten oder Mehrspielerfunktionen. Eine Anmeldung wird beim Start nie angezeigt.

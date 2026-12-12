@@ -2,13 +2,13 @@ import Combine
 import Foundation
 import SwiftUI
 
-/// Resolves a word's clip for a language and narrator.
+/// Resolves a word's clip for a language, narrator and world.
 ///
 /// The engine never builds a clip path itself: the app injects a resolver that
 /// looks the narrator key up in `WordContent.audio` and maps the
-/// export-relative path to a bundled or downloaded file. Returning `nil` is
-/// silent.
-typealias VoiceURLResolver = (AppLanguage, String, WordContent) -> URL?
+/// export-relative path to a bundled world-1 file or a downloaded world 2–3
+/// pack file. Returning `nil` is silent.
+typealias VoiceURLResolver = (AppLanguage, String, WordContent, WorldID) -> URL?
 
 /// The mechanism seam for audio playback.
 ///
@@ -90,11 +90,11 @@ final class AudioEngine: ObservableObject {
 
     // MARK: - Voice
 
-    /// Plays one word's clip. The resolver returns `nil` for a narrator whose
-    /// clip is not available yet, which is a silent no-op.
-    func playVoice(language: AppLanguage, voice: String, word: WordContent) {
+    /// Plays one word's clip from the given world. The resolver returns `nil`
+    /// for a narrator whose clip is not available yet, which is a silent no-op.
+    func playVoice(language: AppLanguage, voice: String, word: WordContent, world: WorldID) {
         guard !isMuted, isVoiceEnabled, volumes.voice > 0 else { return }
-        guard let url = voiceURL(language, voice, word) else { return }
+        guard let url = voiceURL(language, voice, word, world) else { return }
 
         output.activate()
 

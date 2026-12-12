@@ -18,6 +18,8 @@ final class AppModel: ObservableObject {
     let audio: AudioEngine
     let downloads: DownloadManager
     let gameCenter: GameCenterProviding?
+    /// Light on a placed tile, soft on a wrong one, success on a level.
+    let haptics: HapticsProviding
     /// Capture-only: hide the status bar and home indicator on the route and
     /// on the word-panel cover. Always false in live launches.
     let hidesSystemUI: Bool
@@ -41,6 +43,11 @@ final class AppModel: ObservableObject {
 
     /// The world whose preparation/download card is on screen.
     @Published private(set) var downloadCardWorld: WorldID?
+
+    /// A grown-ups App Review preview: worlds 2–3 can be opened when their pack
+    /// is ready even though the child unlock gate is still closed. The flag
+    /// never writes `clearedThrough` and is cleared on any ordinary route.
+    @Published private(set) var previewingWorld: WorldID?
 
     /// A completion that happened while the word panel was still open. The
     /// overlay waits for the panel to close, matching the web (the panel is a
@@ -68,7 +75,8 @@ final class AppModel: ObservableObject {
         downloads: DownloadManager,
         gameCenter: GameCenterProviding? = nil,
         hintInterval: TimeInterval = 10,
-        hidesSystemUI: Bool = false
+        hidesSystemUI: Bool = false,
+        haptics: HapticsProviding? = nil
     ) {
         self.content = content
         self.progress = progress
@@ -77,6 +85,7 @@ final class AppModel: ObservableObject {
         self.gameCenter = gameCenter
         self.hintInterval = hintInterval
         self.hidesSystemUI = hidesSystemUI
+        self.haptics = haptics ?? Haptics()
 
         // A save can name a world that is locked in the current language or
         // whose pack was deleted outside the app. Never open the home on a
@@ -203,15 +212,56 @@ final class AppModel: ObservableObject {
     /// World 1 lives in the bundle; worlds 2–3 resolve only through a ready
     /// downloaded pack.
     func assetURL(for relativePath: String, world: WorldID? = nil) -> URL? {
-        let target = world ?? activeWorld
-        if target == .p1 {
-            return ContentLoader.assetURL(for: relativePath, in: .main)
+        Self.assetURL(
+            for: relativePath,
+            world: world ?? activeWorld,
+            language: language,
+            voice: progress.settings.voice,
+            downloads: downloads
+        )
+    }
+
+    /// The one world-aware asset seam shared by images and audio. World 1 reads
+    /// the bundled `Content/` folder; worlds 2–3 read a ready downloaded pack.
+    /// A missing path is `nil`, never a guessed fallback.
+    static func assetURL(
+        for relativePath: String,
+        world: WorldID,
+        language: AppLanguage,
+        voice: String,
+        downloads: DownloadManager,
+        bundle: Bundle = .main
+    ) -> URL? {
+        if world == .p1 {
+            return ContentLoader.assetURL(for: relativePath, in: bundle)
         }
         return downloads.localURL(
             for: relativePath,
-            world: target,
+            world: world,
             language: language,
-            voice: packVoice
+            voice: packVoice(language: language, voice: voice)
+        )
+    }
+
+    /// The clip URL for one word and narrator in a world. The narrator key is
+    /// looked up first; non-Italian voices fall back to the export's `default`
+    /// key. The path then goes through the same world-aware seam as the images.
+    static func wordClipURL(
+        for word: WordContent,
+        world: WorldID,
+        language: AppLanguage,
+        voice: String,
+        downloads: DownloadManager,
+        bundle: Bundle = .main
+    ) -> URL? {
+        guard let path = word.audio[voice] ?? word.audio["default"] else { return nil }
+        return assetURL(
+            for: path,
+            world: world,
+            language: language,
+            voice: voice,
+            downloads: downloads,
+            bundle: bundle
         )
     }
 
@@ -240,7 +290,9 @@ final class AppModel: ObservableObject {
     // MARK: - World readiness
 
     func availability(of world: WorldID) -> WorldAvailability {
-        guard progress.isWorldUnlocked(world, language: language) else {
+        guard progress.isWorldUnlocked(world, language: language)
+            || previewingWorld == world
+        else {
             return .locked
         }
         guard world != .p1 else {
@@ -284,6 +336,24 @@ final class AppModel: ObservableObject {
         activate(world)
     }
 
+    /// App Review's grown-ups “Preview world” action. It opens a ready world's
+    /// level map without writing `clearedThrough`, unlocking anything or
+    /// changing the saved active world. The child-facing world switch and every
+    /// level-unlock rule stay exactly as they are; only a grown-up who has
+    /// already downloaded the pack can take this path.
+    func previewWorld(_ world: WorldID) {
+        guard world != .p1 else { return }
+        guard downloads.isReady(world: world, language: language, voice: packVoice) else {
+            downloadCardWorld = world
+            return
+        }
+        leaveLevelIfActive()
+        downloadCardWorld = nil
+        activeWorld = world
+        previewingWorld = world
+        route = .levelMap
+    }
+
     func openLevel(_ level: Int) {
         // The map is guarded, but a pack can disappear between the map and the
         // tap. Never open a level with missing art.
@@ -308,7 +378,19 @@ final class AppModel: ObservableObject {
     /// the preparation card is the destination — never a map over missing art.
     /// Play, the Levels shelf, the level's back action and any later caller share
     /// this gate.
+    /// Leaves the grown-ups preview and puts the child back on the always-ready
+    /// world 1. Called by every ordinary route so a preview never strands the
+    /// home on a locked, download-gated world.
+    private func endPreview() {
+        guard previewingWorld != nil else { return }
+        previewingWorld = nil
+        if activeWorld != .p1 {
+            activeWorld = .p1
+        }
+    }
+
     func openLevelMap() {
+        endPreview()
         leaveLevelIfActive()
         guard activeWorld == .p1 || availability(of: activeWorld) == .ready else {
             downloadCardWorld = activeWorld
@@ -318,21 +400,25 @@ final class AppModel: ObservableObject {
     }
 
     func openWordBook() {
+        endPreview()
         leaveLevelIfActive()
         route = .wordBook
     }
 
     func openAlbum() {
+        endPreview()
         leaveLevelIfActive()
         route = .album
     }
 
     func openProgress() {
+        endPreview()
         leaveLevelIfActive()
         route = .progress
     }
 
     func openSettings() {
+        endPreview()
         leaveLevelIfActive()
         downloadCardWorld = nil
         route = .settings
@@ -350,14 +436,24 @@ final class AppModel: ObservableObject {
             break
         case .level:
             leaveLevelIfActive()
-            route = .home
-            openLevelMap()
+            if previewingWorld != nil, activeWorld != .p1,
+               downloads.isReady(world: activeWorld, language: language, voice: packVoice) {
+                // Stay in the preview: back from a preview level returns to its
+                // map rather than the child's home gate.
+                route = .levelMap
+            } else {
+                route = .home
+                previewingWorld = nil
+                openLevelMap()
+            }
         case .levelMap, .wordBook, .album, .progress, .settings:
+            endPreview()
             route = .home
         }
     }
 
     private func activate(_ world: WorldID) {
+        endPreview()
         leaveLevelIfActive()
         downloadCardWorld = nil
         activeWorld = world
@@ -402,7 +498,8 @@ final class AppModel: ObservableObject {
         audio.playVoice(
             language: language,
             voice: progress.settings.voice,
-            word: session.content.words[index]
+            word: session.content.words[index],
+            world: activeWorld
         )
     }
 
@@ -555,7 +652,7 @@ final class AppModel: ObservableObject {
             level.words.indices.contains(wordIndex)
         else { return }
 
-        playWord(level.words[wordIndex])
+        playWord(level.words[wordIndex], world: state.world)
     }
 
     /// Plays one word from the Word Book. A saved word has no session, so the
@@ -574,12 +671,14 @@ final class AppModel: ObservableObject {
     }
 
     /// The one place a word's audio is handed to the engine. All speakers
-    /// (panel, completion card, Word Book) use the active voice and language.
-    private func playWord(_ word: WordContent) {
+    /// (panel, completion card, Word Book) use the active voice and language,
+    /// and the world whose bundle or pack owns the clip.
+    private func playWord(_ word: WordContent, world: WorldID? = nil) {
         audio.playVoice(
             language: language,
             voice: progress.settings.voice,
-            word: word
+            word: word,
+            world: world ?? activeWorld
         )
     }
 
@@ -613,6 +712,15 @@ final class AppModel: ObservableObject {
             badges: progress.newlyEarnedBadges(before: badgesBefore, after: badgesAfter),
             isFinal: world == .p3 && level == ProgressRules.maxLevel
         )
+
+        // The spec starts the next world's pack when the previous world's
+        // level 50 is cleared, not only when the overlay's Next is tapped. The
+        // completed level is already in the save, so the world is unlocked.
+        if level == ProgressRules.maxLevel, let next = world.next {
+            Task { [weak self] in
+                await self?.ensureWorldReady(next)
+            }
+        }
 
         if wordPanel == nil {
             presentCompletion(state)
@@ -726,13 +834,13 @@ final class AppModel: ObservableObject {
     }
 
     /// Plays a short Italian sample for a narrator without changing the
-    /// selection. The narrator rows only exist for Italian.
+    /// selection. The narrator rows only exist for Italian and preview the
+    /// first word of the current level, matching the spec.
     func previewNarrator(_ voice: String) {
-        guard
-            let level = content.level(world: .p1, language: .it, level: 1),
-            let word = level.words.first
-        else { return }
-        audio.playVoice(language: .it, voice: voice, word: word)
+        let levelContent = content.level(world: activeWorld, language: .it, level: currentLevel)
+            ?? content.level(world: .p1, language: .it, level: 1)
+        guard let word = levelContent?.words.first else { return }
+        audio.playVoice(language: .it, voice: voice, word: word, world: activeWorld)
     }
 
     /// Settings' “Download all worlds”: world 2 and world 3 for the active
@@ -757,25 +865,15 @@ final class AppModel: ObservableObject {
         downloads.status(world: world, language: language, voice: packVoice)
     }
 
-    /// “How to play” restarts the coach marks. The first coach card lives on
-    /// level 1, so a fresh save opens level 1 straight away; a later save
-    /// returns home and the word-panel coach still appears on its next word.
-    func replayHowToPlay() {
-        progress.setCoachDone(false)
-        leaveLevelIfActive()
-        downloadCardWorld = nil
-        if currentLevel == 1 {
-            openLevel(1)
-        } else {
-            route = .home
-        }
-    }
-
+    /// “How to play” opens a static in-app sheet (`HowToPlayView`) that repeats
+    /// both coach steps on any save; it deliberately does not route the child
+    /// into level 1. The old replay entry point was unreachable and is gone.
     func setLanguage(_ language: AppLanguage) {
         L10n.setLanguage(language)
         progress.setLanguage(language)
         downloads.retranslateFailures()
         downloadCardWorld = nil
+        endPreview()
 
         // Keep the selected world only when the new language can actually show
         // it; otherwise return to the always-ready world 1.
@@ -815,6 +913,7 @@ final class AppModel: ObservableObject {
         levelComplete = nil
         pendingLevelComplete = nil
         downloadCardWorld = nil
+        endPreview()
         route = .home
     }
 
@@ -847,7 +946,9 @@ final class AppModel: ObservableObject {
         )
 
         session.onAttempt = { [weak self] level, wordIndex, correct in
-            self?.progress.recordAttempt(
+            guard let self else { return }
+            self.haptics.play(correct ? .tilePlaced : .wrongPlacement)
+            self.progress.recordAttempt(
                 level: level,
                 wordIndex: wordIndex,
                 correct: correct,
@@ -873,6 +974,7 @@ final class AppModel: ObservableObject {
                 world: world,
                 language: language
             )
+            self.haptics.play(.levelComplete)
             self.handleLevelComplete(
                 level: level,
                 world: world,
@@ -909,16 +1011,6 @@ extension AppModel {
     /// The shipping app: bundled world-1 clips, the live pack host and the
     /// standard save.
     static func live(content: ContentBundle) -> AppModel {
-        let clipURL: AVAudioOutput.ClipURLResolver = { path in
-            ContentLoader.assetURL(for: path, in: .main)
-        }
-        let audio = AudioEngine(
-            output: AVAudioOutput(clipURL: clipURL),
-            voiceURL: { _, voice, word in
-                let path = word.audio[voice] ?? word.audio["default"]
-                return path.flatMap(clipURL)
-            }
-        )
         let config = PackConfig(
             baseURL: PackConfig.liveBaseURL,
             expectedVersion: content.version
@@ -926,6 +1018,24 @@ extension AppModel {
         let downloads = DownloadManager(
             config: config,
             client: URLSessionPackClient(baseURL: config.baseURL)
+        )
+        // SFX and music always ship in the bundle; word clips are resolved per
+        // world, so world 2–3 voice plays from the ready pack instead of
+        // looking for a flat pack path in the app bundle.
+        let clipURL: AVAudioOutput.ClipURLResolver = { path in
+            ContentLoader.assetURL(for: path, in: .main)
+        }
+        let audio = AudioEngine(
+            output: AVAudioOutput(clipURL: clipURL),
+            voiceURL: { language, voice, word, world in
+                wordClipURL(
+                    for: word,
+                    world: world,
+                    language: language,
+                    voice: voice,
+                    downloads: downloads
+                )
+            }
         )
         let gameCenter = GameCenterService(client: GameKitGameCenterClient())
         return AppModel(
@@ -1050,6 +1160,8 @@ extension AppModel {
                 progress.markLevelComplete(level: level, world: .p1, language: language)
             }
             progress.setCoachDone(true)
+        case .readyWorldTwo:
+            break
         case .collected:
             // Twelve finished levels = 36 words and 12 stickers. One word on
             // level 12 is solved after a wrong placement, so the progress
@@ -1120,6 +1232,15 @@ extension AppModel {
             .appendingPathComponent("LetterBucketsUITestPacks", isDirectory: true)
         try? FileManager.default.removeItem(at: packRoot)
 
+        let store = PackStore(root: packRoot)
+        if scenario == .readyWorldTwo {
+            Self.writeUITestWorldTwoPack(
+                content: content,
+                language: language,
+                store: store
+            )
+        }
+
         let config = PackConfig(
             baseURL: PackConfig.liveBaseURL,
             expectedVersion: content.version
@@ -1127,11 +1248,11 @@ extension AppModel {
         let downloads = DownloadManager(
             config: config,
             client: NoNetworkPackClient(),
-            store: PackStore(root: packRoot)
+            store: store
         )
         let audio = AudioEngine(
             output: SilentAudioOutput(),
-            voiceURL: { _, _, _ in nil }
+            voiceURL: { _, _, _, _ in nil }
         )
         let model = AppModel(
             content: content,
@@ -1177,10 +1298,48 @@ extension AppModel {
         case .longWord:
             model.openLevelMap()
             model.openLevel(9)
-        case .hardHints, .clean, .collected, .settings, .screenshot, .screenshotAlbum:
+        case .hardHints, .clean, .collected, .settings, .screenshot, .screenshotAlbum,
+             .readyWorldTwo:
             break
         }
         return model
+    }
+
+    /// Writes a ready world-2 pack for the UI-test preview path. The bytes do
+    /// not need to decode: the test asserts the review route and the child gate,
+    /// and the app's UI-test audio output is silent.
+    private static func writeUITestWorldTwoPack(
+        content: ContentBundle,
+        language: AppLanguage,
+        store: PackStore
+    ) {
+        guard
+            let level = content.level(world: .p2, language: language, level: 1),
+            let word = level.words.first
+        else { return }
+
+        let voice = packVoice(language: language, voice: Settings.defaultVoice)
+        guard let clip = word.audio[voice] ?? word.audio["default"] else { return }
+        let assets = [
+            level.plate: Data("ui-test-plate".utf8),
+            word.clue: Data("ui-test-clue".utf8),
+            clip: Data("ui-test-clip".utf8),
+        ]
+        let manifest = PackManifest(
+            version: content.version,
+            world: WorldID.p2.rawValue,
+            language: language.rawValue,
+            voice: voice,
+            totalBytes: assets.values.reduce(0) { $0 + $1.count },
+            files: assets.keys.sorted().map { path in
+                PackFile(path: path, bytes: assets[path]!.count, sha256: "")
+            }
+        )
+        let pack = PackLocation(world: .p2, language: language, voice: voice)
+        for (path, data) in assets {
+            try? store.write(data, to: path, in: pack)
+        }
+        try? store.writeManifest(manifest, for: pack)
     }
 }
 
@@ -1239,6 +1398,9 @@ enum UITestScenario: Equatable {
     /// this save so the last image shows the same completed chapter, stamp and
     /// badges as the level-complete image.
     case screenshotAlbum
+    /// A clean English save with a ready world-2 pack, for the grown-ups
+    /// “Preview world 2” review path.
+    case readyWorldTwo
 }
 
 /// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`

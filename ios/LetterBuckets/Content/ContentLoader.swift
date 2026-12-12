@@ -37,9 +37,9 @@ enum ContentLoader {
         }
     }
 
-    /// Resolves a flat, export-relative world 1 asset path under
-    /// `bundle/Content/`. Returns `nil` for paths that are not present — in
-    /// particular worlds 2–3, whose assets live in a downloaded pack.
+    /// Resolves an export-relative world 1 asset path under `bundle/Content/`.
+    /// Returns `nil` for paths that are not present — in particular worlds 2–3,
+    /// whose flat pack paths live in a downloaded pack.
     static func assetURL(for relativePath: String, in bundle: Bundle) -> URL? {
         guard !relativePath.isEmpty,
               let contentRoot = bundle.resourceURL?

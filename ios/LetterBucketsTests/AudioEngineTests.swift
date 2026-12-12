@@ -66,7 +66,7 @@ final class AudioEngineTests: XCTestCase {
 
     private func makeEngine(
         output: SpyAudioOutput,
-        voiceURL: @escaping VoiceURLResolver = { _, _, _ in nil }
+        voiceURL: @escaping VoiceURLResolver = { _, _, _, _ in nil }
     ) -> AudioEngine {
         AudioEngine(output: output, voiceURL: voiceURL)
     }
@@ -183,7 +183,7 @@ final class AudioEngineTests: XCTestCase {
         let output = SpyAudioOutput()
         let engine = makeEngine(output: output)
 
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
 
         XCTAssertTrue(output.playedVoices.isEmpty)
         XCTAssertEqual(output.activateCount, 0)
@@ -192,45 +192,50 @@ final class AudioEngineTests: XCTestCase {
 
     func testVoiceRespectsTheVoiceToggleAndAZeroVoiceVolume() {
         let output = SpyAudioOutput()
-        let engine = makeEngine(output: output) { _, _, _ in self.voiceURL }
+        let engine = makeEngine(output: output) { _, _, _, _ in self.voiceURL }
 
         engine.setVoiceEnabled(false)
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
         XCTAssertTrue(output.playedVoices.isEmpty)
 
         engine.setVoiceEnabled(true)
         engine.setVolumes(Volumes(music: 1, voice: 0, sfx: 1))
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
         XCTAssertTrue(output.playedVoices.isEmpty)
 
         engine.setVolumes(.full)
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
         XCTAssertEqual(output.playedVoices, [voiceURL])
     }
 
     func testVoiceResolvesThroughTheInjectedClosure() {
         let output = SpyAudioOutput()
-        var resolved: [(AppLanguage, String, String)] = []
-        let engine = makeEngine(output: output) { language, voice, word in
-            resolved.append((language, voice, word.id))
+        var resolved: [(AppLanguage, String, String, WorldID)] = []
+        let engine = makeEngine(output: output) { language, voice, word, world in
+            resolved.append((language, voice, word.id, world))
             return self.voiceURL
         }
 
-        engine.playVoice(language: .it, voice: "marco", word: italianWord)
+        engine.playVoice(language: .it, voice: "marco", word: italianWord, world: .p2)
 
         XCTAssertEqual(resolved.count, 1)
         XCTAssertEqual(resolved.first?.0, .it)
         XCTAssertEqual(resolved.first?.1, "marco")
         XCTAssertEqual(resolved.first?.2, "p1-1-0")
+        XCTAssertEqual(
+            resolved.first?.3,
+            .p2,
+            "The resolver must receive the world so a pack clip is not looked up in the bundle."
+        )
         XCTAssertEqual(output.playedVoices, [voiceURL])
     }
 
     func testVoiceDucksMusicAndRestoresItWhenTheClipEnds() {
         let output = SpyAudioOutput()
-        let engine = makeEngine(output: output) { _, _, _ in self.voiceURL }
+        let engine = makeEngine(output: output) { _, _, _, _ in self.voiceURL }
 
         engine.startMusic()
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
 
         XCTAssertEqual(output.playedVoices, [voiceURL])
         XCTAssertEqual(output.duckMusicCount, 1)
@@ -247,11 +252,11 @@ final class AudioEngineTests: XCTestCase {
 
     func testReplacingAVoiceKeepsTheMusicDuckedOnceAndRestoresOnlyAtTheEnd() {
         let output = SpyAudioOutput()
-        let engine = makeEngine(output: output) { _, _, _ in self.voiceURL }
+        let engine = makeEngine(output: output) { _, _, _, _ in self.voiceURL }
 
         engine.startMusic()
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
 
         XCTAssertEqual(output.playedVoices.count, 2)
         XCTAssertEqual(output.duckMusicCount, 1)
@@ -293,9 +298,9 @@ final class AudioEngineTests: XCTestCase {
 
     func testSFXNeverOverlapsAVoice() {
         let output = SpyAudioOutput()
-        let engine = makeEngine(output: output) { _, _, _ in self.voiceURL }
+        let engine = makeEngine(output: output) { _, _, _, _ in self.voiceURL }
 
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
         engine.playSFX("tile-wrong")
 
         XCTAssertTrue(output.playedSFX.isEmpty)
@@ -305,7 +310,7 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertEqual(output.playedSFX, ["bucket-open"])
 
         // Starting a voice stops the effect instead of playing over it.
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
         XCTAssertEqual(output.stopSFXCount, 1)
         XCTAssertEqual(output.playedVoices.count, 2)
     }
@@ -380,10 +385,10 @@ final class AudioEngineTests: XCTestCase {
 
     func testBackgroundStopsVoiceAndRestoresMusic() {
         let output = SpyAudioOutput()
-        let engine = makeEngine(output: output) { _, _, _ in self.voiceURL }
+        let engine = makeEngine(output: output) { _, _, _, _ in self.voiceURL }
 
         engine.startMusic()
-        engine.playVoice(language: .en, voice: "default", word: englishWord)
+        engine.playVoice(language: .en, voice: "default", word: englishWord, world: .p1)
         engine.handleScenePhase(.background)
 
         XCTAssertEqual(output.stopVoiceCount, 1)

@@ -27,8 +27,14 @@ Suggested review path:
 3. Complete three words to see the level-complete card and its sticker.
 4. Home > Sticker album; the album opens on the current chapter.
 5. Home > gear > Language / Narrator / Downloads / About.
-6. Optional: hold Reset for three seconds. This clears the selected language's
-   progress and is destructive, so it is not required for review.
+6. To test worlds 2 and 3 without clearing fifty levels: Home > gear >
+   Downloads > Download all worlds. When a world says it is ready, tap
+   “Preview World 2” (or World 3). This opens that world's map and level 1
+   without changing progress or unlocking it for the child. The normal world
+   switcher and level gates are unchanged.
+7. Optional: hold Reset for three seconds, or use the “Reset progress” button
+   and confirm. This clears the selected language's progress and is
+   destructive, so it is not required for review.
 
 The app is portrait-only, iPhone-only, light appearance, ages 4+. The 23 Game
 Center achievements and their localized names/descriptions are in

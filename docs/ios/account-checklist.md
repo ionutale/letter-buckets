@@ -120,12 +120,14 @@ Follow `ios/scripts/upload.md`.
   - [ ] world 1 fully offline (airplane mode);
   - [ ] all five languages: home, map, level, word panel, album, settings;
   - [ ] all five Italian narrators preview and play;
-  - [ ] worlds 2–3 download, retry offline, and play after download;
+  - [ ] worlds 2–3 download, retry offline, play after download, and the
+        grown-ups Preview World 2/3 path opens them without unlocking;
   - [ ] language/narrator switch mid-session; silent-switch audio; route
         change; background/foreground;
   - [ ] haptics; VoiceOver; accessibility Dynamic Type;
   - [ ] Game Center signed in and signed out;
-  - [ ] three-second reset, then language/narrator/mode/sound survive;
+  - [ ] three-second reset and the accessible Reset progress confirmation,
+        then language/narrator/mode/sound survive;
   - [ ] a TestFlight update installs over the previous build.
 
 ## 6. Version metadata and screenshots

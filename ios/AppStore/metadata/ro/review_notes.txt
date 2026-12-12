@@ -1,5 +1,7 @@
 Nu este nevoie de cont. Aplicația se deschide pe ecranul principal; Joacă deschide harta nivelurilor. Prima lume este inclusă și funcționează offline. Lumile 2 și 3 sunt descărcări opționale (câțiva MB) de la packs.letter-buckets.aiu-media.com, disponibile în Setări > Descărcări. Nu există plăți sau autentificări.
 
+Pentru a testa lumile 2 și 3 fără a parcurge cincizeci de niveluri: Setări > Descărcări > Descarcă toate lumile, așteptați ca o lume să fie pregătită, apoi atingeți Previzualizează Lumea 2 sau Previzualizează Lumea 3. Se deschide harta și nivelul 1 din acea lume fără a modifica progresul și fără a o debloca pentru copil.
+
 Zona pentru adulți se deschide cu rotița din ecranul principal: limbă, voce, mod, sunet, descărcări, Game Center, resetarea de trei secunde, Cum se joacă, Despre și Licențe. Resetarea șterge doar progresul limbii selectate.
 
 Game Center este opțional și folosit doar pentru 23 de realizări; nu există clasamente sau funcții multiplayer. Autentificarea nu este afișată la pornire.

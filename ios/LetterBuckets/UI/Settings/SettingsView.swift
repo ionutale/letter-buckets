@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var showsAbout = false
     @State private var showsLicenses = false
     @State private var showsHowToPlay = false
+    @State private var showsResetConfirmation = false
 
     var body: some View {
         ZStack {
@@ -32,17 +33,19 @@ struct SettingsView: View {
                             )
                         }
 
-                        section(L10n.string("voice_choice")) {
-                            NarratorPicker(
-                                voices: model.narratorVoices,
-                                selected: model.progress.settings.voice,
-                                onSelect: { voice in
-                                    model.setNarrator(voice.id)
-                                },
-                                onPreview: { voice in
-                                    model.previewNarrator(voice.id)
-                                }
-                            )
+                        if model.language == .it {
+                            section(L10n.string("voice_choice")) {
+                                NarratorPicker(
+                                    voices: model.narratorVoices,
+                                    selected: model.progress.settings.voice,
+                                    onSelect: { voice in
+                                        model.setNarrator(voice.id)
+                                    },
+                                    onPreview: { voice in
+                                        model.previewNarrator(voice.id)
+                                    }
+                                )
+                            }
                         }
 
                         section(L10n.string("mode")) {
@@ -83,6 +86,14 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showsHowToPlay) {
             HowToPlayView()
+        }
+        .alert(L10n.string("reset_progress"), isPresented: $showsResetConfirmation) {
+            Button(L10n.string("cancel"), role: .cancel) {}
+            Button(L10n.string("reset_progress"), role: .destructive) {
+                model.resetProgress()
+            }
+        } message: {
+            Text(L10n.string("resetConfirmMessage"))
         }
     }
 
@@ -264,6 +275,20 @@ struct SettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 ResetHoldButton { model.resetProgress() }
+
+                Button {
+                    showsResetConfirmation = true
+                } label: {
+                    Text(L10n.string("reset_progress"))
+                        .font(.nunito(15, weight: .heavy))
+                        .foregroundStyle(Theme.berry)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.paper, in: Capsule())
+                        .overlay(Capsule().strokeBorder(Theme.berry.opacity(0.45), lineWidth: 2))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("settings.reset.accessible")
+                .accessibilityHint(L10n.string("holdThreeSeconds"))
             }
 
             linkRow(

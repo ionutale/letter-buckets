@@ -48,6 +48,8 @@ struct LetterBucketsApp: App {
             uiTestScenario = .settings
         } else if arguments.contains("--ui-test-long-word") {
             uiTestScenario = .longWord
+        } else if arguments.contains("--ui-test-ready-world-two") {
+            uiTestScenario = .readyWorldTwo
         } else if arguments.contains("--ui-test-screenshot-complete") {
             uiTestScenario = .screenshotComplete
         } else if arguments.contains("--ui-test-screenshot-album") {

@@ -176,8 +176,8 @@ struct WordPanelView: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(hintsRemaining == 0)
-        .opacity(hintsRemaining == 0 ? 0.45 : 1)
+        .disabled(isHintDisabled)
+        .opacity(isHintDisabled ? 0.45 : 1)
         .accessibilityIdentifier("wordPanel.hint")
         .accessibilityLabel(L10n.string("hint"))
         .accessibilityValue(hintValue)
@@ -352,6 +352,12 @@ struct WordPanelView: View {
     }
 
     private var isHintLimited: Bool { !model.isHintBudgetUnlimited }
+
+    /// A completed word is review-only: no hint can advance it, so the
+    /// lightbulb must not invite a press that does nothing.
+    private var isHintDisabled: Bool {
+        hintsRemaining == 0 || session.word?.isComplete == true
+    }
 
     private var hintsRemaining: Int {
         model.hintsRemaining(level: session.level)

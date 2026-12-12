@@ -1,5 +1,7 @@
 No account is needed. The app opens on the home screen; Play opens the level map. World 1 is bundled and works offline. Worlds 2 and 3 are optional downloads (a few MB) from packs.letter-buckets.aiu-media.com; they are available in Settings > Downloads. No purchase or login is involved.
 
+To test worlds 2 and 3 without clearing fifty levels: Settings > Downloads > Download all worlds, wait for a world to be ready, then tap Preview World 2 or Preview World 3. This opens that world's map and level 1 without changing progress or unlocking it.
+
 To reach the grown-ups area, tap the gear on the home. It contains language, narrator, game mode, sound, downloads, Game Center, the three-second reset, How to play, About and Licenses. Reset only clears the selected language's progress.
 
 Game Center is optional and used only for 23 achievements; there are no leaderboards or multiplayer features. Sign-in is never presented at launch.

@@ -28,7 +28,7 @@
 	"hold_to_reset": "Ține apăsat pentru resetare",
 	"reset_progress": "Resetează progresul",
 	"about": "Despre",
-	"about_note": "Nunito (OFL). Artă generată; vocea română clonată din înregistrarea Doinei (MOSS-TTS v1.5). Fără conturi, fără analize, fără urmărire.",
+	"about_note": "Nunito (OFL). Artă generată local. Voce română: Gemini TTS planificată pentru versiunea 1.0. Fără conturi, fără analize, fără urmărire.",
 	"how_to_play": "Cum se joacă",
 	"level_locked_in_language": "Nivelul acesta nu este deschis în această limbă.",
 	"reset_done": "Progres resetat.",

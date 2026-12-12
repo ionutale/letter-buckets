@@ -12,7 +12,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -247,6 +247,22 @@ describe('build-ios-content', () => {
 		rmSync(stale, { recursive: true, force: true });
 		assert.notEqual(check.status, 0);
 		assert.match(check.stderr, /stale|out of date|content\.json/i);
+	});
+
+	it('refuses an --out that is the source root or an ancestor', () => {
+		const source = tempDir('unsafe-source');
+
+		const equal = runContent(['--source', source, '--out', source]);
+		assert.equal(equal.status, 2, 'out equal to the source root is refused');
+		assert.match(equal.stderr, /refusing unsafe --out|ancestor/i);
+		assert.ok(existsSync(source), 'the refused source directory must not be deleted');
+
+		const ancestor = runContent(['--source', source, '--out', dirname(source)]);
+		assert.equal(ancestor.status, 2, 'an out above the source root is refused');
+		assert.match(ancestor.stderr, /refusing unsafe --out|ancestor/i);
+		assert.ok(existsSync(source), 'the refused source directory must still exist');
+
+		rmSync(source, { recursive: true, force: true });
 	});
 
 	it('fails on a missing chapter source with a clear message', () => {

@@ -4,10 +4,11 @@ import Foundation
 /// plus the narrator catalogue.
 ///
 /// Asset fields (`plate`, `sticker`, `clue`, `audio` values) stay exactly as
-/// they appear in the export. World 1 paths are flat and resolve under the
-/// app bundle's `Content/` folder; worlds 2–3 paths are flat and resolve
-/// against the root of a downloaded pack. Nothing here derives a path from
-/// `Voice.folder`; audio is always looked up with `word.audio[voice.id]`.
+/// they appear in the export. World 1 paths are relative to the bundled
+/// `Content/` root and nest the world segment (`plates/p1/…`,
+/// `clips/en/default/p1/…`); worlds 2–3 paths are flat and resolve against the
+/// root of a downloaded pack. Nothing here derives a path from `Voice.folder`;
+/// audio is always looked up with `word.audio[voice.id]`.
 struct ContentBundle: Decodable {
     let version: Int
     let locales: [LocaleContent]

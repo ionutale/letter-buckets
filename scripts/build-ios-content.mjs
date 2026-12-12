@@ -16,7 +16,7 @@ import {
 	readdirSync,
 	statSync
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -73,6 +73,12 @@ function pad(value) {
 
 function readJson(path) {
 	return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+/** True when `candidate` is `target` itself or one of its ancestors. */
+function isSameOrAncestor(candidate, target) {
+	const rel = relative(candidate, target);
+	return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
 }
 
 function parseArgs(argv) {
@@ -424,6 +430,14 @@ let SOURCE = ROOT;
 function main() {
 	const options = parseArgs(process.argv.slice(2));
 	SOURCE = options.source;
+
+	if (isSameOrAncestor(options.out, options.source)) {
+		console.error(`refusing unsafe --out: ${options.out}`);
+		console.error(
+			`--out must be a directory below the source checkout (${options.source}), not that directory or one of its ancestors`
+		);
+		process.exit(2);
+	}
 
 	const missing = [];
 	for (const pkg of PACKAGES) {

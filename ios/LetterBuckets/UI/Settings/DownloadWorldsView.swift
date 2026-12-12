@@ -140,7 +140,9 @@ struct DownloadWorldsView: View {
                 retryButton(world, title: L10n.string("retry"))
             case .missing:
                 retryButton(world, title: L10n.string("download"))
-            case .ready, .downloading:
+            case .ready:
+                previewButton(world)
+            case .downloading:
                 EmptyView()
             }
         }
@@ -169,6 +171,25 @@ struct DownloadWorldsView: View {
         .accessibilityIdentifier("downloadWorlds.world.\(world.rawValue).retry")
     }
 
+    /// App Review and grown-ups: open a ready world without writing progress.
+    /// The sheet dismisses first so the route change lands on the map, not
+    /// behind the remaining cover.
+    private func previewButton(_ world: WorldID) -> some View {
+        Button {
+            dismiss()
+            model.previewWorld(world)
+        } label: {
+            Text(L10n.format("previewWorld", world.displayName))
+                .font(.nunito(15, weight: .heavy))
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Theme.paper, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.ochre, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("downloadWorlds.world.\(world.rawValue).preview")
+    }
+
     // MARK: - Start
 
     private var startButton: some View {
@@ -183,14 +204,14 @@ struct DownloadWorldsView: View {
                 .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.15), lineWidth: 2))
         }
         .buttonStyle(.plain)
-        .disabled(isDownloading)
+        .disabled(isDownloading || allReady)
         .accessibilityIdentifier("downloadWorlds.start")
         .accessibilityHint(L10n.string("downloadIntro"))
     }
 
     private var startTitle: String {
         if isDownloading { return L10n.string("downloadingEllipsis") }
-        if allReady { return L10n.string("downloadAgain") }
+        if allReady { return L10n.string("allWorldsReady") }
         if hasFailure { return L10n.string("retry") }
         return L10n.string("downloadAllWorlds")
     }
