@@ -351,6 +351,7 @@ final class AppModel: ObservableObject {
         downloadCardWorld = nil
         activeWorld = world
         previewingWorld = world
+        audio.startMusic()
         route = .levelMap
     }
 
@@ -373,22 +374,24 @@ final class AppModel: ObservableObject {
         route = .level(world: activeWorld, level: level)
     }
 
-    /// Opens the map only when the active world is playable. If its pack became
-    /// unready after launch (a narrator or language change, or a deleted pack),
-    /// the preparation card is the destination — never a map over missing art.
-    /// Play, the Levels shelf, the level's back action and any later caller share
-    /// this gate.
     /// Leaves the grown-ups preview and puts the child back on the always-ready
     /// world 1. Called by every ordinary route so a preview never strands the
-    /// home on a locked, download-gated world.
+    /// home on a locked, download-gated world. The preview's music stops here so
+    /// it never leaks into the normal route.
     private func endPreview() {
         guard previewingWorld != nil else { return }
         previewingWorld = nil
+        audio.stopMusic()
         if activeWorld != .p1 {
             activeWorld = .p1
         }
     }
 
+    /// Opens the map only when the active world is playable. If its pack became
+    /// unready after launch (a narrator or language change, or a deleted pack),
+    /// the preparation card is the destination — never a map over missing art.
+    /// Play, the Levels shelf, the level's back action and any later caller share
+    /// this gate.
     func openLevelMap() {
         endPreview()
         leaveLevelIfActive()
@@ -443,7 +446,7 @@ final class AppModel: ObservableObject {
                 route = .levelMap
             } else {
                 route = .home
-                previewingWorld = nil
+                endPreview()
                 openLevelMap()
             }
         case .levelMap, .wordBook, .album, .progress, .settings:
@@ -836,11 +839,39 @@ final class AppModel: ObservableObject {
     /// Plays a short Italian sample for a narrator without changing the
     /// selection. The narrator rows only exist for Italian and preview the
     /// first word of the current level, matching the spec.
+    ///
+    /// A world 2–3 pack contains exactly the narrator it was downloaded for. If
+    /// the auditioned narrator's clip is not in the active pack, play the
+    /// bundled world-1 clip instead of resolving into a pack path that is not
+    /// there — an audition must never be silent.
     func previewNarrator(_ voice: String) {
-        let levelContent = content.level(world: activeWorld, language: .it, level: currentLevel)
-            ?? content.level(world: .p1, language: .it, level: 1)
-        guard let word = levelContent?.words.first else { return }
-        audio.playVoice(language: .it, voice: voice, word: word, world: activeWorld)
+        let activeLevel = content.level(world: activeWorld, language: .it, level: currentLevel)
+        let fallbackLevel = content.level(world: .p1, language: .it, level: 1)
+
+        if activeWorld != .p1,
+           let word = activeLevel?.words.first,
+           previewClipExists(for: word, world: activeWorld, voice: voice) {
+            audio.playVoice(language: .it, voice: voice, word: word, world: activeWorld)
+            return
+        }
+
+        let word = (activeWorld == .p1 ? activeLevel : fallbackLevel)?.words.first
+            ?? fallbackLevel?.words.first
+        guard let word else { return }
+        audio.playVoice(language: .it, voice: voice, word: word, world: .p1)
+    }
+
+    /// Whether the auditioned narrator's clip for `word` is actually on disk in
+    /// `world`, through the same world-aware seam the engine uses.
+    private func previewClipExists(for word: WordContent, world: WorldID, voice: String) -> Bool {
+        guard let path = word.audio[voice] ?? word.audio["default"] else { return false }
+        return Self.assetURL(
+            for: path,
+            world: world,
+            language: .it,
+            voice: voice,
+            downloads: downloads
+        ) != nil
     }
 
     /// Settings' “Download all worlds”: world 2 and world 3 for the active

@@ -31,10 +31,12 @@ final class AppModelTests: XCTestCase {
         var playedSFX: [String] = []
         var playedVoices: [URL] = []
         var stopVoiceCount = 0
+        var playMusicCount = 0
+        var stopMusicCount = 0
 
         func activate() {}
-        func playMusic() {}
-        func stopMusic() {}
+        func playMusic() { playMusicCount += 1 }
+        func stopMusic() { stopMusicCount += 1 }
         func duckMusic() {}
         func restoreMusic() {}
         func playVoice(url: URL) { playedVoices.append(url) }
@@ -322,6 +324,19 @@ final class AppModelTests: XCTestCase {
         ]
     }
 
+    /// The same smallest pack for an Italian narrator: the pack path is flat and
+    /// carries only the narrator the pack was downloaded for.
+    private func p2ItalianAssets(content: ContentBundle) throws -> [String: Data] {
+        let level = try XCTUnwrap(content.level(world: .p2, language: .it, level: 1))
+        let word = try XCTUnwrap(level.words.first)
+        let clip = try XCTUnwrap(word.audio["narratrice"])
+        return [
+            level.plate: Data("p2-plate".utf8),
+            word.clue: Data("p2-clue".utf8),
+            clip: Data("p2-mp3".utf8),
+        ]
+    }
+
     /// The p2/p3 clips are flat pack paths, not bundle paths. The shipping
     /// resolver must read the downloaded pack for a world 2 word; otherwise a
     /// bucket-open is silent even though the pack is ready.
@@ -437,6 +452,118 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(harness.model.route, .home)
         XCTAssertEqual(harness.model.downloadCardWorld, .p2)
         XCTAssertEqual(harness.model.activeWorld, .p1)
+    }
+
+    /// Entering a preview must start the loop; leaving it must stop the loop,
+    /// while the preview level's back and the normal Play route stay untouched.
+    func testPreviewStartsMusicAndLeavingPreviewStopsIt() throws {
+        let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
+        let pack = PackLocation(world: .p2, language: .en, voice: "default")
+        let output = SpyAudioOutput()
+        let engine = AudioEngine(output: output) { _, _, _, _ in nil }
+        let harness = try makeHarness(
+            Options(
+                readyPack: pack,
+                packFiles: try p2Assets(content: content),
+                audio: engine
+            )
+        )
+
+        harness.model.previewWorld(.p2)
+
+        XCTAssertEqual(harness.model.route, .levelMap)
+        XCTAssertEqual(output.playMusicCount, 1, "Preview must start the music loop.")
+        XCTAssertTrue(engine.isMusicPlaying)
+
+        // A preview level and its back to the map stay inside the preview.
+        harness.model.openLevel(1)
+        harness.model.goBack()
+        XCTAssertEqual(harness.model.route, .levelMap)
+        XCTAssertEqual(
+            output.stopMusicCount,
+            0,
+            "Staying inside the preview must not stop its music."
+        )
+
+        // The map's back leaves the preview: the loop stops with it.
+        harness.model.goBack()
+        XCTAssertEqual(harness.model.route, .home)
+        XCTAssertEqual(output.stopMusicCount, 1, "Leaving preview must stop the music loop.")
+        XCTAssertFalse(engine.isMusicPlaying)
+        XCTAssertFalse(harness.model.audio.isMusicPlaying)
+
+        // The ordinary route still starts its own loop, unaffected by the
+        // preview's stop.
+        harness.model.play()
+        XCTAssertEqual(output.playMusicCount, 2, "Normal Play must still start the music.")
+        XCTAssertEqual(
+            output.stopMusicCount,
+            1,
+            "A normal map entry must not stop music left over from Play."
+        )
+    }
+
+    /// A world 2–3 pack carries only its downloaded narrator. Auditioning a
+    /// different narrator must fall back to the bundled world-1 clip instead of
+    /// resolving into a pack path that is not on disk.
+    func testAuditioningANarratorOnADownloadedWorldFallsBackToTheBundledClip() throws {
+        let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
+        let pack = PackLocation(world: .p2, language: .it, voice: "narratrice")
+        let output = SpyAudioOutput()
+        let harness = try makeHarness(
+            Options(
+                language: .it,
+                activeWorld: .p2,
+                readyPack: pack,
+                packFiles: try p2ItalianAssets(content: content),
+                audioFactory: { downloads in
+                    AudioEngine(output: output) { language, voice, word, world in
+                        AppModel.wordClipURL(
+                            for: word,
+                            world: world,
+                            language: language,
+                            voice: voice,
+                            downloads: downloads,
+                            bundle: Bundle(for: ContentBundleAnchor.self)
+                        )
+                    }
+                }
+            )
+        )
+
+        let model = harness.model
+        let p2Word = try XCTUnwrap(
+            content.level(world: .p2, language: .it, level: 1)?.words.first
+        )
+        let packPath = try XCTUnwrap(p2Word.audio["narratrice"])
+        let packURL = try XCTUnwrap(model.assetURL(for: packPath, world: .p2))
+        XCTAssertTrue(packURL.path.contains("/v1/p2/it/narratrice/"))
+
+        model.previewNarrator("narratrice")
+        XCTAssertEqual(
+            output.playedVoices.last,
+            packURL,
+            "The downloaded narrator must audition from its own pack clip."
+        )
+
+        let p1Word = try XCTUnwrap(
+            content.level(world: .p1, language: .it, level: 1)?.words.first
+        )
+        let p1Path = try XCTUnwrap(p1Word.audio["chiara"])
+        let bundledURL = try XCTUnwrap(
+            ContentLoader.assetURL(
+                for: p1Path,
+                in: Bundle(for: ContentBundleAnchor.self)
+            )
+        )
+
+        model.previewNarrator("chiara")
+        XCTAssertEqual(
+            output.playedVoices.last,
+            bundledURL,
+            "An absent narrator pack must fall back to the bundled world-1 clip, never silence."
+        )
+        XCTAssertEqual(model.activeWorld, .p2, "Auditioning must not change the active world.")
     }
 
     // MARK: - Haptics

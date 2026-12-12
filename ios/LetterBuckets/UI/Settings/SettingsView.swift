@@ -288,7 +288,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("settings.reset.accessible")
-                .accessibilityHint(L10n.string("holdThreeSeconds"))
+                .accessibilityHint(L10n.string("resetAccessibleHint"))
             }
 
             linkRow(

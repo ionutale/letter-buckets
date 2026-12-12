@@ -7923,6 +7923,40 @@
         }
       }
     },
+    "resetAccessibleHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens a confirmation before clearing this language’s progress."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre una conferma prima di azzerare i progressi di questa lingua."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschide o confirmare înainte de a șterge progresul acestei limbi."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet eine Bestätigung, bevor der Fortschritt dieser Sprache gelöscht wird."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает подтверждение перед сбросом прогресса этого языка."
+          }
+        }
+      }
+    },
     "resetProgressHint": {
       "localizations": {
         "en": {
