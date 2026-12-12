@@ -55,8 +55,7 @@ final class AudioEngine: ObservableObject {
     private let output: AudioOutput
     private let voiceURL: VoiceURLResolver
 
-    private var musicWasPlayingBeforeMute = false
-    private var musicWasPlayingBeforeSuspend = false
+    private var musicRequested = false
     private var isSuspended = false
     private var voiceActive = false
     private var activeSFX = 0
@@ -71,15 +70,19 @@ final class AudioEngine: ObservableObject {
 
     // MARK: - Music
 
-    /// Starts the loop once. Repeated calls are no-ops until `stopMusic()`.
+    /// Records the intent to have music and starts the loop when possible.
+    /// Intent survives mute and suspension; unmuting or foregrounding resumes
+    /// it, while `stopMusic()` clears it for good.
     func startMusic() {
-        guard !isMuted, !isMusicPlaying else { return }
+        musicRequested = true
+        guard !isMuted, !isSuspended, !isMusicPlaying else { return }
         output.activate()
         output.playMusic()
         isMusicPlaying = true
     }
 
     func stopMusic() {
+        musicRequested = false
         guard isMusicPlaying else { return }
         output.stopMusic()
         isMusicPlaying = false
@@ -153,7 +156,6 @@ final class AudioEngine: ObservableObject {
         output.setVoiceEnabled(!muted && isVoiceEnabled)
 
         if muted {
-            musicWasPlayingBeforeMute = isMusicPlaying
             if ducked {
                 ducked = false
                 output.restoreMusic()
@@ -167,8 +169,7 @@ final class AudioEngine: ObservableObject {
             return
         }
 
-        if musicWasPlayingBeforeMute, !isSuspended {
-            musicWasPlayingBeforeMute = false
+        if musicRequested, !isSuspended {
             startMusic()
         }
     }
@@ -197,21 +198,18 @@ final class AudioEngine: ObservableObject {
 
     // MARK: - Scene phase
 
-    /// Pauses music on `inactive`/`background` and resumes it on `active` only
-    /// if it was playing when the app left. Voice and effects stop, so nothing
-    /// overlaps when the app comes back.
+    /// Pauses music on `inactive`/`background` and resumes the requested loop
+    /// on `active`. Voice and effects stop, so nothing overlaps when the app
+    /// comes back.
     func handleScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .active:
             guard isSuspended else { return }
             isSuspended = false
             output.handleForeground()
-            if musicWasPlayingBeforeSuspend, !isMuted {
-                output.activate()
-                output.playMusic()
-                isMusicPlaying = true
+            if musicRequested {
+                startMusic()
             }
-            musicWasPlayingBeforeSuspend = false
         case .inactive, .background:
             guard !isSuspended else { return }
             suspend()
@@ -222,7 +220,6 @@ final class AudioEngine: ObservableObject {
 
     private func suspend() {
         isSuspended = true
-        musicWasPlayingBeforeSuspend = isMusicPlaying
         voiceActive = false
         activeSFX = 0
         output.stopVoice()

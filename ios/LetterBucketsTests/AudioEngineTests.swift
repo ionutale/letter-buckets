@@ -129,6 +129,54 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertTrue(engine.isMusicPlaying)
     }
 
+    func testLaunchMutedStartMusicPlaysOnlyAfterUnmute() {
+        let output = SpyAudioOutput()
+        let engine = makeEngine(output: output)
+
+        engine.setMuted(true)
+        engine.startMusic()
+
+        XCTAssertEqual(output.playMusicCount, 0)
+        XCTAssertEqual(output.activateCount, 0)
+        XCTAssertFalse(engine.isMusicPlaying)
+
+        engine.setMuted(false)
+
+        XCTAssertEqual(output.playMusicCount, 1)
+        XCTAssertEqual(output.activateCount, 1)
+        XCTAssertTrue(engine.isMusicPlaying)
+    }
+
+    func testStoppingMusicClearsTheIntentSoUnmuteDoesNotResurrectIt() {
+        let output = SpyAudioOutput()
+        let engine = makeEngine(output: output)
+
+        engine.startMusic()
+        engine.stopMusic()
+        engine.setMuted(true)
+        engine.setMuted(false)
+
+        XCTAssertEqual(output.playMusicCount, 1)
+        XCTAssertFalse(engine.isMusicPlaying)
+    }
+
+    func testMusicRequestedWhileMutedStartsOnForeground() {
+        let output = SpyAudioOutput()
+        let engine = makeEngine(output: output)
+
+        engine.setMuted(true)
+        engine.startMusic()
+        engine.handleScenePhase(.background)
+        engine.setMuted(false)
+
+        XCTAssertEqual(output.playMusicCount, 0)
+
+        engine.handleScenePhase(.active)
+
+        XCTAssertEqual(output.playMusicCount, 1)
+        XCTAssertTrue(engine.isMusicPlaying)
+    }
+
     // MARK: - Voice
 
     func testVoiceIsOptionalWhenNoClipResolves() {
@@ -213,6 +261,17 @@ final class AudioEngineTests: XCTestCase {
         XCTAssertEqual(output.restoreMusicCount, 1)
     }
 
+    func testDisabledOutputVoiceStillReportsEndSoTheDuckClears() {
+        let output = AVAudioOutput()
+        var ended = 0
+        output.onVoiceEnded = { ended += 1 }
+
+        output.setVoiceEnabled(false)
+        output.playVoice(url: URL(fileURLWithPath: "/tmp/missing-voice.mp3"))
+
+        XCTAssertEqual(ended, 1)
+    }
+
     // MARK: - SFX
 
     func testSFXRespectsItsToggleAndAZeroSFXVolume() {
@@ -285,7 +344,7 @@ final class AudioEngineTests: XCTestCase {
 
     // MARK: - Scene phase
 
-    func testBackgroundPausesMusicAndForegroundResumesOnlyIfItWasPlaying() {
+    func testBackgroundPausesMusicAndForegroundResumesOnlyWhenRequestedAndNotStopped() {
         let output = SpyAudioOutput()
         let engine = makeEngine(output: output)
 

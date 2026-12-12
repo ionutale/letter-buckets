@@ -86,12 +86,20 @@ final class AVAudioOutput: NSObject, AudioOutput {
         guard ducked else { return }
         ducked = false
         applyMusicVolume()
+        // A resume deferred while ducked (an interruption or a route return
+        // during a voice clip) is drained here, once the mix is audible again.
+        resumeMusicIfNeeded()
     }
 
     // MARK: - Voice
 
     func playVoice(url: URL) {
-        guard voiceEnabled else { return }
+        guard voiceEnabled else {
+            // The engine already set its voice state and ducked the music.
+            // Report the end so it can clear the duck instead of staying quiet.
+            onVoiceEnded?()
+            return
+        }
         session.activate()
         stopVoice(notify: false)
 
@@ -215,10 +223,14 @@ final class AVAudioOutput: NSObject, AudioOutput {
     }
 
     private func resumeMusicIfNeeded() {
-        guard resumeMusicWhenPossible else { return }
+        // Keep the intent armed while a duck is active: the duck's restore path
+        // calls back here. Clearing it early would strand a paused loop.
+        guard resumeMusicWhenPossible, musicWanted, !ducked else { return }
         resumeMusicWhenPossible = false
-        guard musicWanted, !ducked else { return }
-        musicPlayer?.play()
+        guard let player = musicPlayer else { return }
+        if !player.isPlaying {
+            player.play()
+        }
     }
 
     // MARK: - Players
