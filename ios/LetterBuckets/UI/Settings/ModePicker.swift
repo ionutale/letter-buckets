@@ -14,9 +14,10 @@ struct ModePicker: View {
                 }
             }
 
-            Text("Automatic hints never use the reserve.")
+            Text(L10n.string("hints_automatic_free"))
                 .font(.nunito(12, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -56,24 +57,24 @@ struct ModePicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.mode.\(mode.rawValue)")
-        .accessibilityLabel("\(title(for: mode)), \(detail(for: mode))")
-        .accessibilityValue(isSelected ? "Selected" : "Not selected")
+        .accessibilityLabel(L10n.format("labelValue", title(for: mode), detail(for: mode)))
+        .accessibilityValue(L10n.string(isSelected ? "selected" : "notSelected"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func title(for mode: GameMode) -> String {
         switch mode {
-        case .easy: "Easy"
-        case .medium: "Medium"
-        case .hard: "Hard"
+        case .easy: L10n.string("mode_easy")
+        case .medium: L10n.string("mode_medium")
+        case .hard: L10n.string("mode_hard")
         }
     }
 
     private func detail(for mode: GameMode) -> String {
         switch mode {
-        case .easy: "Unlimited hints"
-        case .medium: "15 hints per chapter"
-        case .hard: "5 hints per chapter"
+        case .easy: L10n.string("mode_easy_desc")
+        case .medium: L10n.string("mode_medium_desc")
+        case .hard: L10n.string("mode_hard_desc")
         }
     }
 }

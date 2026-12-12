@@ -31,6 +31,8 @@ struct LetterBucketsApp: App {
             uiTestScenario = .collected
         } else if arguments.contains("--ui-test-settings") {
             uiTestScenario = .settings
+        } else if arguments.contains("--ui-test-long-word") {
+            uiTestScenario = .longWord
         } else {
             uiTestScenario = .clean
         }

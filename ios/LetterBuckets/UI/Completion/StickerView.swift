@@ -52,10 +52,10 @@ struct StickerView: View {
         .onChange(of: url) { _, _ in load() }
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("complete.sticker")
-        .accessibilityLabel(String(localized: "New sticker"))
+        .accessibilityLabel(L10n.string("sticker_new"))
     }
 
     private func load() {
-        image = url.flatMap { ArtworkCache.shared.image(for: $0) }
+        image = url.flatMap { ArtworkCache.shared.image(for: $0, maxPixelSize: 208) }
     }
 }

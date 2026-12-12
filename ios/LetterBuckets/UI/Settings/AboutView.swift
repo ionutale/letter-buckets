@@ -34,7 +34,7 @@ struct AboutView: View {
         HStack(spacing: Theme.space3) {
             BackButton(identifier: "about.back") { dismiss() }
 
-            Text("About")
+            Text(L10n.string("about"))
                 .font(.nunito(24, weight: .black))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -45,24 +45,8 @@ struct AboutView: View {
     }
 
     private var bodyText: String {
-        [
-            String(
-                localized: "Letter Buckets is a calm, offline word game for children aged 4–8, in Romanian, Italian, English, German and Russian."
-            ),
-            String(localized: "Made by AIU Media."),
-            String(localized: "Version 1.0."),
-            String(
-                localized: "150 levels in three worlds. World 1 ships with the app; worlds 2 and 3 are downloaded by a grown-up when the family is ready."
-            ),
-            String(
-                localized: "Nunito is bundled under the SIL Open Font License. Illustrations were generated locally with FLUX.2-klein. Word audio was generated with Qwen3-TTS and Piper. Music and sound effects were generated with Stable Audio 3."
-            ),
-            String(
-                localized: "The Romanian voice is generated with Gemini TTS for all 450 words. No cloned reference recording ships."
-            ),
-            String(
-                localized: "No accounts, no analytics, no tracking. The app makes no third-party requests except the optional world 2–3 downloads."
-            ),
-        ].joined(separator: "\n\n")
+        (1...7)
+            .map { L10n.string("aboutBody\($0)") }
+            .joined(separator: "\n\n")
     }
 }

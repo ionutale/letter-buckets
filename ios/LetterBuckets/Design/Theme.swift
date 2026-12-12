@@ -32,12 +32,32 @@ enum Theme {
 
     // MARK: Type
 
-    /// Nunito when its PostScript faces are bundled, otherwise the rounded
-    /// system font. Task 17 adds the `Nunito-*.ttf` files and `UIAppFonts`.
-    static func nunito(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+    /// A Nunito face that scales with Dynamic Type. Labels and headings use
+    /// this; fixed-size letter tiles use `tileNunito` so a word row never
+    /// reflows away from its slots at accessibility sizes.
+    ///
+    /// `relativeTo` is the text style whose scaling curve the size follows.
+    static func nunito(
+        _ size: CGFloat,
+        weight: Font.Weight = .regular,
+        relativeTo textStyle: Font.TextStyle = .body
+    ) -> Font {
         let name = postScriptName(for: weight)
         if UIFont(name: name, size: size) != nil {
-            return .custom(name, size: size)
+            return .custom(name, size: size, relativeTo: textStyle)
+        }
+        let scaled = UIFontMetrics(forTextStyle: textStyle.uiTextStyle)
+            .scaledValue(for: size)
+        return .system(size: scaled, weight: weight, design: .rounded)
+    }
+
+    /// A Nunito face with a stable point size. Used by the letter tiles and the
+    /// slot row, whose geometry is derived from the word length, not the text
+    /// setting.
+    static func tileNunito(_ size: CGFloat, weight: Font.Weight = .black) -> Font {
+        let name = postScriptName(for: weight)
+        if UIFont(name: name, size: size) != nil {
+            return .custom(name, fixedSize: size)
         }
         return .system(size: size, weight: weight, design: .rounded)
     }
@@ -59,8 +79,35 @@ enum Theme {
 }
 
 extension Font {
-    static func nunito(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        Theme.nunito(size, weight: weight)
+    static func nunito(
+        _ size: CGFloat,
+        weight: Font.Weight = .regular,
+        relativeTo textStyle: Font.TextStyle = .body
+    ) -> Font {
+        Theme.nunito(size, weight: weight, relativeTo: textStyle)
+    }
+
+    static func tileNunito(_ size: CGFloat, weight: Font.Weight = .black) -> Font {
+        Theme.tileNunito(size, weight: weight)
+    }
+}
+
+private extension Font.TextStyle {
+    var uiTextStyle: UIFont.TextStyle {
+        switch self {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .subheadline: .subheadline
+        case .body: .body
+        case .callout: .callout
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        @unknown default: .body
+        }
     }
 }
 

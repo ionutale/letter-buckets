@@ -24,7 +24,7 @@ struct PlaceholderScreen: View {
                 Button(action: onBack) {
                     HStack(spacing: Theme.space2) {
                         Image(systemName: "chevron.left")
-                        Text("Back")
+                        Text(L10n.string("back"))
                     }
                     .font(.nunito(18, weight: .bold))
                     .foregroundStyle(Theme.cream)

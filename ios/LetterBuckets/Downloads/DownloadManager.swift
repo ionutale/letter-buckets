@@ -29,11 +29,11 @@ enum PackError: Error, Equatable, Sendable {
     var message: String {
         switch self {
         case .versionMismatch:
-            "This world's content needs a newer version of Letter Buckets. Update the app and try again."
+            L10n.string("errorNewerApp")
         case .packMismatch, .emptyManifest, .invalidFile, .unsafePath:
-            "The content list is damaged. Try again."
+            L10n.string("errorDamagedList")
         case .checksumMismatch, .byteCountMismatch:
-            "The download was damaged. Try again."
+            L10n.string("errorDamagedDownload")
         }
     }
 
@@ -298,21 +298,21 @@ final class DownloadManager: ObservableObject {
         if let error = error as? PackClientError {
             switch error {
             case .notFound:
-                return "This content pack is not available right now. Try again later."
+                return L10n.string("errorPackUnavailable")
             case .server:
-                return "The content server is busy. Try again in a moment."
+                return L10n.string("errorServerBusy")
             case let .transport(code):
                 return transportMessage(for: code)
             case .invalidResponse:
-                return "The content server sent an unexpected response. Try again."
+                return L10n.string("errorUnexpectedResponse")
             case .invalidManifest, .unsafePath:
-                return "The content list is damaged. Try again."
+                return L10n.string("errorDamagedList")
             }
         }
         if let error = error as? URLError {
             return transportMessage(for: error.code)
         }
-        return "The download did not finish. Check your connection and try again."
+        return L10n.string("errorDownloadIncomplete")
     }
 
     private static func transportMessage(for code: URLError.Code) -> String {
@@ -324,11 +324,11 @@ final class DownloadManager: ObservableObject {
              .dnsLookupFailed,
              .dataNotAllowed,
              .internationalRoamingOff:
-            "You're offline. Connect to the internet and try again."
+            L10n.string("offline")
         case .timedOut:
-            "The download timed out. Check your connection and try again."
+            L10n.string("errorTimeout")
         default:
-            "The download did not finish. Check your connection and try again."
+            L10n.string("errorDownloadIncomplete")
         }
     }
 }

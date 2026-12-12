@@ -17,7 +17,7 @@ struct AlbumView: View {
 
     init(model: AppModel) {
         self.model = model
-        _activeChapter = State(initialValue: 1)
+        _activeChapter = State(initialValue: model.currentChapter)
     }
 
     private var stickerLevels: Set<Int> {
@@ -32,7 +32,7 @@ struct AlbumView: View {
                 header
                     .padding(.top, Theme.space2)
 
-                Text(String(localized: "\(model.stickersUnlocked) of \(model.stickersTotal) stickers"))
+                Text(L10n.format("stickersProgress", model.stickersUnlocked, model.stickersTotal))
                     .font(.nunito(14, weight: .bold))
                     .foregroundStyle(Theme.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,6 +56,16 @@ struct AlbumView: View {
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $activeChapter)
+                    .task {
+                        // The web opens the album at the child's current
+                        // chapter. `scrollPosition` seeds from the first laid
+                        // out page, so wait one layout pass before moving the
+                        // pager and putting the active dot on that chapter.
+                        activeChapter = model.currentChapter
+                        try? await Task.sleep(nanoseconds: 100_000_000)
+                        proxy.scrollTo(model.currentChapter, anchor: .center)
+                        activeChapter = model.currentChapter
+                    }
 
                     Spacer(minLength: Theme.space2)
 
@@ -75,7 +85,7 @@ struct AlbumView: View {
         HStack(spacing: Theme.space3) {
             BackButton(identifier: "album.back") { model.goBack() }
 
-            Text(String(localized: "Sticker album"))
+            Text(L10n.string("album"))
                 .font(.nunito(24, weight: .black))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
@@ -115,12 +125,12 @@ struct AlbumView: View {
                 .accessibilityIdentifier("album.dot.\(chapter)")
                 .accessibilityLabel(model.chapterName(chapter))
                 .accessibilityValue(
-                    activeChapter == chapter ? String(localized: "Current") : ""
+                    activeChapter == chapter ? L10n.string("level_current") : ""
                 )
                 .accessibilityAddTraits(activeChapter == chapter ? [.isSelected] : [])
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Album pages"))
+        .accessibilityLabel(L10n.string("albumPages"))
     }
 }

@@ -42,10 +42,7 @@ struct DownloadWorldsView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: Theme.space3) {
-                        Text(
-                            "Download the pictures and voices for worlds 2 and 3. "
-                                + "World 1 is already inside the app."
-                        )
+                        Text(L10n.string("downloadIntro"))
                         .font(.nunito(14, weight: .semibold))
                         .foregroundStyle(Theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
@@ -79,7 +76,7 @@ struct DownloadWorldsView: View {
             BackButton(identifier: "downloadWorlds.back") { dismiss() }
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("Download all worlds")
+                Text(L10n.string("downloadAllWorlds"))
                     .font(.nunito(22, weight: .black))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
@@ -87,7 +84,7 @@ struct DownloadWorldsView: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("downloadWorlds.title")
 
-                Text("For grown-ups")
+                Text(L10n.string("for_grownups"))
                     .font(.nunito(12, weight: .bold))
                     .foregroundStyle(Theme.inkSoft)
             }
@@ -134,15 +131,15 @@ struct DownloadWorldsView: View {
                     .tint(Theme.ochre)
                     .scaleEffect(x: 1, y: 1.5, anchor: .center)
                     .accessibilityIdentifier("downloadWorlds.world.\(world.rawValue).progress")
-                    .accessibilityLabel("Download progress")
-                    .accessibilityValue("\(percent(progress)) percent")
+                    .accessibilityLabel(L10n.string("downloadProgress"))
+                    .accessibilityValue(L10n.format("percentSpoken", percent(progress)))
             }
 
             switch status {
             case .failed:
-                retryButton(world, title: "Try again")
+                retryButton(world, title: L10n.string("retry"))
             case .missing:
-                retryButton(world, title: "Download")
+                retryButton(world, title: L10n.string("download"))
             case .ready, .downloading:
                 EmptyView()
             }
@@ -158,7 +155,7 @@ struct DownloadWorldsView: View {
         .accessibilityIdentifier("downloadWorlds.world.\(world.rawValue)")
     }
 
-    private func retryButton(_ world: WorldID, title: LocalizedStringKey) -> some View {
+    private func retryButton(_ world: WorldID, title: String) -> some View {
         Button {
             Task { await model.downloadWorld(world) }
         } label: {
@@ -188,48 +185,48 @@ struct DownloadWorldsView: View {
         .buttonStyle(.plain)
         .disabled(isDownloading)
         .accessibilityIdentifier("downloadWorlds.start")
-        .accessibilityHint("Downloads world 2 and world 3 for the current language and narrator.")
+        .accessibilityHint(L10n.string("downloadIntro"))
     }
 
     private var startTitle: String {
-        if isDownloading { return "Downloading…" }
-        if allReady { return "Download again" }
-        if hasFailure { return "Try again" }
-        return "Download all worlds"
+        if isDownloading { return L10n.string("downloadingEllipsis") }
+        if allReady { return L10n.string("downloadAgain") }
+        if hasFailure { return L10n.string("retry") }
+        return L10n.string("downloadAllWorlds")
     }
 
     // MARK: - Copy
 
     private var overallStatus: String {
         if isDownloading {
-            return "Preparing worlds 2 and 3. Keep Letter Buckets open until it finishes."
+            return L10n.string("downloadPreparingWorlds")
         }
         if hasFailure {
-            return "Some worlds could not be prepared. Check the connection and try again."
+            return L10n.string("downloadSomeFailed")
         }
         if allReady {
-            return "Worlds 2 and 3 are ready to play offline."
+            return L10n.string("downloadAllReady")
         }
-        return "Worlds 2 and 3 are not on this device yet."
+        return L10n.string("downloadNoneYet")
     }
 
     private func title(for status: PackStatus) -> String {
         switch status {
-        case .missing: "Needs preparing"
-        case .downloading: "Downloading"
-        case .ready: "Ready"
-        case .failed: "Stopped"
+        case .missing: L10n.string("downloadNeedsPreparing")
+        case .downloading: L10n.string("downloadDownloading")
+        case .ready: L10n.string("downloadReady")
+        case .failed: L10n.string("downloadStopped")
         }
     }
 
     private func message(for status: PackStatus) -> String {
         switch status {
         case .missing:
-            "Download the pictures and voices to play this world."
+            L10n.string("downloadWorldMissing")
         case .downloading:
-            "Keep Letter Buckets open. You can start as soon as it is ready."
+            L10n.string("downloadWorldDownloading")
         case .ready:
-            "The pictures and voices are on this device."
+            L10n.string("downloadWorldReady")
         case let .failed(message):
             message
         }

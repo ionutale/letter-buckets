@@ -20,7 +20,7 @@ struct GameCenterRow: View {
                     .background(Theme.paper, in: Circle())
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Game Center")
+                    Text(L10n.string("gameCenter"))
                         .font(.nunito(16, weight: .heavy))
                         .foregroundStyle(Theme.ink)
 
@@ -39,7 +39,7 @@ struct GameCenterRow: View {
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("settings.gameCenter")
-            .accessibilityLabel("Game Center, \(status)")
+            .accessibilityLabel(L10n.format("gameCenterStatus", status))
 
             if let action, let actionTitle, let actionIdentifier {
                 Button(action: action) {
@@ -56,6 +56,7 @@ struct GameCenterRow: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier(actionIdentifier)
                 .accessibilityHint(hint)
+                .frame(minHeight: 44)
             }
         }
         .padding(Theme.space3)
@@ -68,15 +69,15 @@ struct GameCenterRow: View {
     }
 
     private var status: String {
-        isAuthenticated ? "Connected" : "Not connected yet"
+        L10n.string(isAuthenticated ? "connected" : "notConnectedYet")
     }
 
     private var action: (() -> Void)? {
         isAuthenticated ? onPresent : onConnect
     }
 
-    private var actionTitle: LocalizedStringKey? {
-        isAuthenticated ? "Achievements" : "Connect Game Center"
+    private var actionTitle: String? {
+        L10n.string(isAuthenticated ? "achievements" : "connectGameCenter")
     }
 
     private var actionIdentifier: String? {
@@ -86,9 +87,11 @@ struct GameCenterRow: View {
             : "settings.gameCenter.connect"
     }
 
-    private var hint: LocalizedStringKey {
-        isAuthenticated
-            ? "Opens the Game Center achievements screen."
-            : "Turns on Game Center for this device."
+    private var hint: String {
+        L10n.string(
+            isAuthenticated
+                ? "gameCenterAchievementsHint"
+                : "gameCenterConnectHint"
+        )
     }
 }

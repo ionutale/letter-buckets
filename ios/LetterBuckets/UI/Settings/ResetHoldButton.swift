@@ -40,12 +40,12 @@ struct ResetHoldButton: View {
                 Image(systemName: progress >= 1 ? "checkmark.circle.fill" : "arrow.counterclockwise")
                     .font(.system(size: 17, weight: .bold))
 
-                Text(progress >= 1 ? "Progress reset" : "Hold to reset")
+                Text(progress >= 1 ? L10n.string("progressReset") : L10n.string("hold_to_reset"))
                     .font(.nunito(16, weight: .heavy))
 
                 Spacer(minLength: Theme.space2)
 
-                Text("\(percent)%")
+                Text(L10n.format("percent", percent))
                     .font(.nunito(12, weight: .heavy))
                     .monospacedDigit()
                     .opacity(isPressing || progress > 0 ? 1 : 0)
@@ -74,9 +74,9 @@ struct ResetHoldButton: View {
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("settings.reset")
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Reset progress")
-        .accessibilityValue("\(percent) percent")
-        .accessibilityHint("Hold for three seconds.")
+        .accessibilityLabel(L10n.string("reset_progress"))
+        .accessibilityValue(L10n.format("percentSpoken", percent))
+        .accessibilityHint(L10n.string("holdThreeSeconds"))
     }
 
     private func beginHold() {

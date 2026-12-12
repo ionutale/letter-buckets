@@ -43,14 +43,14 @@ struct WordBookView: View {
             BackButton(identifier: "wordBook.back") { model.goBack() }
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(String(localized: "Word Book"))
+                Text(L10n.string("word_book"))
                     .font(.nunito(24, weight: .black))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
 
-                Text(String(localized: "\(model.wordsUnlocked) of 150 words"))
+                Text(L10n.format("wordsProgress", model.wordsUnlocked, model.wordsTotal))
                     .font(.nunito(13, weight: .bold))
                     .foregroundStyle(Theme.inkSoft)
                     .accessibilityIdentifier("wordBook.count")
@@ -79,6 +79,8 @@ struct WordBookView: View {
                     .font(.nunito(17, weight: .heavy))
                     .foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
 
                 if model.chapterStamps.contains(chapter) {
                     Image(systemName: "star.fill")

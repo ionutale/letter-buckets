@@ -83,7 +83,7 @@ struct WordPanelView: View {
                 let isComplete,
                 completionCue.shouldFire(isComplete: isComplete)
             else { return }
-            announce(String(localized: "Word complete!"))
+            announce(L10n.string("word_complete"))
             model.playWordCompletion()
         }
         .accessibilityElement(children: .contain)
@@ -128,12 +128,13 @@ struct WordPanelView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("wordPanel.close")
-            .accessibilityLabel(String(localized: "Close"))
+            .accessibilityLabel(L10n.string("close"))
 
-            Text(String(localized: "Word \(state.wordIndex + 1) of 3"))
+            Text(L10n.format("word_of", state.wordIndex + 1))
                 .font(.nunito(15, weight: .heavy))
                 .foregroundStyle(Theme.inkSoft)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
             Spacer(minLength: Theme.space2)
 
@@ -149,7 +150,7 @@ struct WordPanelView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("wordPanel.hear")
-            .accessibilityLabel(String(localized: "Hear the word"))
+            .accessibilityLabel(L10n.string("hear_word"))
         }
     }
 
@@ -178,7 +179,7 @@ struct WordPanelView: View {
         .disabled(hintsRemaining == 0)
         .opacity(hintsRemaining == 0 ? 0.45 : 1)
         .accessibilityIdentifier("wordPanel.hint")
-        .accessibilityLabel(String(localized: "Hint"))
+        .accessibilityLabel(L10n.string("hint"))
         .accessibilityValue(hintValue)
     }
 
@@ -190,7 +191,7 @@ struct WordPanelView: View {
         return ZStack {
             Theme.paperDeep
             if let path {
-                ArtworkImage(url: model.assetURL(for: path))
+                ArtworkImage(url: model.assetURL(for: path), maxPixelSize: 300)
             }
         }
         .frame(width: 96, height: 96)
@@ -202,7 +203,7 @@ struct WordPanelView: View {
         .shadow(color: Theme.ink.opacity(0.10), radius: 4, x: 0, y: 2)
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("wordPanel.clue")
-        .accessibilityLabel(String(localized: "Clue picture"))
+        .accessibilityLabel(L10n.string("cluePicture"))
     }
 
     private func wordRow(for word: PuzzleState) -> some View {
@@ -237,7 +238,7 @@ struct WordPanelView: View {
                             .frame(width: size, height: size)
                             .accessibilityElement(children: .ignore)
                             .accessibilityIdentifier("wordPanel.word.\(index)")
-                            .accessibilityLabel(String(localized: "Letter \(character)"))
+                            .accessibilityLabel(L10n.format("letter_label", String(character)))
                     }
                 }
             }
@@ -262,12 +263,13 @@ struct WordPanelView: View {
 
     private var doneCard: some View {
         VStack(spacing: Theme.space3) {
-            Text(String(localized: "Word complete!"))
+            Text(L10n.string("word_complete"))
                 .font(.nunito(24, weight: .black))
                 .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
 
             Button(action: { model.closeWordPanel() }) {
-                Text(String(localized: "Back to buckets"))
+                Text(L10n.string("back_to_buckets"))
                     .font(.nunito(18, weight: .black))
                     .foregroundStyle(Theme.cream)
                     .padding(.horizontal, Theme.space5)
@@ -292,12 +294,13 @@ struct WordPanelView: View {
 
     private var notReady: some View {
         VStack(spacing: Theme.space4) {
-            Text(String(localized: "This word is not ready."))
+            Text(L10n.string("wordNotReady"))
                 .font(.nunito(18, weight: .bold))
                 .foregroundStyle(Theme.inkSoft)
+                .multilineTextAlignment(.center)
 
             Button(action: { model.closeWordPanel() }) {
-                Text(String(localized: "Back to buckets"))
+                Text(L10n.string("back_to_buckets"))
                     .font(.nunito(17, weight: .heavy))
                     .foregroundStyle(Theme.ink)
                     .frame(minHeight: 44)
@@ -332,7 +335,7 @@ struct WordPanelView: View {
                 if dismisses {
                     model.closeWordPanel()
                 } else {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
                         dismissOffset = 0
                     }
                 }
@@ -353,8 +356,8 @@ struct WordPanelView: View {
 
     private var hintValue: String {
         isHintLimited
-            ? String(localized: "\(hintsRemaining) hints left")
-            : String(localized: "Unlimited hints")
+            ? L10n.format("hints_left", hintsRemaining)
+            : L10n.string("unlimitedHints")
     }
 
     // MARK: - Tap and drag
@@ -367,7 +370,7 @@ struct WordPanelView: View {
         }
         selectedTile = tile.id
         model.audio.playSFX("tile-pick")
-        announce(String(localized: "Letter \(tile.letter) selected"))
+        announce(L10n.format("letter_selected", tile.letter))
     }
 
     private func tapSlot(_ slot: Int) {
@@ -422,19 +425,19 @@ struct WordPanelView: View {
             // so only a mid-word placement plays the small tile cue here.
             if session.word?.isComplete != true {
                 model.audio.playSFX("tile-place")
-                announce(String(localized: "Letter placed"))
+                announce(L10n.string("letter_placed"))
             }
 
         case let .wrongWord(suggested):
             model.audio.playSFX("tile-wrong")
             bounce(tileID: tileID)
             suggest(slot: suggested)
-            announce(String(localized: "Try another letter"))
+            announce(L10n.string("try_another"))
 
         case .wrong:
             model.audio.playSFX("tile-wrong")
             bounce(tileID: tileID)
-            announce(String(localized: "Try another letter"))
+            announce(L10n.string("try_another"))
         }
     }
 

@@ -79,7 +79,7 @@ struct DownloadCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.download.close")
-            .accessibilityLabel("Close")
+            .accessibilityLabel(L10n.string("close"))
         }
     }
 
@@ -105,28 +105,28 @@ struct DownloadCard: View {
     private var title: String {
         switch availability {
         case .ready:
-            "\(world.displayName) is ready"
+            L10n.format("worldReadyTitle", world.displayName)
         case .failed:
-            "The download stopped"
+            L10n.string("downloadStoppedTitle")
         case .locked:
-            "\(world.displayName) is locked"
+            L10n.format("worldLockedTitle", world.displayName)
         case .needsDownload, .downloading:
-            "Getting \(world.displayName) ready"
+            L10n.format("worldPreparingTitle", world.displayName)
         }
     }
 
     private var message: String {
         switch availability {
         case .ready:
-            "The pictures and voices are on this device. You can play offline."
+            L10n.string("downloadCardReadyMessage")
         case let .failed(message):
             message
         case .locked:
-            "Finish the previous world first."
+            L10n.string("worldSwitchLockedHint")
         case .needsDownload:
-            "Download the pictures and voices to play this world. Stay connected until it finishes."
+            L10n.string("downloadCardMissingMessage")
         case .downloading:
-            "Keep Letter Buckets open. You can start as soon as it is ready."
+            L10n.string("downloadWorldDownloading")
         }
     }
 
@@ -137,10 +137,10 @@ struct DownloadCard: View {
             ProgressView(value: progress)
                 .tint(Theme.ochre)
                 .scaleEffect(x: 1, y: 1.6, anchor: .center)
-                .accessibilityLabel("Download progress")
-                .accessibilityValue("\(percent(progress)) percent")
+                .accessibilityLabel(L10n.string("downloadProgress"))
+                .accessibilityValue(L10n.format("percentSpoken", percent(progress)))
 
-            Text("\(percent(progress))%")
+            Text(L10n.format("percent", percent(progress)))
                 .font(.nunito(15, weight: .heavy))
                 .foregroundStyle(Theme.inkSoft)
                 .monospacedDigit()
@@ -159,12 +159,12 @@ struct DownloadCard: View {
             switch availability {
             case .ready:
                 primaryButton(
-                    title: "Open \(world.displayName)",
+                    title: L10n.format("openWorld", world.displayName),
                     identifier: "home.download.open",
                     action: onOpen
                 )
             case .downloading:
-                Text("Downloading…")
+                Text(L10n.string("downloadingEllipsis"))
                     .font(.nunito(17, weight: .heavy))
                     .foregroundStyle(Theme.inkSoft)
                     .frame(maxWidth: .infinity, minHeight: 52)
@@ -172,7 +172,9 @@ struct DownloadCard: View {
                     .accessibilityIdentifier("home.download.status")
             case .failed, .needsDownload:
                 primaryButton(
-                    title: availability == .needsDownload ? "Download" : "Try again",
+                    title: availability == .needsDownload
+                        ? L10n.string("download")
+                        : L10n.string("retry"),
                     identifier: "home.download.retry",
                     action: onPrimary
                 )
@@ -182,9 +184,9 @@ struct DownloadCard: View {
 
             Button(action: onDownloadAll) {
                 VStack(spacing: 1) {
-                    Text("Download all worlds")
+                    Text(L10n.string("downloadAllWorlds"))
                         .font(.nunito(14, weight: .heavy))
-                    Text("For grown-ups")
+                    Text(L10n.string("for_grownups"))
                         .font(.nunito(11, weight: .semibold))
                         .opacity(0.85)
                 }
@@ -194,7 +196,7 @@ struct DownloadCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.download.all")
-            .accessibilityLabel("Download all worlds, for grown-ups")
+            .accessibilityLabel(L10n.string("downloadAllWorldsGrownups"))
         }
     }
 

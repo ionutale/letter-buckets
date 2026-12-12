@@ -50,23 +50,12 @@ struct WorldSwitcher: View {
         .accessibilityIdentifier("home.world.\(world.rawValue)")
         .accessibilityLabel(label(for: world, state: state))
         .accessibilityValue(state.accessibilityValue)
-        .accessibilityHint(state.isLocked ? "Finish the previous world first." : "")
+        .accessibilityHint(state.isLocked ? L10n.string("worldSwitchLockedHint") : "")
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     private func label(for world: WorldID, state: WorldAvailability) -> String {
-        switch state {
-        case .locked:
-            "\(world.displayName), Locked"
-        case .needsDownload:
-            "\(world.displayName), Download needed"
-        case let .downloading(progress):
-            "\(world.displayName), Downloading \(Int(progress * 100))%"
-        case .failed:
-            "\(world.displayName), Download failed"
-        case .ready:
-            world.displayName
-        }
+        L10n.format("labelValue", world.displayName, state.accessibilityValue)
     }
 }
 
@@ -76,11 +65,12 @@ extension WorldAvailability {
     /// Short spoken state, kept separate from the visual dimming.
     var accessibilityValue: String {
         switch self {
-        case .locked: "Locked"
-        case .needsDownload: "Download needed"
-        case let .downloading(progress): "\(Int(progress * 100)) percent"
-        case .failed: "Download failed"
-        case .ready: "Ready"
+        case .locked: L10n.string("level_locked")
+        case .needsDownload: L10n.string("worldDownloadNeeded")
+        case let .downloading(progress):
+            L10n.format("worldDownloading", Int((progress * 100).rounded()))
+        case .failed: L10n.string("worldDownloadFailed")
+        case .ready: L10n.string("downloadReady")
         }
     }
 }

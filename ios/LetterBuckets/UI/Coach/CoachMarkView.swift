@@ -24,7 +24,7 @@ struct CoachMarkView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Button(action: onDismiss) {
-                Text(String(localized: "Got it"))
+                Text(L10n.string("got_it"))
                     .font(.nunito(14, weight: .heavy))
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, Theme.space3)
@@ -45,8 +45,8 @@ struct CoachMarkView: View {
 
     private var message: String {
         switch step {
-        case 1: String(localized: "Tap a bucket")
-        default: String(localized: "Drag the letter to the gap, or tap it, then tap the gap.")
+        case 1: L10n.string("coach_bucket")
+        default: L10n.string("coach_tile")
         }
     }
 }

@@ -25,8 +25,8 @@ struct RootView: View {
                         // active, so this is only a safety net for a damaged
                         // route; never an empty board.
                         PlaceholderScreen(
-                            title: String(localized: "Level \(level)"),
-                            message: String(localized: "This level is not ready."),
+                            title: L10n.format("level_number", level),
+                            message: L10n.string("levelNotReady"),
                             onBack: { model.goBack() }
                         )
                     }

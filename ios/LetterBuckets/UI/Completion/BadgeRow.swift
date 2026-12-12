@@ -29,21 +29,22 @@ struct BadgeRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("complete.badges")
-        .accessibilityLabel(String(localized: "New badge"))
+        .accessibilityLabel(L10n.string("badges_new"))
     }
 }
 
 extension Badge {
     var displayName: String {
         switch self {
-        case .star: String(localized: "Chapter complete")
-        case .firstTry: String(localized: "All first try")
-        case .noHints: String(localized: "No hints")
-        case .helpFree: String(localized: "Never needed help")
+        case .star: L10n.string("badge_star")
+        case .firstTry: L10n.string("badge_firsttry")
+        case .noHints: L10n.string("badge_nohints")
+        case .helpFree: L10n.string("badge_helpfree")
         }
     }
 
-    fileprivate var background: Color {
+    /// One colour source for the completion chips and the album checklist.
+    var background: Color {
         switch self {
         case .star: Theme.gold
         case .firstTry: Theme.sage
@@ -52,14 +53,14 @@ extension Badge {
         }
     }
 
-    fileprivate var foreground: Color {
+    var foreground: Color {
         switch self {
         case .star, .helpFree: Theme.ink
         case .firstTry, .noHints: Theme.cream
         }
     }
 
-    fileprivate var usesBorder: Bool {
+    var usesBorder: Bool {
         switch self {
         case .star, .helpFree: true
         case .firstTry, .noHints: false

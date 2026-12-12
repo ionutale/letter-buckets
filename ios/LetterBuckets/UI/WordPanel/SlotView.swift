@@ -31,7 +31,7 @@ struct SlotView: View {
                         .strokeBorder(Theme.border, lineWidth: 2)
 
                     Text(letter ?? "")
-                        .font(.nunito(28, weight: .black))
+                        .font(.tileNunito(28, weight: .black))
                         .foregroundStyle(Theme.ink)
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
@@ -74,13 +74,13 @@ struct SlotView: View {
         .disabled(filled)
         .accessibilityIdentifier("wordPanel.slot.\(index)")
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(highlighted ? String(localized: "Hint") : "")
+        .accessibilityValue(highlighted ? L10n.string("hint") : "")
     }
 
     private var accessibilityLabel: String {
         if let letter, !letter.isEmpty {
-            return String(localized: "Letter \(letter)")
+            return L10n.format("letter_label", letter)
         }
-        return String(localized: "Empty slot \(index + 1) of \(totalLetters)")
+        return L10n.format("emptySlotOf", index + 1, totalLetters)
     }
 }

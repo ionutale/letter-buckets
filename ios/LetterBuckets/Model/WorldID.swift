@@ -30,5 +30,5 @@ enum WorldID: String, CaseIterable, Codable, Identifiable {
     /// The folder name used by the generated assets and the pack layout.
     var assetFolder: String { rawValue }
 
-    var displayName: String { "World \(number)" }
+    var displayName: String { L10n.string("world\(number)") }
 }

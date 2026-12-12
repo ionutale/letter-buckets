@@ -10,14 +10,6 @@ struct ChapterTabs: View {
     let selected: Int
     var onSelect: (Int) -> Void
 
-    private static let symbols = [
-        "house.fill",
-        "carrot.fill",
-        "building.2.fill",
-        "leaf.fill",
-        "globe.europe.africa.fill"
-    ]
-
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
@@ -43,7 +35,7 @@ struct ChapterTabs: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Chapters"))
+        .accessibilityLabel(L10n.string("chapters"))
     }
 
     private func tab(_ chapter: Int) -> some View {
@@ -51,13 +43,13 @@ struct ChapterTabs: View {
         let isStamped = stamps.contains(chapter)
         let name = names.indices.contains(chapter - 1)
             ? names[chapter - 1]
-            : String(localized: "Chapter \(chapter)")
+            : L10n.format("chapter_n", chapter)
 
         return Button {
             onSelect(chapter)
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: symbol(for: chapter))
+                Image(systemName: ChapterStyle.symbol(for: chapter))
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(isSelected ? Theme.ochre : Theme.inkSoft)
 
@@ -101,14 +93,10 @@ struct ChapterTabs: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("map.chapter.\(chapter)")
         .accessibilityLabel(
-            String(localized: "Chapter \(chapter), \(name)\(isStamped ? ", stamped" : "")")
+            isStamped
+                ? L10n.format("chapterTabStamped", chapter, name)
+                : L10n.format("chapterTab", chapter, name)
         )
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-    }
-
-    private func symbol(for chapter: Int) -> String {
-        Self.symbols.indices.contains(chapter - 1)
-            ? Self.symbols[chapter - 1]
-            : "book.fill"
     }
 }

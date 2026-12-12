@@ -25,9 +25,9 @@ struct StickerSlot: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("album.slot.\(level)")
                 .accessibilityLabel(
-                    String(localized: "Sticker for \(theme), level \(level)")
+                    L10n.format("sticker_aria", theme, level)
                 )
-                .accessibilityHint(String(localized: "Opens the level"))
+                .accessibilityHint(L10n.string("stickerOpens"))
             } else {
                 Text("\(level)")
                     .font(.nunito(12, weight: .heavy))
@@ -44,7 +44,7 @@ struct StickerSlot: View {
                     )
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("album.slot.\(level)")
-                    .accessibilityLabel(String(localized: "Level \(level), empty"))
+                    .accessibilityLabel(L10n.format("sticker_empty", level))
             }
         }
         .onAppear(perform: load)
@@ -85,6 +85,6 @@ struct StickerSlot: View {
             image = nil
             return
         }
-        image = ArtworkCache.shared.image(for: url)
+        image = ArtworkCache.shared.image(for: url, maxPixelSize: 160)
     }
 }

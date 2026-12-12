@@ -4,7 +4,7 @@ import SwiftUI
 /// SFX (R25); each slider writes the whole struct through `AppModel`, which
 /// applies it to the engine and persists it.
 struct VolumeSlider: View {
-    let title: LocalizedStringKey
+    let title: String
     let identifier: String
     let value: Double
     let onChange: (Double) -> Void
@@ -22,7 +22,7 @@ struct VolumeSlider: View {
 
                 Spacer(minLength: Theme.space2)
 
-                Text("\(percent)%")
+                Text(L10n.format("percent", percent))
                     .font(.nunito(12, weight: .heavy))
                     .foregroundStyle(Theme.inkSoft)
                     .monospacedDigit()
@@ -36,8 +36,8 @@ struct VolumeSlider: View {
             )
             .tint(Theme.ochre)
             .accessibilityIdentifier(identifier)
-            .accessibilityLabel(Text(title))
-            .accessibilityValue("\(percent) percent")
+            .accessibilityLabel(title)
+            .accessibilityValue(L10n.format("percentSpoken", percent))
         }
     }
 }

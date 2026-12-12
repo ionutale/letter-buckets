@@ -285,6 +285,23 @@ final class SettingsTests: XCTestCase {
 
         scrollTo(app, "settings.howToPlay")
         XCTAssertTrue(app.buttons["settings.howToPlay"].exists, "How to play is missing.")
+        app.buttons["settings.howToPlay"].tap()
+        XCTAssertTrue(
+            element(app, "howToPlay.title").waitForExistence(timeout: 5),
+            "How to play must open a sheet, even on a save past level 1."
+        )
+        XCTAssertTrue(
+            app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS 'Tap a bucket'"))
+                .firstMatch
+                .waitForExistence(timeout: 3),
+            "How to play must repeat the bucket coach step."
+        )
+        app.buttons["howToPlay.back"].tap()
+        XCTAssertTrue(
+            app.buttons["settings.howToPlay"].waitForExistence(timeout: 5),
+            "Closing How to play must return to Settings."
+        )
 
         scrollTo(app, "settings.about")
         app.buttons["settings.about"].tap()

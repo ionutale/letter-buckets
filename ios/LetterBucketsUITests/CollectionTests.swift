@@ -77,6 +77,25 @@ final class CollectionTests: XCTestCase {
         )
         XCTAssertEqual(count.label, "12 of 50 stickers")
 
+        // R53: the album opens at the child's current chapter. The collected
+        // fixture has cleared twelve levels, so the current level is 13 and the
+        // current chapter is 2. The pager seeds and scrolls on appear; give
+        // that layout a moment.
+        let currentDot = app.buttons["album.dot.2"]
+        let currentChapter = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == 'Current'"),
+            object: currentDot
+        )
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [currentChapter], timeout: 5),
+            .completed,
+            "The album must open at the current chapter, not always chapter 1."
+        )
+        XCTAssertTrue(
+            waitUntilHittable(app.buttons["album.slot.11"]),
+            "The pager must scroll to the current chapter's spread."
+        )
+
         // Five spreads of ten slots: twelve filled, thirty-eight empty.
         let slots = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH 'album.slot.'")
@@ -108,7 +127,7 @@ final class CollectionTests: XCTestCase {
         }
 
         // A filled sticker is the level's shortcut. The pager starts on the
-        // first spread; jump to chapter 2 and back before opening a level.
+        // current chapter; jump to chapter 2 and back before opening a level.
         app.buttons["album.dot.2"].tap()
         XCTAssertTrue(
             waitUntilHittable(app.buttons["album.slot.11"]),

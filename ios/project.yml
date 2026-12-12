@@ -40,7 +40,14 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIAppFonts:
+          - Nunito-Regular.ttf
+          - Nunito-SemiBold.ttf
+          - Nunito-Bold.ttf
+          - Nunito-ExtraBold.ttf
+        UIUserInterfaceStyle: Light
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -73,6 +80,11 @@ targets:
         type: folder
         buildPhase: resources
         optional: true
+      # ResourceTests inspects the master icon source (dimensions + alpha) since
+      # a compiled asset catalog exposes no image dimensions to XCTest.
+      - path: LetterBuckets/Resources/Assets.xcassets/AppIcon.appiconset
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: LetterBuckets
 

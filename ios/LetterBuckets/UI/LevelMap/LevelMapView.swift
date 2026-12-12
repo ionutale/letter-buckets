@@ -75,12 +75,14 @@ struct LevelMapView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("map.back")
-            .accessibilityLabel(String(localized: "Back"))
+            .accessibilityLabel(L10n.string("back"))
 
-            Text("Levels")
+            Text(L10n.string("levels"))
                 .font(.nunito(26, weight: .black))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
             Spacer(minLength: Theme.space2)
 
@@ -125,7 +127,7 @@ struct LevelMapView: View {
     private func showLockedToast() {
         toastTask?.cancel()
 
-        let message = String(localized: "Finish level \(model.currentLevel) first.")
+        let message = L10n.format("finish_level_first", model.currentLevel)
         withAnimation(.easeOut(duration: 0.16)) {
             toast = message
         }

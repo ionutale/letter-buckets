@@ -160,7 +160,7 @@ final class AppModel: ObservableObject {
     /// damaged bundle never shows an empty tab.
     func chapterName(_ chapter: Int) -> String {
         content.chapterName(world: activeWorld, language: language, chapter: chapter)
-            ?? String(localized: "Chapter \(chapter)")
+            ?? L10n.format("chapter_n", chapter)
     }
 
     func levelContent(_ level: Int) -> LevelContent? {
@@ -439,11 +439,7 @@ final class AppModel: ObservableObject {
             let index = session.openIndex,
             session.content.words.indices.contains(index)
         else { return }
-        audio.playVoice(
-            language: language,
-            voice: progress.settings.voice,
-            word: session.content.words[index]
-        )
+        playWord(session.content.words[index])
     }
 
     /// A completed word: the warm chime first, then the word itself. The engine
@@ -553,11 +549,7 @@ final class AppModel: ObservableObject {
             level.words.indices.contains(wordIndex)
         else { return }
 
-        audio.playVoice(
-            language: language,
-            voice: progress.settings.voice,
-            word: level.words[wordIndex]
-        )
+        playWord(level.words[wordIndex])
     }
 
     /// Plays one word from the Word Book. A saved word has no session, so the
@@ -572,10 +564,16 @@ final class AppModel: ObservableObject {
             levelContent.words.indices.contains(wordIndex)
         else { return }
 
+        playWord(levelContent.words[wordIndex])
+    }
+
+    /// The one place a word's audio is handed to the engine. All speakers
+    /// (panel, completion card, Word Book) use the active voice and language.
+    private func playWord(_ word: WordContent) {
         audio.playVoice(
             language: language,
             voice: progress.settings.voice,
-            word: levelContent.words[wordIndex]
+            word: word
         )
     }
 
@@ -689,6 +687,11 @@ final class AppModel: ObservableObject {
     func presentGameCenterAchievements() async {
         guard let gameCenter else { return }
         await gameCenter.present()
+        // R70: an explicit sign-in through the system screen must mirror the
+        // local progress immediately, not wait for the next completion.
+        if gameCenter.isAuthenticated {
+            await gameCenter.report(progress: achievementProgress)
+        }
     }
 
     /// Fire-and-forget after a word or level completion. Reporting can never
@@ -1003,6 +1006,11 @@ extension AppModel {
                 progress.markLevelComplete(level: level, world: .p1, language: .en)
             }
             progress.setCoachDone(true)
+        case .longWord:
+            for level in 1...8 {
+                progress.markLevelComplete(level: level, world: .p1, language: .en)
+            }
+            progress.setCoachDone(true)
         case .collected:
             // Twelve finished levels = 36 words and 12 stickers. One word on
             // level 12 is solved after a wrong placement, so the progress
@@ -1109,6 +1117,9 @@ extension AppModel {
         case .chapterTen:
             model.openLevelMap()
             model.openLevel(10)
+        case .longWord:
+            model.openLevelMap()
+            model.openLevel(9)
         case .hardHints, .clean, .collected, .settings:
             break
         }
@@ -1157,6 +1168,9 @@ enum UITestScenario: Equatable {
     /// switch language, reset the active language and prove the other languages
     /// keep their own progress.
     case settings
+    /// Levels 1–8 finished and level 9 open, whose second word is the 8-letter
+    /// SAUCEPAN. Proves the letter row and tray fit a 320 pt phone width.
+    case longWord
 }
 
 /// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`

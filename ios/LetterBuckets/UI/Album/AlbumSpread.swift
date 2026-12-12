@@ -9,14 +9,6 @@ struct AlbumSpread: View {
     let stickerLevels: Set<Int>
     var onOpen: (Int) -> Void
 
-    private static let symbols = [
-        "house.fill",
-        "carrot.fill",
-        "building.2.fill",
-        "leaf.fill",
-        "globe.europe.africa.fill"
-    ]
-
     private var levels: [Int] {
         guard let range = ProgressRules.levels(inChapter: chapter) else { return [] }
         return Array(range)
@@ -65,7 +57,7 @@ struct AlbumSpread: View {
                 Circle()
                     .strokeBorder(Theme.border, lineWidth: 2)
 
-                Image(systemName: symbol)
+                Image(systemName: ChapterStyle.symbol(for: chapter))
                     .font(.system(size: 19, weight: .bold))
                     .foregroundStyle(Theme.ink)
             }
@@ -76,10 +68,10 @@ struct AlbumSpread: View {
                 Text(model.chapterName(chapter))
                     .font(.nunito(18, weight: .black))
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
 
-                Text(String(localized: "\(done) of 10 stickers"))
+                Text(L10n.format("albumSpreadProgress", done))
                     .font(.nunito(11, weight: .heavy))
                     .foregroundStyle(Theme.inkSoft)
                     .accessibilityIdentifier("album.spreadCount.\(chapter)")
@@ -113,7 +105,7 @@ struct AlbumSpread: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Stickers for chapter \(chapter)"))
+        .accessibilityLabel(L10n.format("stickersChapter", chapter))
     }
 
     private func stickerURL(_ level: Int) -> URL? {
@@ -131,7 +123,7 @@ struct AlbumSpread: View {
                 HStack(spacing: Theme.space2) {
                     ZStack {
                         Circle()
-                            .fill(earned ? colour(for: badge) : Theme.paper)
+                            .fill(earned ? badge.background : Theme.paper)
                         Circle()
                             .strokeBorder(Theme.border, lineWidth: 2)
 
@@ -140,11 +132,7 @@ struct AlbumSpread: View {
                         if earned {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 9, weight: .black))
-                                .foregroundStyle(
-                                    badge == .firstTry || badge == .noHints
-                                        ? Theme.cream
-                                        : Theme.ink
-                                )
+                                .foregroundStyle(badge.foreground)
                         }
                     }
                     .frame(width: 18, height: 18)
@@ -158,7 +146,7 @@ struct AlbumSpread: View {
                     Spacer(minLength: 4)
 
                     if !earned {
-                        Text(String(localized: "not yet"))
+                        Text(L10n.string("badge_not_yet"))
                             .font(.nunito(9, weight: .bold))
                             .foregroundStyle(Theme.inkSoft)
                     }
@@ -167,27 +155,16 @@ struct AlbumSpread: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier("album.badge.\(chapter).\(badge.rawValue)")
                 .accessibilityLabel(
-                    "\(badge.displayName), \(earned ? String(localized: "earned") : String(localized: "not yet"))"
+                    L10n.format(
+                        "labelValue",
+                        badge.displayName,
+                        L10n.string(earned ? "badgeEarned" : "badge_not_yet")
+                    )
                 )
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("album.badges.\(chapter)")
-        .accessibilityLabel(String(localized: "Badges for chapter \(chapter)"))
-    }
-
-    private func colour(for badge: Badge) -> Color {
-        switch badge {
-        case .star: Theme.gold
-        case .firstTry: Theme.sage
-        case .noHints: Theme.berry
-        case .helpFree: Theme.paperDeep
-        }
-    }
-
-    private var symbol: String {
-        Self.symbols.indices.contains(chapter - 1)
-            ? Self.symbols[chapter - 1]
-            : "book.fill"
+        .accessibilityLabel(L10n.format("badgesChapter", chapter))
     }
 }

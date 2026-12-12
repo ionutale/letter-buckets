@@ -531,6 +531,7 @@ final class AppModelTests: XCTestCase {
         var reports: [AchievementProgress] = []
         var presentCalls = 0
         var onReport: (() -> Void)?
+        var becomesAuthenticatedOnPresent = false
 
         func authenticate() async -> Bool {
             authenticateCalls += 1
@@ -544,6 +545,9 @@ final class AppModelTests: XCTestCase {
 
         func present() async {
             presentCalls += 1
+            if becomesAuthenticatedOnPresent {
+                isAuthenticated = true
+            }
         }
     }
 
@@ -603,6 +607,22 @@ final class AppModelTests: XCTestCase {
             "The explicit action owns the sign-in UI; it must not be a silent no-op."
         )
         XCTAssertTrue(gameCenter.reports.isEmpty, "A signed-out sync reports nothing.")
+    }
+
+    func testAnExplicitSignInMirrorsTheSavedProgress() async throws {
+        let gameCenter = RecordingGameCenter()
+        gameCenter.isAuthenticated = false
+        gameCenter.becomesAuthenticatedOnPresent = true
+        let harness = try makeHarness(Options(gameCenter: gameCenter))
+
+        await harness.model.presentGameCenterAchievements()
+
+        XCTAssertEqual(gameCenter.presentCalls, 1)
+        XCTAssertEqual(
+            gameCenter.reports.count,
+            1,
+            "After an explicit sign-in the saved progress must be mirrored immediately."
+        )
     }
 
     /// Opens a bucket and walks the manual hint chain to its auto-place. Level 1

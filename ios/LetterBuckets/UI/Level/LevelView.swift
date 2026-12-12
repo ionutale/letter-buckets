@@ -80,10 +80,10 @@ struct LevelView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("level.back")
-            .accessibilityLabel(String(localized: "Back"))
+            .accessibilityLabel(L10n.string("back"))
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(String(localized: "Level \(level)"))
+                Text(L10n.format("level_number", level))
                     .font(.nunito(12, weight: .heavy))
                     .foregroundStyle(Theme.inkSoft)
 
@@ -97,7 +97,7 @@ struct LevelView: View {
 
             Spacer(minLength: Theme.space2)
 
-            Text("\(doneCount)/3")
+            Text(L10n.format("levelDoneCountShort", doneCount))
                 .font(.nunito(15, weight: .heavy))
                 .monospacedDigit()
                 .foregroundStyle(Theme.inkSoft)
@@ -106,7 +106,7 @@ struct LevelView: View {
                 .background(Theme.paperDeep, in: Capsule())
                 .overlay(Capsule().strokeBorder(Theme.border, lineWidth: 2))
                 .accessibilityIdentifier("level.doneCount")
-                .accessibilityLabel(String(localized: "\(doneCount) of 3 words done"))
+                .accessibilityLabel(L10n.format("levelDoneCount", doneCount))
 
             Button(action: { model.setMuted(!model.isMuted) }) {
                 Image(systemName: model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
@@ -118,8 +118,8 @@ struct LevelView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("level.mute")
-            .accessibilityLabel(String(localized: "Sound"))
-            .accessibilityValue(model.isMuted ? String(localized: "Off") : String(localized: "On"))
+            .accessibilityLabel(L10n.string("sound"))
+            .accessibilityValue(L10n.string(model.isMuted ? "off" : "on"))
         }
     }
 
@@ -130,7 +130,7 @@ struct LevelView: View {
             Theme.paperDeep
 
             if let path = content?.plate {
-                ArtworkImage(url: model.assetURL(for: path))
+                ArtworkImage(url: model.assetURL(for: path), maxPixelSize: 1200)
             }
         }
         .aspectRatio(16.0 / 9.0, contentMode: .fit)
@@ -143,7 +143,7 @@ struct LevelView: View {
         .shadow(color: Theme.ink.opacity(0.10), radius: 6, x: 0, y: 3)
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("level.plate")
-        .accessibilityLabel(String(localized: "Level picture"))
+        .accessibilityLabel(L10n.string("levelPicture"))
     }
 
     // MARK: - Buckets
@@ -163,7 +163,7 @@ struct LevelView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Words"))
+        .accessibilityLabel(L10n.string("words"))
     }
 
     private func bucket(_ index: Int) -> Bucket {
@@ -182,7 +182,7 @@ struct LevelView: View {
 
     private var playAgainButton: some View {
         Button(action: { model.playAgain() }) {
-            Text("Play again")
+            Text(L10n.string("playAgain"))
                 .font(.nunito(19, weight: .black))
                 .foregroundStyle(Theme.cream)
                 .frame(maxWidth: 320, minHeight: 52)

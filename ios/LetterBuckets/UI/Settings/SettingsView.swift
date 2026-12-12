@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var showsDownloads = false
     @State private var showsAbout = false
     @State private var showsLicenses = false
+    @State private var showsHowToPlay = false
 
     var body: some View {
         ZStack {
@@ -24,14 +25,14 @@ struct SettingsView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: Theme.space3) {
-                        section("Language") {
+                        section(L10n.string("language")) {
                             LanguagePicker(
                                 selected: model.language,
                                 onSelect: { model.setLanguage($0) }
                             )
                         }
 
-                        section("Narrator") {
+                        section(L10n.string("voice_choice")) {
                             NarratorPicker(
                                 voices: model.narratorVoices,
                                 selected: model.progress.settings.voice,
@@ -44,22 +45,22 @@ struct SettingsView: View {
                             )
                         }
 
-                        section("Game mode") {
+                        section(L10n.string("mode")) {
                             ModePicker(
                                 selected: model.mode,
                                 onSelect: { model.setMode($0) }
                             )
                         }
 
-                        section("Sound") {
+                        section(L10n.string("sound")) {
                             sound
                         }
 
-                        section("Downloads") {
+                        section(L10n.string("downloads")) {
                             downloadAllRow
                         }
 
-                        section("For grown-ups") {
+                        section(L10n.string("for_grownups")) {
                             grownUps
                         }
                     }
@@ -80,6 +81,9 @@ struct SettingsView: View {
         .sheet(isPresented: $showsLicenses) {
             LicensesView()
         }
+        .sheet(isPresented: $showsHowToPlay) {
+            HowToPlayView()
+        }
     }
 
     // MARK: - Header
@@ -89,14 +93,15 @@ struct SettingsView: View {
             BackButton(identifier: "settings.back") { model.goBack() }
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("Settings")
+                Text(L10n.string("settings"))
                     .font(.nunito(24, weight: .black))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("settings.title")
 
-                Text("For grown-ups")
+                Text(L10n.string("for_grownups"))
                     .font(.nunito(12, weight: .bold))
                     .foregroundStyle(Theme.inkSoft)
             }
@@ -109,20 +114,20 @@ struct SettingsView: View {
 
     private var sound: some View {
         VStack(alignment: .leading, spacing: Theme.space3) {
-            Toggle(
-                "Sound",
-                isOn: Binding(
-                    get: { !model.isMuted },
-                    set: { model.setMuted(!$0) }
-                )
-            )
-            .font(.nunito(16, weight: .heavy))
+            Toggle(isOn: Binding(
+                get: { !model.isMuted },
+                set: { model.setMuted(!$0) }
+            )) {
+                Text(L10n.string("sound"))
+                    .font(.nunito(16, weight: .heavy))
+                    .foregroundStyle(Theme.ink)
+            }
             .tint(Theme.sage)
             .accessibilityIdentifier("settings.sound.toggle")
-            .accessibilityHint("Turns all music, voices and effects on or off.")
+            .accessibilityHint(L10n.string("soundToggleHint"))
 
             VolumeSlider(
-                title: "Music",
+                title: L10n.string("music"),
                 identifier: "settings.volume.music",
                 value: model.volumes.music,
                 onChange: { value in
@@ -133,7 +138,7 @@ struct SettingsView: View {
             )
 
             VolumeSlider(
-                title: "Voice",
+                title: L10n.string("voice"),
                 identifier: "settings.volume.voice",
                 value: model.volumes.voice,
                 onChange: { value in
@@ -144,7 +149,7 @@ struct SettingsView: View {
             )
 
             VolumeSlider(
-                title: "Sound effects",
+                title: L10n.string("sfx"),
                 identifier: "settings.volume.sfx",
                 value: model.volumes.sfx,
                 onChange: { value in
@@ -155,9 +160,10 @@ struct SettingsView: View {
             )
 
             if model.isMuted {
-                Text("Sound is off. Turn it back on to hear the words again.")
+                Text(L10n.string("soundOffNote"))
                     .font(.nunito(12, weight: .semibold))
                     .foregroundStyle(Theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -174,7 +180,7 @@ struct SettingsView: View {
                     .background(Theme.paper, in: Circle())
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Download all worlds")
+                    Text(L10n.string("downloadAllWorlds"))
                         .font(.nunito(16, weight: .heavy))
                         .foregroundStyle(Theme.ink)
 
@@ -201,27 +207,35 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.downloadAll")
-        .accessibilityLabel("Download all worlds, for grown-ups, \(downloadSummary)")
+        .accessibilityLabel(
+            L10n.format(
+                "labelValue",
+                L10n.string("downloadAllWorldsGrownups"),
+                downloadSummary
+            )
+        )
     }
 
     /// R31: a dismissed home card is recoverable here, so the row never hides a
     /// paused, failed or ready world behind an extra tap.
     private var downloadSummary: String {
-        let worldTwo = summary(for: .p2)
-        let worldThree = summary(for: .p3)
-        return "World 2: \(worldTwo). World 3: \(worldThree)."
+        L10n.format(
+            "downloadStatusSummary",
+            summary(for: .p2),
+            summary(for: .p3)
+        )
     }
 
     private func summary(for world: WorldID) -> String {
         switch model.packStatus(for: world) {
         case .ready:
-            "ready"
+            L10n.string("summaryReady")
         case .missing:
-            "needs preparing"
+            L10n.string("summaryNeedsPreparing")
         case .downloading:
-            "downloading"
+            L10n.string("summaryDownloading")
         case .failed:
-            "stopped"
+            L10n.string("summaryStopped")
         }
     }
 
@@ -240,13 +254,11 @@ struct SettingsView: View {
             )
 
             VStack(alignment: .leading, spacing: Theme.space2) {
-                Text("Reset progress")
+                Text(L10n.string("reset_progress"))
                     .font(.nunito(16, weight: .heavy))
                     .foregroundStyle(Theme.ink)
 
-                Text(
-                    "Hold for three seconds to clear this language's progress. Language, narrator, mode and sound stay."
-                )
+                Text(L10n.string("resetProgressHint"))
                 .font(.nunito(12, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
@@ -255,21 +267,21 @@ struct SettingsView: View {
             }
 
             linkRow(
-                title: "How to play",
+                title: L10n.string("how_to_play"),
                 systemImage: "hand.point.up.left.fill",
                 identifier: "settings.howToPlay",
-                action: { model.replayHowToPlay() }
+                action: { showsHowToPlay = true }
             )
 
             linkRow(
-                title: "About",
+                title: L10n.string("about"),
                 systemImage: "heart.text.square.fill",
                 identifier: "settings.about",
                 action: { showsAbout = true }
             )
 
             linkRow(
-                title: "Licenses",
+                title: L10n.string("licenses"),
                 systemImage: "doc.text.fill",
                 identifier: "settings.licenses",
                 action: { showsLicenses = true }
@@ -278,7 +290,7 @@ struct SettingsView: View {
     }
 
     private func linkRow(
-        title: LocalizedStringKey,
+        title: String,
         systemImage: String,
         identifier: String,
         action: @escaping () -> Void
@@ -316,7 +328,7 @@ struct SettingsView: View {
     // MARK: - Card
 
     private func section<Content: View>(
-        _ title: LocalizedStringKey,
+        _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: Theme.space3) {

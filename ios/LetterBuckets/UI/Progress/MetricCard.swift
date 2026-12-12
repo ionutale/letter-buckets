@@ -35,6 +35,6 @@ struct MetricCard: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier(identifier)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(L10n.format("labelValue", title, value))
     }
 }

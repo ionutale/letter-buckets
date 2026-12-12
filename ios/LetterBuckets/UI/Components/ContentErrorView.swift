@@ -13,10 +13,11 @@ struct ContentErrorView: View {
                 .foregroundStyle(Theme.ochre)
                 .accessibilityHidden(true)
 
-            Text("Content unavailable")
+            Text(L10n.string("contentUnavailable"))
                 .font(.nunito(26, weight: .bold))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             Text(error.message)
                 .font(.nunito(17))

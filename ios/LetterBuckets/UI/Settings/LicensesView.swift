@@ -35,7 +35,7 @@ struct LicensesView: View {
         HStack(spacing: Theme.space3) {
             BackButton(identifier: "licenses.back") { dismiss() }
 
-            Text("Licenses")
+            Text(L10n.string("licenses"))
                 .font(.nunito(24, weight: .black))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -46,22 +46,8 @@ struct LicensesView: View {
     }
 
     private var bodyText: String {
-        [
-            String(localized: "Letter Buckets code — MIT License."),
-            String(localized: "Nunito — SIL Open Font License 1.1."),
-            String(localized: "Illustrations — generated locally with FLUX.2-klein through mflux."),
-            String(
-                localized: "Word audio — generated locally with Qwen3-TTS (English, German and Italian), Piper (Romanian and Russian) and designed native Italian narrators."
-            ),
-            String(
-                localized: "Music and sound effects — generated locally with Stable Audio 3 and the studio's procedural effects."
-            ),
-            String(
-                localized: "Romanian voice — Gemini TTS for all 450 words. No MOSS or cloned reference recording is shipped."
-            ),
-            String(
-                localized: "All assets are generated once and included in the app or its optional world packs. There are no third-party runtime assets, accounts, analytics or tracking."
-            ),
-        ].joined(separator: "\n\n")
+        (1...7)
+            .map { L10n.string("licensesBody\($0)") }
+            .joined(separator: "\n\n")
     }
 }

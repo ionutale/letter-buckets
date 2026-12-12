@@ -36,6 +36,6 @@ struct WordCompleteCard: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("complete.word.\(index)")
         .accessibilityLabel(word)
-        .accessibilityHint(String(localized: "Hear the word"))
+        .accessibilityHint(L10n.string("hear_word"))
     }
 }

@@ -16,6 +16,6 @@ struct BackButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
-        .accessibilityLabel(String(localized: "Back"))
+        .accessibilityLabel(L10n.string("back"))
     }
 }

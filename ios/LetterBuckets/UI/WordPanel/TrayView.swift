@@ -44,7 +44,7 @@ struct TrayView: View {
             in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
         )
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Letter tiles"))
+        .accessibilityLabel(L10n.string("letter_tiles"))
     }
 
     private func tileView(_ tile: Tile) -> some View {
@@ -57,11 +57,11 @@ struct TrayView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("wordPanel.tile.\(tile.id)")
-        .accessibilityLabel(String(localized: "Letter \(tile.letter)"))
+        .accessibilityLabel(L10n.format("letter_label", tile.letter))
         .accessibilityValue(
             hintedID == tile.id
-                ? String(localized: "Hint")
-                : (selectedID == tile.id ? String(localized: "Selected") : "")
+                ? L10n.string("hint")
+                : (selectedID == tile.id ? L10n.string("selected") : "")
         )
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onSelect(tile) }

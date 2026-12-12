@@ -18,6 +18,8 @@ struct BucketView: View {
     let color: Color
     var onTap: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: Theme.space2) {
@@ -79,13 +81,13 @@ struct BucketView: View {
                     .accessibilityHidden(true)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: status)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: status)
     }
 
     @ViewBuilder
     private var clue: some View {
         if status != .closed, let clueURL {
-            ArtworkImage(url: clueURL)
+            ArtworkImage(url: clueURL, maxPixelSize: 170)
                 .frame(width: 54, height: 54)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(
@@ -140,22 +142,22 @@ struct BucketView: View {
         if status == .done, let word, !word.isEmpty {
             return word
         }
-        return String(localized: "Word \(number)")
+        return L10n.format("wordNumber", number)
     }
 
     private var statusTitle: String {
         switch status {
-        case .closed: String(localized: "Closed")
-        case .open: String(localized: "Open")
-        case .done: String(localized: "Done")
+        case .closed: L10n.string("bucketClosed")
+        case .open: L10n.string("bucketOpen")
+        case .done: L10n.string("level_done")
         }
     }
 
     private var accessibilityLabel: String {
         if status == .done, let word, !word.isEmpty {
-            return String(localized: "Bucket \(number), done, \(word)")
+            return L10n.format("bucketDone", number, word)
         }
-        return String(localized: "Bucket \(number)")
+        return L10n.format("bucketNumber", number)
     }
 }
 

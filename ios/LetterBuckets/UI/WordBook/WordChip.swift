@@ -44,8 +44,8 @@ struct WordChip: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("wordBook.word.\(level).\(wordIndex)")
-            .accessibilityLabel(String(localized: "Hear \(word)"))
-            .accessibilityHint(String(localized: "Plays the word"))
+            .accessibilityLabel(L10n.format("hear_word_named", word))
+            .accessibilityHint(L10n.string("wordBookPlays"))
         } else {
             Text("?")
                 .font(.nunito(18, weight: .black))
@@ -64,14 +64,14 @@ struct WordChip: View {
                 )
                 .accessibilityElement(children: .ignore)
                 .accessibilityIdentifier("wordBook.locked.\(level).\(wordIndex)")
-                .accessibilityLabel(String(localized: "Word locked, level \(level)"))
+                .accessibilityLabel(L10n.format("word_locked", level))
         }
     }
 
     private var thumbnail: some View {
         ZStack {
             Theme.paperDeep
-            ArtworkImage(url: clueURL)
+            ArtworkImage(url: clueURL, maxPixelSize: 66)
         }
         .frame(width: 22, height: 22)
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))

@@ -60,8 +60,8 @@ struct LevelCompleteView: View {
 
     private var titleText: String {
         state.isFinal
-            ? String(localized: "You did it!")
-            : String(localized: "Level complete!")
+            ? L10n.string("you_did_it")
+            : L10n.string("level_complete")
     }
 
     private var title: some View {
@@ -73,7 +73,7 @@ struct LevelCompleteView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($headingFocused)
 
-            Text(String(localized: "Level \(state.level)"))
+            Text(L10n.format("level_number", state.level))
                 .font(.nunito(14, weight: .heavy))
                 .foregroundStyle(Theme.inkSoft)
         }
@@ -91,18 +91,18 @@ struct LevelCompleteView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("complete.words")
-        .accessibilityLabel(String(localized: "The words you made"))
+        .accessibilityLabel(L10n.string("wordsYouMade"))
     }
 
     // MARK: - Actions
 
     private var primaryTitle: String {
         if state.isFinal {
-            return String(localized: "Word Book")
+            return L10n.string("word_book")
         }
         return state.level >= ProgressRules.maxLevel
-            ? String(localized: "Next world")
-            : String(localized: "Next level")
+            ? L10n.string("nextWorld")
+            : L10n.string("next_level")
     }
 
     private var actions: some View {
@@ -119,7 +119,7 @@ struct LevelCompleteView: View {
             .accessibilityIdentifier("complete.next")
 
             Button(action: { model.dismissLevelComplete() }) {
-                Text(String(localized: "Back to levels"))
+                Text(L10n.string("back_to_levels"))
                     .font(.nunito(17, weight: .heavy))
                     .foregroundStyle(Theme.ink)
                     .frame(maxWidth: 320, minHeight: 48)
@@ -156,7 +156,7 @@ private struct ChapterStampView: View {
             Image(systemName: "star.fill")
                 .font(.system(size: 18, weight: .bold))
 
-            Text(String(localized: "Chapter \(chapter)"))
+            Text(L10n.format("chapter_n", chapter))
                 .font(.nunito(17, weight: .black))
                 .kerning(0.6)
         }
@@ -177,6 +177,6 @@ private struct ChapterStampView: View {
         .onAppear { landed = true }
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("complete.stamp")
-        .accessibilityLabel(String(localized: "Chapter \(chapter) stamp"))
+        .accessibilityLabel(L10n.format("chapterStampLabel", chapter))
     }
 }

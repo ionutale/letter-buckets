@@ -68,7 +68,7 @@ struct HomeView: View {
 
     private var header: some View {
         HStack(spacing: Theme.space2) {
-            Text("Letter Buckets")
+            Text(L10n.string("app_name"))
                 .font(.nunito(20, weight: .black))
                 .foregroundStyle(Theme.inkSoft)
                 .lineLimit(1)
@@ -89,7 +89,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.language")
-            .accessibilityLabel("Language, \(model.language.nativeName)")
+            .accessibilityLabel(L10n.format("languageNamed", model.language.nativeName))
 
             Button(action: { model.openSettings() }) {
                 Image(systemName: "gearshape.fill")
@@ -101,7 +101,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.settings")
-            .accessibilityLabel("Settings")
+            .accessibilityLabel(L10n.string("settings"))
         }
     }
 
@@ -120,10 +120,14 @@ struct HomeView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
-                "Chapter stamps, \(model.chapterStamps.count) of \(ProgressRules.chapterCount)"
+                L10n.format(
+                    "chapterStamps",
+                    model.chapterStamps.count,
+                    ProgressRules.chapterCount
+                )
             )
 
-            Text("Chapter \(model.currentChapter)")
+            Text(L10n.format("chapter_n", model.currentChapter))
                 .font(.nunito(12, weight: .bold))
                 .foregroundStyle(Theme.inkSoft)
 
@@ -140,9 +144,9 @@ struct HomeView: View {
 
     private var modeTitle: String {
         switch model.mode {
-        case .easy: "Easy"
-        case .medium: "Medium"
-        case .hard: "Hard"
+        case .easy: L10n.string("mode_easy")
+        case .medium: L10n.string("mode_medium")
+        case .hard: L10n.string("mode_hard")
         }
     }
 }

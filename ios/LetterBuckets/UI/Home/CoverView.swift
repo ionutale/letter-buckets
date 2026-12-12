@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 
 /// The paper cover: three fanned clue cards for the current level, the bucket
 /// mascot below them, the tagline and the one big Play action.
@@ -17,10 +18,11 @@ struct CoverView: View {
         VStack(spacing: Theme.space3) {
             stage
 
-            Text("Gentle word games for little ones")
+            Text(L10n.string("tagline"))
                 .font(.nunito(15, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             playButton
         }
@@ -112,11 +114,13 @@ struct CoverView: View {
     private var playButton: some View {
         Button(action: onPlay) {
             VStack(spacing: 1) {
-                Text("Play")
+                Text(L10n.string("play"))
                     .font(.nunito(24, weight: .black))
-                Text("Level \(level) · \(theme)")
+                Text(L10n.format("levelTheme", level, theme))
                     .font(.nunito(12, weight: .bold))
                     .opacity(0.92)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .foregroundStyle(Theme.cream)
             .frame(maxWidth: 300, minHeight: 64)
@@ -126,7 +130,7 @@ struct CoverView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home.play")
-        .accessibilityLabel("Play, Level \(level), \(theme)")
+        .accessibilityLabel(L10n.format("playLevel", level, theme))
     }
 }
 
@@ -208,9 +212,11 @@ private struct BucketBodyShape: Shape {
 // MARK: - Artwork
 
 /// One local clue image with a paper placeholder. Loads on appearance and
-/// caches the decoded image by URL, so the cover can be rebuilt cheaply.
+/// caches the downsampled image by URL and target size, so the cover can be
+/// rebuilt cheaply without keeping a full-resolution pair of pixels per card.
 struct ArtworkImage: View {
     let url: URL?
+    var maxPixelSize: CGFloat = 320
 
     @State private var image: UIImage?
 
@@ -230,32 +236,60 @@ struct ArtworkImage: View {
     }
 
     private func load() {
-        image = url.flatMap { ArtworkCache.shared.image(for: $0) }
+        image = url.flatMap {
+            ArtworkCache.shared.image(for: $0, maxPixelSize: maxPixelSize)
+        }
     }
 }
 
 /// A deliberately small, bounded cache: 24 MB is enough for a screenful of
 /// clues and stops repeated disk reads while the home is on screen.
+///
+/// Images are decoded through ImageIO at the caller's target size. The Word
+/// Book's 150 chips and the album's 50 slots never need full-size pixels, and a
+/// thumbnail costs a fraction of the memory of the source art.
 @MainActor
 final class ArtworkCache {
     static let shared = ArtworkCache()
 
-    private let cache = NSCache<NSURL, UIImage>()
+    private let cache = NSCache<NSString, UIImage>()
 
     private init() {
         cache.totalCostLimit = 24 * 1024 * 1024
     }
 
-    func image(for url: URL) -> UIImage? {
-        let key = url as NSURL
+    func image(for url: URL, maxPixelSize: CGFloat = 320) -> UIImage? {
+        let pixelSize = max(1, Int(maxPixelSize.rounded(.up)))
+        let key = "\(url.path)#\(pixelSize)" as NSString
         if let cached = cache.object(forKey: key) {
             return cached
         }
-        guard let image = UIImage(contentsOfFile: url.path) else {
+
+        guard let image = Self.downsample(url: url, maxPixelSize: pixelSize) else {
             return nil
         }
         let cost = Int(image.size.width * image.size.height * 4)
         cache.setObject(image, forKey: key, cost: cost)
         return image
+    }
+
+    private static func downsample(url: URL, maxPixelSize: Int) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+            return nil
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+            kCGImageSourceShouldCacheImmediately: true
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(
+            source,
+            0,
+            options as CFDictionary
+        ) else {
+            return nil
+        }
+        return UIImage(cgImage: image)
     }
 }

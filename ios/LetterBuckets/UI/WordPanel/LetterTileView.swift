@@ -24,7 +24,7 @@ struct LetterTileView: View {
                 .strokeBorder(borderColor, lineWidth: selected || hinted ? 3 : 2)
 
             Text(letter)
-                .font(.nunito(28, weight: .black))
+                .font(.tileNunito(28, weight: .black))
                 .foregroundStyle(Theme.ink)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)

@@ -20,29 +20,29 @@ struct ShelfView: View {
         HStack(spacing: 0) {
             item(
                 id: "home.levels",
-                title: "Levels",
-                detail: "Level \(level)",
+                title: L10n.string("levels"),
+                detail: L10n.format("level_number", level),
                 systemImage: "map",
                 action: onLevels
             )
             item(
                 id: "home.words",
-                title: "Word Book",
-                detail: "\(words) of \(wordsTotal) words",
+                title: L10n.string("word_book"),
+                detail: L10n.format("wordsProgress", words, wordsTotal),
                 systemImage: "book.closed",
                 action: onWords
             )
             item(
                 id: "home.album",
-                title: "Album",
-                detail: "\(stickers) of \(stickersTotal) stickers",
+                title: L10n.string("album"),
+                detail: L10n.format("stickersProgress", stickers, stickersTotal),
                 systemImage: "bookmark",
                 action: onAlbum
             )
             item(
                 id: "home.progress",
-                title: "Progress",
-                detail: "Accuracy \(accuracy)%",
+                title: L10n.string("progress"),
+                detail: L10n.format("accuracyDetail", accuracy),
                 systemImage: "chart.bar",
                 action: onProgress
             )
@@ -84,6 +84,6 @@ struct ShelfView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
-        .accessibilityLabel("\(title), \(detail)")
+        .accessibilityLabel(L10n.format("labelValue", title, detail))
     }
 }

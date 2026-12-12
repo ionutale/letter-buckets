@@ -101,10 +101,7 @@ enum ContentError: Error, Equatable {
 
     /// Short, calm copy for the error screen.
     var message: String {
-        switch self {
-        case .missingContent, .unreadableContent, .invalidContent:
-            "The built-in content is missing or damaged. Reinstall Letter Buckets to restore it."
-        }
+        L10n.string("contentErrorMessage")
     }
 
     /// Technical context for Debug builds and support reports.

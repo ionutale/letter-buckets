@@ -55,11 +55,11 @@ struct ProgressScreenView: View {
         HStack(spacing: Theme.space3) {
             BackButton(identifier: "progress.back") { model.goBack() }
 
-            Text(String(localized: "Progress"))
+            Text(L10n.string("progress"))
                 .font(.nunito(24, weight: .black))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: Theme.space2)
@@ -83,22 +83,22 @@ struct ProgressScreenView: View {
             LazyVGrid(columns: columns, spacing: Theme.space3) {
                 MetricCard(
                     value: "\(metrics.wordsCompleted)",
-                    title: String(localized: "Words completed"),
+                    title: L10n.string("words_correct"),
                     identifier: "progress.words"
                 )
                 MetricCard(
                     value: "\(metrics.wordsFirstTry)",
-                    title: String(localized: "First try"),
+                    title: L10n.string("words_first_try"),
                     identifier: "progress.firstTry"
                 )
                 MetricCard(
                     value: "\(metrics.wordsWithMistakes)",
-                    title: String(localized: "With mistakes"),
+                    title: L10n.string("words_with_mistakes"),
                     identifier: "progress.mistakes"
                 )
                 MetricCard(
-                    value: "\(model.accuracy)%",
-                    title: String(localized: "Accuracy"),
+                    value: L10n.format("percent", model.accuracy),
+                    title: L10n.string("accuracy"),
                     accent: true,
                     identifier: "progress.accuracy"
                 )
@@ -106,12 +106,12 @@ struct ProgressScreenView: View {
 
             HStack(spacing: Theme.space3) {
                 letterStat(
-                    title: String(localized: "Correct letters"),
+                    title: L10n.string("correct_letters"),
                     value: metrics.correctPlacements,
                     identifier: "progress.correctLetters"
                 )
                 letterStat(
-                    title: String(localized: "Wrong letters"),
+                    title: L10n.string("wrong_letters"),
                     value: metrics.wrongPlacements,
                     identifier: "progress.wrongLetters"
                 )
@@ -148,12 +148,12 @@ struct ProgressScreenView: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier(identifier)
-        .accessibilityLabel("\(title), \(value)")
+        .accessibilityLabel(L10n.format("labelValue", title, "\(value)"))
     }
 
     private var chapters: some View {
         VStack(alignment: .leading, spacing: Theme.space2) {
-            Text(String(localized: "By chapter"))
+            Text(L10n.string("per_chapter"))
                 .font(.nunito(17, weight: .heavy))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -173,7 +173,7 @@ struct ProgressScreenView: View {
                 Text(model.chapterName(chapter))
                     .font(.nunito(14, weight: .heavy))
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
 
                 Spacer(minLength: 4)
@@ -186,11 +186,11 @@ struct ProgressScreenView: View {
             }
 
             LazyVGrid(columns: statColumns, alignment: .leading, spacing: 2) {
-                chapterStat(String(localized: "Words completed"), stats.wordsCompleted)
-                chapterStat(String(localized: "First try"), stats.wordsFirstTry)
-                chapterStat(String(localized: "With mistakes"), stats.wordsWithMistakes)
-                chapterStat(String(localized: "Correct letters"), stats.correctPlacements)
-                chapterStat(String(localized: "Wrong letters"), stats.wrongPlacements)
+                chapterStat(L10n.string("words_correct"), stats.wordsCompleted)
+                chapterStat(L10n.string("words_first_try"), stats.wordsFirstTry)
+                chapterStat(L10n.string("words_with_mistakes"), stats.wordsWithMistakes)
+                chapterStat(L10n.string("correct_letters"), stats.correctPlacements)
+                chapterStat(L10n.string("wrong_letters"), stats.wrongPlacements)
             }
         }
         .padding(Theme.space3)
@@ -234,7 +234,7 @@ struct ProgressScreenView: View {
                 .font(.system(size: 34, weight: .bold))
                 .foregroundStyle(Theme.inkSoft.opacity(0.7))
 
-            Text("No words completed yet.")
+            Text(L10n.string("no_progress_yet"))
                 .font(.nunito(17, weight: .bold))
                 .foregroundStyle(Theme.inkSoft)
                 .multilineTextAlignment(.center)

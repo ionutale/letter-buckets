@@ -14,9 +14,9 @@ struct LevelGrid: View {
 
         var title: String {
             switch self {
-            case .done: String(localized: "Done")
-            case .current: String(localized: "Current")
-            case .locked: String(localized: "Locked")
+            case .done: L10n.string("level_done")
+            case .current: L10n.string("level_current")
+            case .locked: L10n.string("level_locked")
             }
         }
     }
@@ -72,7 +72,7 @@ struct LevelGrid: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("map.level.\(level)")
-        .accessibilityLabel(String(localized: "Level \(level), \(theme(level))"))
+        .accessibilityLabel(L10n.format("levelNamed", level, theme(level)))
         .accessibilityValue(state.title)
     }
 
@@ -101,7 +101,7 @@ struct LevelGrid: View {
                 .foregroundStyle(Theme.gold)
                 .accessibilityHidden(true)
         case .current:
-            Text("Now")
+            Text(L10n.string("level_current"))
                 .font(.nunito(9, weight: .heavy))
                 .foregroundStyle(Theme.cream)
                 .padding(.horizontal, 7)

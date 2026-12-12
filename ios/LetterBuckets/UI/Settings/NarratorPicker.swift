@@ -20,7 +20,7 @@ struct NarratorPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.space2) {
-            Text("Narrator, \(selectedVoice?.name ?? "")")
+            Text(L10n.format("narratorCurrent", selectedVoice?.name ?? ""))
                 .font(.nunito(13, weight: .bold))
                 .foregroundStyle(Theme.inkSoft)
                 .accessibilityIdentifier("settings.narrator.current")
@@ -34,21 +34,23 @@ struct NarratorPicker: View {
                 .foregroundStyle(Theme.inkSoft)
                 .accessibilityIdentifier("settings.narrator.preview")
 
-            Text("Tap a voice to hear it.")
+            Text(L10n.string("narratorTapPreview"))
                 .font(.nunito(11, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft.opacity(0.85))
+                .fixedSize(horizontal: false, vertical: true)
 
-            Text("Used for Italian words.")
+            Text(L10n.string("narratorUsedForItalian"))
                 .font(.nunito(11, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft.opacity(0.85))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var previewText: String {
         if let previewedName {
-            return "Previewing \(previewedName)."
+            return L10n.format("narratorPreviewing", previewedName)
         }
-        return "Tap a voice to hear its preview."
+        return L10n.string("narratorTapPreview")
     }
 
     private func row(_ voice: Voice) -> some View {
@@ -81,7 +83,7 @@ struct NarratorPicker: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("settings.narrator.\(voice.id)")
             .accessibilityLabel(voice.name)
-            .accessibilityValue(isSelected ? "Selected" : "Not selected")
+            .accessibilityValue(L10n.string(isSelected ? "selected" : "notSelected"))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
 
             Button {
@@ -95,7 +97,7 @@ struct NarratorPicker: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("settings.narrator.\(voice.id).preview")
-            .accessibilityLabel("Preview \(voice.name)")
+            .accessibilityLabel(L10n.format("previewVoice", voice.name))
         }
         .frame(minHeight: 52)
         .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))

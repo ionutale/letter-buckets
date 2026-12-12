@@ -19,9 +19,10 @@ struct LanguagePicker: View {
                 }
             }
 
-            Text("Each language keeps its own progress.")
+            Text(L10n.string("languageKeepsProgress"))
                 .font(.nunito(12, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -55,7 +56,7 @@ struct LanguagePicker: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.language.\(language.rawValue)")
         .accessibilityLabel(language.nativeName)
-        .accessibilityValue(isSelected ? "Selected" : "Not selected")
+        .accessibilityValue(L10n.string(isSelected ? "selected" : "notSelected"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
