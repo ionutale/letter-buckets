@@ -222,6 +222,79 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(harness.model.session)
     }
 
+    // MARK: - Completion next action
+
+    func testNextLevelIsTheNextLevelInTheWorld() throws {
+        let harness = try makeHarness()
+
+        XCTAssertEqual(
+            harness.model.nextAction(for: LevelCompleteState(world: .p1, level: 1)),
+            .nextLevel(2)
+        )
+    }
+
+    /// Level 50 of world 1 unlocks world 2. Without its pack the primary action
+    /// must open the preparation card and start the download, not a map over
+    /// missing art and not a level screen.
+    func testLevelFiftyPreparesAnUnreadyNextWorld() throws {
+        let harness = try makeHarness()
+        for level in 1...ProgressRules.maxLevel {
+            harness.progress.markLevelComplete(level: level, world: .p1, language: .en)
+        }
+        XCTAssertEqual(harness.model.availability(of: .p2), .needsDownload)
+
+        let state = LevelCompleteState(world: .p1, level: 50)
+        XCTAssertEqual(harness.model.nextAction(for: state), .prepareWorld(.p2))
+
+        harness.model.openLevel(50)
+        harness.model.levelComplete = state
+        harness.model.advanceLevelComplete()
+
+        XCTAssertNil(harness.model.levelComplete)
+        XCTAssertEqual(harness.model.downloadCardWorld, .p2)
+        XCTAssertEqual(
+            harness.model.route,
+            .level(world: .p1, level: 50),
+            "The card is presented over the finished level."
+        )
+    }
+
+    /// With world 2 ready, Next opens its level 1 directly.
+    func testLevelFiftyOpensTheReadyNextWorldsFirstLevel() throws {
+        let pack = PackLocation(world: .p2, language: .en, voice: "default")
+        let harness = try makeHarness(Options(readyPack: pack))
+        for level in 1...ProgressRules.maxLevel {
+            harness.progress.markLevelComplete(level: level, world: .p1, language: .en)
+        }
+        XCTAssertEqual(harness.model.availability(of: .p2), .ready)
+
+        let state = LevelCompleteState(world: .p1, level: 50)
+        XCTAssertEqual(harness.model.nextAction(for: state), .nextWorld(.p2))
+
+        harness.model.openLevel(50)
+        harness.model.levelComplete = state
+        harness.model.advanceLevelComplete()
+
+        XCTAssertEqual(harness.model.activeWorld, .p2)
+        XCTAssertEqual(harness.model.route, .level(world: .p2, level: 1))
+        XCTAssertNotNil(harness.model.session)
+    }
+
+    /// World 3's level 50 is the end of the content: the primary action is the
+    /// Word Book.
+    func testWorldThreeLevelFiftyOpensTheWordBook() throws {
+        let harness = try makeHarness()
+        let state = LevelCompleteState(world: .p3, level: 50)
+
+        XCTAssertEqual(harness.model.nextAction(for: state), .wordBook)
+
+        harness.model.levelComplete = state
+        harness.model.advanceLevelComplete()
+
+        XCTAssertNil(harness.model.levelComplete)
+        XCTAssertEqual(harness.model.route, .wordBook)
+    }
+
     /// A bucket tap only prepares the word panel; the panel is Task 12's screen.
     /// The idle hint chain must stay paused until that panel mounts, otherwise a
     /// 10 s auto-place could complete a word and write progress behind a level

@@ -57,6 +57,11 @@ struct RootView: View {
                 }
             }
 
+            if let state = model.levelComplete {
+                LevelCompleteView(model: model, state: state)
+                    .transition(.opacity)
+            }
+
             if let world = model.downloadCardWorld {
                 downloadOverlay(for: world)
             }

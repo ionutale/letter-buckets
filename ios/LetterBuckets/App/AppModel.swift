@@ -31,11 +31,18 @@ final class AppModel: ObservableObject {
     /// Task 12 opens the word panel by setting this. `nil` means closed.
     @Published var wordPanel: WordPanelState?
 
-    /// Task 13 shows the level-complete overlay by setting this.
+    /// Task 13 shows the level-complete overlay by setting this. Only a fresh
+    /// third-word completion fills it (R38); a level restored with its words
+    /// done stays on the level screen with Play again.
     @Published var levelComplete: LevelCompleteState?
 
     /// The world whose preparation/download card is on screen.
     @Published private(set) var downloadCardWorld: WorldID?
+
+    /// A completion that happened while the word panel was still open. The
+    /// overlay waits for the panel to close, matching the web (the panel is a
+    /// full-screen cover above the route, so the overlay cannot be visible yet).
+    private var pendingLevelComplete: LevelCompleteState?
 
     private var cancellables: Set<AnyCancellable> = []
     /// The idle hint cadence for sessions this model creates. Production waits
@@ -267,6 +274,7 @@ final class AppModel: ObservableObject {
         audio.stopVoice()
         wordPanel = nil
         levelComplete = nil
+        pendingLevelComplete = nil
         session = makeSession(level: level, world: activeWorld)
         route = .level(world: activeWorld, level: level)
     }
@@ -342,6 +350,7 @@ final class AppModel: ObservableObject {
         session = nil
         wordPanel = nil
         levelComplete = nil
+        pendingLevelComplete = nil
     }
 
     // MARK: - Level screen
@@ -381,6 +390,7 @@ final class AppModel: ObservableObject {
         audio.stopVoice()
         wordPanel = nil
         levelComplete = nil
+        pendingLevelComplete = nil
         progress.playAgain(level: current.level, world: activeWorld, language: language)
         session = makeSession(level: current.level, world: activeWorld)
     }
@@ -390,10 +400,18 @@ final class AppModel: ObservableObject {
     /// The panel's close action. The cover dismisses by clearing the carrier,
     /// so close is always `closeWord()` + `wordPanel = nil` — never `goBack()`,
     /// which would leave the level and drop the session.
+    ///
+    /// A level finished in this visit is deferred while the panel is open, so
+    /// closing the panel is the moment its overlay appears (the web shows the
+    /// card only once `openIndex == nil`).
     func closeWordPanel() {
         session?.closeWord()
         audio.stopVoice()
         wordPanel = nil
+        if let pendingLevelComplete {
+            self.pendingLevelComplete = nil
+            levelComplete = pendingLevelComplete
+        }
     }
 
     /// The panel's speaker button. The clip path lives in `WordContent.audio`,
@@ -441,6 +459,126 @@ final class AppModel: ObservableObject {
     /// Dismisses coach step 1 or 2. “How to play” in Settings resets the flag.
     func dismissCoach() {
         progress.setCoachDone(true)
+    }
+
+    // MARK: - Completion
+
+    /// The primary action after a level. The next level inside the world, or —
+    /// on the last level — the next world when its pack is ready, its
+    /// preparation card when it is not, and the Word Book after world 3.
+    func nextAction(for state: LevelCompleteState) -> CompletionAction {
+        if state.level < ProgressRules.maxLevel {
+            return .nextLevel(state.level + 1)
+        }
+
+        switch state.world {
+        case .p1:
+            return nextWorldAction(.p2)
+        case .p2:
+            return nextWorldAction(.p3)
+        case .p3:
+            return .wordBook
+        }
+    }
+
+    private func nextWorldAction(_ world: WorldID) -> CompletionAction {
+        availability(of: world) == .ready ? .nextWorld(world) : .prepareWorld(world)
+    }
+
+    /// The overlay's primary action. Every route funnels through the existing
+    /// readiness gates, so a level-50 jump never opens a map over missing art.
+    /// The completion marks are already in the save; nothing here writes them
+    /// again.
+    func advanceLevelComplete() {
+        guard let state = levelComplete else { return }
+        levelComplete = nil
+
+        switch nextAction(for: state) {
+        case let .nextLevel(next):
+            openLevel(next)
+
+        case let .nextWorld(world):
+            openWorld(world)
+            if activeWorld == world {
+                openLevel(1)
+            }
+
+        case let .prepareWorld(world):
+            // RootView draws the card above the level; starting the download
+            // here matches the web's post-completion "queue the next package".
+            downloadCardWorld = world
+            Task { [weak self] in
+                await self?.ensureWorldReady(world)
+            }
+
+        case .wordBook:
+            openWordBook()
+        }
+    }
+
+    /// The overlay's secondary action: back to the map, like the web's
+    /// “Back to levels”. The level is left through the same readiness gate as
+    /// Play, so a world whose pack vanished shows its preparation card.
+    func dismissLevelComplete() {
+        levelComplete = nil
+        goBack()
+    }
+
+    /// Plays one of the three solved words from the completion card. The clip
+    /// is resolved from the level content, not from the (now closed) session.
+    func hearCompletedWord(_ wordIndex: Int, of state: LevelCompleteState) {
+        guard
+            let level = content.level(
+                world: state.world,
+                language: language,
+                level: state.level
+            ),
+            level.words.indices.contains(wordIndex)
+        else { return }
+
+        audio.playVoice(
+            language: language,
+            voice: progress.settings.voice,
+            word: level.words[wordIndex]
+        )
+    }
+
+    /// A fresh third-word completion (never a restored level): the level marks
+    /// are already written by the session callbacks, so this only plays the
+    /// level cue and assembles the overlay's presentation data.
+    private func handleLevelComplete(
+        level: Int,
+        world: WorldID,
+        badgesBefore: [Badge]
+    ) {
+        audio.playSFX("level-complete")
+
+        let chapter = ProgressRules.chapter(for: level)
+        let levelContent = content.level(world: world, language: language, level: level)
+        let badgesAfter = progress.badges(
+            chapter: chapter,
+            world: world,
+            language: language
+        )
+        let stamp = level % ProgressRules.levelsPerChapter == 0
+            ? level / ProgressRules.levelsPerChapter
+            : nil
+
+        let state = LevelCompleteState(
+            world: world,
+            level: level,
+            words: levelContent?.words.map(\.word) ?? [],
+            stickerPath: levelContent?.sticker,
+            stamp: stamp,
+            badges: progress.newlyEarnedBadges(before: badgesBefore, after: badgesAfter),
+            isFinal: world == .p3 && level == ProgressRules.maxLevel
+        )
+
+        if wordPanel == nil {
+            levelComplete = state
+        } else {
+            pendingLevelComplete = state
+        }
     }
 
     // MARK: - Downloads
@@ -491,6 +629,7 @@ final class AppModel: ObservableObject {
         session = nil
         wordPanel = nil
         levelComplete = nil
+        pendingLevelComplete = nil
         downloadCardWorld = nil
         route = .home
     }
@@ -514,6 +653,15 @@ final class AppModel: ObservableObject {
             progress: progress.worldProgress(world: world, language: language)
         )
 
+        // The overlay reports only badges this level just completed. Badges are
+        // chapter-wide and are written at level completion, so the snapshot
+        // taken when the session opens is the "before" state for its callback.
+        let badgesBefore = progress.badges(
+            chapter: ProgressRules.chapter(for: level),
+            world: world,
+            language: language
+        )
+
         session.onAttempt = { [weak self] level, wordIndex, correct in
             self?.progress.recordAttempt(
                 level: level,
@@ -533,10 +681,16 @@ final class AppModel: ObservableObject {
             )
         }
         session.onLevelComplete = { [weak self] level in
-            self?.progress.markLevelComplete(
+            guard let self else { return }
+            self.progress.markLevelComplete(
                 level: level,
                 world: world,
                 language: language
+            )
+            self.handleLevelComplete(
+                level: level,
+                world: world,
+                badgesBefore: badgesBefore
             )
         }
         session.canRequestHint = { [weak self] in
@@ -607,8 +761,10 @@ extension AppModel {
     /// 1–40 so the map opens on chapter 5, whose tab starts off screen.
     /// `.hardHints` selects Hard mode and dismisses the coach so a spent manual
     /// hint is visible as 5 → 4. `.twoGapLevel` clears levels 1–4 and opens
-    /// level 5, whose words hide two letters. All of them use the isolated save
-    /// and the offline pack client.
+    /// level 5, whose words hide two letters. `.chapterTen` finishes levels 1–9
+    /// cleanly and without hints and opens level 10, so its overlay can prove
+    /// the chapter stamp and the four new badges. All of them use the isolated
+    /// save and the offline pack client.
     ///
     /// `hintInterval` is the idle hint cadence for every session the model
     /// creates. 8 s keeps the chain shorter than production without racing an
@@ -655,6 +811,19 @@ extension AppModel {
                 progress.markLevelComplete(level: level, world: .p1, language: .en)
             }
             progress.setCoachDone(true)
+        case .chapterTen:
+            for level in 1...9 {
+                for wordIndex in 0..<ProgressRules.wordsPerLevel {
+                    progress.markWordComplete(
+                        level: level,
+                        wordIndex: wordIndex,
+                        world: .p1,
+                        language: .en
+                    )
+                }
+                progress.markLevelComplete(level: level, world: .p1, language: .en)
+            }
+            progress.setCoachDone(true)
         case .clean:
             break
         }
@@ -696,6 +865,9 @@ extension AppModel {
         case .twoGapLevel:
             model.openLevelMap()
             model.openLevel(5)
+        case .chapterTen:
+            model.openLevelMap()
+            model.openLevel(10)
         case .hardHints, .clean:
             break
         }
@@ -732,6 +904,10 @@ enum UITestScenario: Equatable {
     /// Levels 1–4 cleared; level 5 is open, whose words hide two letters so a
     /// wrong drag has a second empty gap to prove itself against.
     case twoGapLevel
+    /// Levels 1–9 finished cleanly and without hints, with level 10 open. Its
+    /// completion closes chapter 1: the overlay must show the stamp and the
+    /// four newly earned chapter badges without nine levels of hand play.
+    case chapterTen
 }
 
 /// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`
@@ -744,10 +920,30 @@ struct WordPanelState: Equatable, Identifiable {
     var id: String { "\(level):\(wordIndex)" }
 }
 
-/// Data carrier for the Task 13 level-complete overlay.
+/// Data carrier for the Task 13 level-complete overlay. It is filled only by a
+/// fresh third-word completion; a level restored as finished never creates one.
 struct LevelCompleteState: Equatable {
     var world: WorldID
     var level: Int
+    /// The level's three words, in bucket order.
+    var words: [String] = []
+    /// The export-relative sticker path, resolved through `assetURL`.
+    var stickerPath: String?
+    /// 1…5 when the level closes a chapter (10/20/30/40/50), otherwise `nil`.
+    var stamp: Int?
+    /// Badges this completion earned for the chapter, in `Badge.order`.
+    var badges: [Badge] = []
+    /// World 3's level 50: the primary action is the Word Book.
+    var isFinal = false
+}
+
+/// The primary action after a level. `.nextWorld` is only chosen when the
+/// world's pack is already on the device; otherwise the card prepares it.
+enum CompletionAction: Equatable {
+    case nextLevel(Int)
+    case nextWorld(WorldID)
+    case prepareWorld(WorldID)
+    case wordBook
 }
 
 /// The Game Center seam. Task 16 adds `GameCenterService` and conforms it to
