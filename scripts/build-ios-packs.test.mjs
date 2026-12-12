@@ -210,6 +210,51 @@ describe('build-ios-packs', () => {
 		);
 	});
 
+	it('scopes --only to the selected pack and preserves the rest', () => {
+		const scoped = join(temp, 'scoped');
+		mkdirSync(scoped, { recursive: true });
+		writeFileSync(join(scoped, 'notes.txt'), 'keep me');
+
+		const first = runPacks(['--out', scoped, '--only', 'p2/en/default']);
+		assert.equal(first.status, 0, first.stderr);
+		const firstManifest = readFileSync(join(scoped, 'v1/p2/en/default/manifest.json'), 'utf8');
+
+		const second = runPacks(['--out', scoped, '--only', 'p3/it/chiara']);
+		assert.equal(second.status, 0, second.stderr);
+
+		assert.ok(
+			existsSync(join(scoped, 'v1/p2/en/default/manifest.json')),
+			'the first pack survives a second --only build'
+		);
+		assert.equal(
+			readFileSync(join(scoped, 'v1/p2/en/default/manifest.json'), 'utf8'),
+			firstManifest,
+			'the first pack is untouched'
+		);
+		assert.ok(existsSync(join(scoped, 'v1/p2/en/default/plates/l01.webp')));
+		assert.ok(existsSync(join(scoped, 'v1/p3/it/chiara/manifest.json')));
+		assert.equal(readFileSync(join(scoped, 'notes.txt'), 'utf8'), 'keep me');
+	});
+
+	it('rejects an --out that is the source root or an ancestor', () => {
+		const base = tempDir('guard');
+		const source = join(base, 'source');
+		mkdirSync(source, { recursive: true });
+		writeFileSync(join(source, 'sentinel.txt'), 'untouched');
+
+		const equal = runPacks(['--source', source, '--out', source]);
+		assert.notEqual(equal.status, 0, 'out equal to the source root is refused');
+		assert.match(equal.stderr, /refusing unsafe --out|ancestor/i);
+		assert.ok(existsSync(join(source, 'sentinel.txt')), 'the source survives');
+
+		const ancestor = runPacks(['--source', source, '--out', base]);
+		assert.notEqual(ancestor.status, 0, 'an out above the source root is refused');
+		assert.match(ancestor.stderr, /refusing unsafe --out|ancestor/i);
+		assert.ok(existsSync(join(source, 'sentinel.txt')), 'the source still survives');
+
+		rmSync(base, { recursive: true, force: true });
+	});
+
 	it('fails when a source sticker is missing', () => {
 		const source = tempDir('source');
 		const target = join(temp, 'missing-sticker');

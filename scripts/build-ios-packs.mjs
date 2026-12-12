@@ -16,7 +16,7 @@ import {
 	statSync,
 	writeFileSync
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -45,6 +45,12 @@ function pad(value) {
 
 function megabytes(bytes) {
 	return (bytes / (1024 * 1024)).toFixed(1);
+}
+
+/** True when `candidate` is `target` itself or one of its ancestors. */
+function isSameOrAncestor(candidate, target) {
+	const rel = relative(candidate, target);
+	return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
 }
 
 function parseArgs(argv) {
@@ -350,8 +356,28 @@ function serialise(manifest) {
 	return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
+/**
+ * Clears only the builder-owned tree: all of `<out>/v1` for a full build, or
+ * just the selected pack directories for `--only`. Nothing else in `--out`
+ * (or its parents) is ever removed.
+ */
+function clearPackTree(options, packs) {
+	const v1 = join(options.out, 'v1');
+	if (!existsSync(v1)) return;
+	if (!options.only) {
+		rmSync(v1, { recursive: true, force: true });
+		return;
+	}
+	for (const pack of packs) {
+		rmSync(join(v1, pack.world, pack.language, pack.voice), {
+			recursive: true,
+			force: true
+		});
+	}
+}
+
 function build(options, packs) {
-	rmSync(options.out, { recursive: true, force: true });
+	clearPackTree(options, packs);
 
 	let files = 0;
 	let bytes = 0;
@@ -447,6 +473,14 @@ function check(options, packs) {
 
 function main() {
 	const options = parseArgs(process.argv.slice(2));
+
+	if (isSameOrAncestor(options.out, options.source)) {
+		console.error(`refusing unsafe --out: ${options.out}`);
+		console.error(
+			`--out must be a directory below the source checkout (${options.source}), not that directory or one of its ancestors`
+		);
+		process.exit(2);
+	}
 
 	const contentPath = join(options.source, CONTENT_FILE);
 	if (!existsSync(contentPath)) {
