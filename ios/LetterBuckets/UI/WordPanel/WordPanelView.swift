@@ -26,6 +26,9 @@ struct WordPanelView: View {
     @State private var bouncedTile: String?
     @State private var drag: TileDrag?
     @State private var slotFrames: [Int: CGRect] = [:]
+    @State private var lastHandledHint: HintAction?
+    @State private var completionCue = CompletionCue()
+    @State private var dismissOffset: CGFloat = 0
     @State private var pulseTask: Task<Void, Never>?
     @State private var suggestionTask: Task<Void, Never>?
     @State private var bounceTask: Task<Void, Never>?
@@ -56,6 +59,8 @@ struct WordPanelView: View {
         }
         .coordinateSpace(name: space)
         .onPreferenceChange(SlotFramesKey.self) { slotFrames = $0 }
+        .offset(y: dismissOffset)
+        .gesture(dismissGesture)
         .onAppear {
             // Task 11 paused the chain when the bucket opened; the panel is the
             // only place where idle hints may run.
@@ -69,7 +74,17 @@ struct WordPanelView: View {
             model.audio.stopVoice()
         }
         .onChange(of: session.lastHint) { _, hint in
-            handle(hint)
+            apply(hint)
+        }
+        .onChange(of: session.word?.isComplete) { _, isComplete in
+            // Tap, drag, idle auto-place and manual auto-place all land here.
+            // The cue is deduped so the done card never chimes or speaks twice.
+            guard
+                let isComplete,
+                completionCue.shouldFire(isComplete: isComplete)
+            else { return }
+            announce(String(localized: "Word complete!"))
+            model.playWordCompletion()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wordPanel")
@@ -301,6 +316,29 @@ struct WordPanelView: View {
             .accessibilityHidden(true)
     }
 
+    /// A downward swipe closes the panel, alongside the close button. A tile's
+    /// own drag gesture stays in charge on the tray; this one only sees drags
+    /// that start elsewhere on the paper.
+    private var dismissGesture: some Gesture {
+        DragGesture(minimumDistance: 20, coordinateSpace: .local)
+            .onChanged { value in
+                let vertical = value.translation.height
+                guard vertical > 0, vertical > abs(value.translation.width) else { return }
+                dismissOffset = vertical
+            }
+            .onEnded { value in
+                let vertical = value.translation.height
+                let dismisses = vertical > 90 && vertical > abs(value.translation.width)
+                if dismisses {
+                    model.closeWordPanel()
+                } else {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        dismissOffset = 0
+                    }
+                }
+            }
+    }
+
     // MARK: - State
 
     private var showCoach: Bool {
@@ -375,16 +413,14 @@ struct WordPanelView: View {
     }
 
     private func attempt(tileID: String, slot: Int) {
-        let wasComplete = session.word?.isComplete ?? false
         let outcome = session.place(tileID: tileID, slot: slot)
         selectedTile = nil
 
         switch outcome {
         case .placed:
-            if !wasComplete, session.word?.isComplete == true {
-                announce(String(localized: "Word complete!"))
-                model.playWordCompletion()
-            } else {
+            // A completing placement is cued by the completion observer above,
+            // so only a mid-word placement plays the small tile cue here.
+            if session.word?.isComplete != true {
                 model.audio.playSFX("tile-place")
                 announce(String(localized: "Letter placed"))
             }
@@ -405,11 +441,24 @@ struct WordPanelView: View {
     // MARK: - Hints
 
     private func requestHint() {
-        session.noteInteraction()
-        _ = session.requestHint()
+        // A lightbulb press is already an interaction inside `requestHint`.
+        // Calling `noteInteraction()` first would reset `hintStep` to 0, so the
+        // chain could never leave the slot pulse while still spending a hint.
+        guard let action = session.requestHint() else { return }
+        apply(action)
     }
 
-    private func handle(_ hint: HintAction?) {
+    /// Shows a hint once per session action. Manual presses apply the returned
+    /// action immediately and the `lastHint` observer then sees the same value;
+    /// the dedupe keeps that second pass from restarting the ring.
+    private func apply(_ hint: HintAction?) {
+        guard let hint else {
+            lastHandledHint = nil
+            return
+        }
+        guard hint != lastHandledHint else { return }
+        lastHandledHint = hint
+
         switch hint {
         case let .pulseSlot(slot), let .autoPlace(_, slot):
             pulse(slot: slot)
@@ -417,7 +466,7 @@ struct WordPanelView: View {
             pulsedSlot = nil
             pulsedTile = tileID
             schedulePulseClear()
-        case .locked, .none:
+        case .locked:
             break
         }
     }

@@ -58,7 +58,11 @@ struct TrayView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("wordPanel.tile.\(tile.id)")
         .accessibilityLabel(String(localized: "Letter \(tile.letter)"))
-        .accessibilityValue(selectedID == tile.id ? String(localized: "Selected") : "")
+        .accessibilityValue(
+            hintedID == tile.id
+                ? String(localized: "Hint")
+                : (selectedID == tile.id ? String(localized: "Selected") : "")
+        )
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onSelect(tile) }
         .gesture(

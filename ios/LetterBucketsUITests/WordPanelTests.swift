@@ -181,12 +181,29 @@ final class WordPanelTests: XCTestCase {
         XCTAssertEqual(
             waitForHintPulse(app),
             .completed,
-            "A manual hint must pulse an empty slot."
+            "A manual hint must pulse an empty slot first."
         )
         XCTAssertEqual(
             app.buttons["wordPanel.hint"].value as? String,
             "4 hints left",
             "One accepted press spends exactly one hint."
+        )
+
+        hint.tap()
+
+        XCTAssertEqual(
+            waitForTilePulse(app),
+            .completed,
+            "The second press must advance to the matching tray tile."
+        )
+        XCTAssertNil(
+            slotPulseIndex(app),
+            "The second press must replace the slot ring, not repeat it."
+        )
+        XCTAssertEqual(
+            app.buttons["wordPanel.hint"].value as? String,
+            "3 hints left",
+            "The second accepted press spends one more hint."
         )
 
         app.buttons["wordPanel.close"].tap()
@@ -200,7 +217,7 @@ final class WordPanelTests: XCTestCase {
 
         XCTAssertEqual(
             app.buttons["wordPanel.hint"].value as? String,
-            "4 hints left",
+            "3 hints left",
             "Manual hint evidence belongs to the level, not the word."
         )
         guard let slotIndex = emptySlotIndex(app) else {
@@ -209,6 +226,61 @@ final class WordPanelTests: XCTestCase {
         XCTAssertTrue(
             app.buttons["wordPanel.slot.\(slotIndex)"].label.hasPrefix("Empty slot"),
             "Reopening a word must start it fresh."
+        )
+    }
+
+    /// The lightbulb walks the same chain the idle timer does. After the slot
+    /// and tile pulses, a third press auto-places the letter, which completes
+    /// this one-gap word and must show the done card (and cue it once).
+    func testAManualHintAutoPlacesAndCompletesTheWord() {
+        let app = launch(["--ui-test-hard-hints"])
+        openLevelOne(app)
+        openFirstBucket(app)
+
+        let hint = app.buttons["wordPanel.hint"]
+        hint.tap()
+        XCTAssertEqual(waitForHintPulse(app), .completed)
+        hint.tap()
+        XCTAssertEqual(waitForTilePulse(app), .completed)
+        hint.tap()
+
+        XCTAssertTrue(
+            element(app, "wordPanel.done").waitForExistence(timeout: 5),
+            "The third press must auto-place the last letter and complete the word."
+        )
+        XCTAssertEqual(
+            hint.value as? String,
+            "2 hints left",
+            "Each manual press spends exactly one hint, auto-place included."
+        )
+        XCTAssertTrue(app.buttons["wordPanel.close"].exists, "The panel must stay open.")
+    }
+
+    // MARK: - Dismissal
+
+    func testSwipingDownClosesThePanel() {
+        let app = launch()
+        openLevelOne(app)
+        openFirstBucket(app)
+        dismissCoach(app)
+
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86))
+        start.press(forDuration: 0.1, thenDragTo: end)
+
+        XCTAssertEqual(
+            waitUntilGone(app.buttons["wordPanel.close"]),
+            .completed,
+            "A downward swipe must close the word panel."
+        )
+        XCTAssertTrue(
+            app.buttons["level.back"].waitForExistence(timeout: 3),
+            "The panel must reveal the level, not leave the level."
+        )
+        XCTAssertEqual(
+            app.staticTexts["level.doneCount"].label,
+            "0 of 3 words done",
+            "A swipe close is not a word completion."
         )
     }
 
@@ -297,19 +369,41 @@ final class WordPanelTests: XCTestCase {
         return parts.joined(separator: "|")
     }
 
+    private func slotPulseIndex(_ app: XCUIApplication) -> Int? {
+        slotIndices(app).first {
+            app.buttons["wordPanel.slot.\($0)"].value as? String == "Hint"
+        }
+    }
+
     private func waitForHintPulse(
         _ app: XCUIApplication,
         timeout: TimeInterval = 3
     ) -> XCTWaiter.Result {
+        waitForSignal(timeout: timeout) { slotPulseIndex(app) != nil }
+    }
+
+    private func waitForTilePulse(
+        _ app: XCUIApplication,
+        timeout: TimeInterval = 3
+    ) -> XCTWaiter.Result {
+        waitForSignal(timeout: timeout) {
+            ["t0", "t1", "t2", "t3", "t4", "t5"].contains { tileID in
+                let tile = element(app, "wordPanel.tile.\(tileID)")
+                return tile.exists && tile.value as? String == "Hint"
+            }
+        }
+    }
+
+    private func waitForSignal(
+        timeout: TimeInterval,
+        _ condition: () -> Bool
+    ) -> XCTWaiter.Result {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            for index in slotIndices(app) {
-                let slot = app.buttons["wordPanel.slot.\(index)"]
-                if slot.value as? String == "Hint" { return .completed }
-            }
+            if condition() { return .completed }
             Thread.sleep(forTimeInterval: 0.1)
         }
-        return .timedOut
+        return condition() ? .completed : .timedOut
     }
 
     private func waitUntilGone(
