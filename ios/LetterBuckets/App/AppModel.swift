@@ -88,6 +88,16 @@ final class AppModel: ObservableObject {
         self.hidesSystemUI = hidesSystemUI
         self.haptics = haptics ?? Haptics()
 
+        // R62: the narrator catalogue is the generated content, not a second
+        // hard-coded list in the save layer. Repair a stale or hand-edited id
+        // before it reaches a pack lookup or the audio engine.
+        let bundledNarrators = content.voices(for: .it)
+        if !bundledNarrators.contains(where: { $0.id == progress.settings.voice }) {
+            progress.setVoice(
+                bundledNarrators.first(where: \.isDefault)?.id ?? Settings.defaultVoice
+            )
+        }
+
         // A save can name a world that is locked in the current language or
         // whose pack was deleted outside the app. Never open the home on a
         // world whose art is missing.
@@ -852,8 +862,8 @@ final class AppModel: ObservableObject {
 
     // MARK: - Settings
 
-    /// The Italian narrators exported with the content. Settings single-sources
-    /// this list from `ContentBundle` instead of copying `Settings.voiceIDs`.
+    /// The Italian narrators exported with the content. This catalogue is the
+    /// one source for the picker and for repairing a saved voice id.
     var narratorVoices: [Voice] { content.voices(for: .it) }
 
     var volumes: Volumes { progress.settings.volumes }

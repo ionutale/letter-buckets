@@ -187,9 +187,14 @@ final class ScreenshotTests: XCTestCase {
             "A finished chapter must fill level 10; an empty slot is not a button."
         )
         for badge in ["star", "firsttry", "nohints", "helpfree"] {
+            let earned = app.descendants(matching: .any)["album.badge.1.\(badge).earned"]
             XCTAssertTrue(
-                app.descendants(matching: .any)["album.badge.1.\(badge)"].exists,
-                "The completed chapter must show its \(badge) badge."
+                earned.exists,
+                "The completed chapter must show its \(badge) badge as earned."
+            )
+            XCTAssertFalse(
+                app.descendants(matching: .any)["album.badge.1.\(badge).missing"].exists,
+                "The completed chapter's \(badge) badge must not be in the not-yet state."
             )
         }
         // The pager tap reveals the home indicator for a moment even with

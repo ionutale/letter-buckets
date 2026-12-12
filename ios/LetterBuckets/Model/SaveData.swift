@@ -133,9 +133,9 @@ extension Volumes {
 /// The player's preferences. Progress is deliberately kept out: resetting a
 /// language must not lose language, narrator, mode, mute or the volumes.
 struct Settings: Codable, Equatable {
+    /// The seed for a brand-new save. The real narrator catalogue comes from
+    /// the generated content; `AppModel` repairs a saved id against it.
     static let defaultVoice = "narratrice"
-    /// Mirrors the five narrators exported by `scripts/voices.json`.
-    static let voiceIDs: Set<String> = ["narratrice", "chiara", "marco", "lucia", "giovane"]
 
     var language: AppLanguage
     var mode: GameMode
@@ -176,7 +176,7 @@ struct Settings: Codable, Equatable {
         self.muted = muted
         self.volumes = volumes.clamped()
         self.activeWorld = activeWorld
-        self.voice = Settings.voiceIDs.contains(voice) ? voice : Settings.defaultVoice
+        self.voice = voice
         self.coachSteps = coachSteps
     }
 }

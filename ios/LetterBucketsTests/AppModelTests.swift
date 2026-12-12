@@ -13,6 +13,7 @@ final class AppModelTests: XCTestCase {
 
     private struct Options {
         var language: AppLanguage = .en
+        var voice: String?
         var activeWorld: WorldID = .p1
         var readyPack: PackLocation?
         var packFiles: [String: Data] = [:]
@@ -102,6 +103,9 @@ final class AppModelTests: XCTestCase {
         }
 
         var save = SaveData.makeDefault(language: options.language)
+        if let voice = options.voice {
+            save.settings.voice = voice
+        }
         if options.activeWorld != .p1 {
             var locale = save[options.language]
             var worldOne = locale[.p1]
@@ -1084,5 +1088,39 @@ final class AppModelTests: XCTestCase {
 
         XCTAssertEqual(harness.model.hintsRemaining(level: 1), 0)
         XCTAssertFalse(harness.model.canRequestHint(level: 1, isWordComplete: false))
+    }
+
+    // MARK: - Narrator catalogue
+
+    /// R62: a save that names a narrator the content no longer exports is
+    /// repaired from the bundled catalogue, not from a second hard-coded list.
+    func testAStaleSavedNarratorIsRepairedFromTheContentCatalogue() throws {
+        let harness = try makeHarness(Options(voice: "removed-narrator"))
+        let defaultVoice = try XCTUnwrap(
+            harness.model.narratorVoices.first(where: \.isDefault)
+        ).id
+
+        XCTAssertEqual(harness.progress.settings.voice, defaultVoice)
+        XCTAssertFalse(
+            harness.model.narratorVoices.contains { $0.id == "removed-narrator" }
+        )
+    }
+
+    func testAKnownSavedNarratorIsKept() throws {
+        let harness = try makeHarness(Options(voice: "chiara"))
+        XCTAssertEqual(harness.progress.settings.voice, "chiara")
+    }
+
+    // MARK: - Launch flags
+
+    /// R86: hiding the system chrome is capture-only. A normal launch that
+    /// happens to carry the flag must keep the real status bar and home
+    /// indicator.
+    func testHidingSystemUIOnlyAppliesToAUITestLaunch() {
+        XCTAssertTrue(
+            LaunchArguments(["--ui-test", "--ui-test-hide-system-ui"]).hidesSystemUI
+        )
+        XCTAssertFalse(LaunchArguments(["--ui-test"]).hidesSystemUI)
+        XCTAssertFalse(LaunchArguments(["--ui-test-hide-system-ui"]).hidesSystemUI)
     }
 }

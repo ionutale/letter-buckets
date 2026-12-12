@@ -1,10 +1,11 @@
 # Letter Buckets — App Store packet
 
 Status: **release packet prepared; archive/upload blocked on the Task 0 Romanian
-voice freeze and the human App Store Connect steps.** The App Store Connect
-record, agreements, tax/banking, API key and final submission are human steps
-(see `account-checklist.md`). The aiu-media privacy page update is also a human
-step on a separate site.
+voice freeze, the rebuilt world 2–3 packs and their pack-host deploy, and the
+human App Store Connect steps.** The App Store Connect record, agreements,
+tax/banking, API key and final submission are human steps (see
+`account-checklist.md`). The aiu-media privacy page update is also a human step
+on a separate site.
 
 ## Product decisions
 
@@ -123,7 +124,8 @@ The narrative is ordered: home, map, word panel, level complete, album. The
 level-complete image shows chapter 1 stamped with all four badges; the album
 image is captured from a levels 1–10 save, opens chapter 1 and shows 10/50
 stickers with the same four earned badges. `ScreenshotTests` asserts the filled
-level-10 slot and the 10/50 count before saving the album frame.
+level-10 slot, the 10/50 count and the four earned badge rows before saving the
+album frame.
 
 | Size | Simulator | Pixels |
 | --- | --- | --- |
@@ -264,3 +266,4 @@ issuer id is stored in this repository.**
 | Date | Event |
 | --- | --- |
 | 2026-12-12 | Store packet, screenshot matrix, archive/upload scripts and checklist created. Metadata validator PASS. Not submitted. |
+| 2026-12-12 | Status corrected: the Romanian voice freeze and the world 2–3 pack-host deploy still block archive/upload. |

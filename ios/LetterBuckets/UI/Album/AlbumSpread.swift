@@ -157,7 +157,9 @@ struct AlbumSpread: View {
                 }
                 .frame(minHeight: 24)
                 .accessibilityElement(children: .ignore)
-                .accessibilityIdentifier("album.badge.\(chapter).\(badge.rawValue)")
+                .accessibilityIdentifier(
+                    "album.badge.\(chapter).\(badge.rawValue).\(earned ? "earned" : "missing")"
+                )
                 .accessibilityLabel(
                     L10n.format(
                         "labelValue",

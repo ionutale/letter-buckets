@@ -1,6 +1,19 @@
 import Foundation
 import SwiftUI
 
+/// Parsed launch arguments. Capture-only flags stay inert unless the launch is
+/// already a `--ui-test` run, so a normal launch can never lose the system
+/// chrome.
+struct LaunchArguments {
+    let isUITest: Bool
+    let hidesSystemUI: Bool
+
+    init(_ arguments: [String]) {
+        isUITest = arguments.contains("--ui-test")
+        hidesSystemUI = isUITest && arguments.contains("--ui-test-hide-system-ui")
+    }
+}
+
 @main
 struct LetterBucketsApp: App {
     private enum Launch {
@@ -20,8 +33,9 @@ struct LetterBucketsApp: App {
 
     init() {
         let arguments = CommandLine.arguments
-        isUITest = arguments.contains("--ui-test")
-        hidesSystemUI = arguments.contains("--ui-test-hide-system-ui")
+        let launchArguments = LaunchArguments(arguments)
+        isUITest = launchArguments.isUITest
+        hidesSystemUI = launchArguments.hidesSystemUI
         // `--ui-test-language=it` seeds the deterministic save in that language
         // and makes L10n render the whole chrome in it. Used by the store
         // screenshot set (and any future localized fixture).

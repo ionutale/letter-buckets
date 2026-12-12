@@ -680,7 +680,9 @@ final class ProgressStoreTests: XCTestCase {
         XCTAssertFalse(store.settings.muted)
         XCTAssertEqual(store.settings.volumes, Volumes(music: 1, voice: 0, sfx: 0.4))
         XCTAssertEqual(store.settings.activeWorld, .p1)
-        XCTAssertEqual(store.settings.voice, "narratrice")
+        // Narrators are repaired by `AppModel` against the generated content;
+        // the store preserves the stored id so that repair can see it.
+        XCTAssertEqual(store.settings.voice, "someone-else")
         XCTAssertEqual(store.settings.coachSteps, CoachStep.all)
 
         XCTAssertEqual(progress.clearedThrough, 50)

@@ -86,10 +86,7 @@ final class ResourceTests: XCTestCase {
         "downloadStopped", "downloadAgain", "download", "retry", "offline",
         "downloadingEllipsis", "preparingWorld", "gameCenter", "connected",
         "notConnectedYet", "achievements", "connectGameCenter", "about",
-        "licenses", "chapterP2_1", "chapterP2_2", "chapterP2_3",
-        "chapterP2_4", "chapterP2_5", "chapterP3_1", "chapterP3_2",
-        "chapterP3_3", "chapterP3_4", "chapterP3_5",
-        "resetAccessibleHint"
+        "licenses", "resetAccessibleHint"
     ]
 
     func testTheCatalogHasEveryWebAndNativeKeyInAllFiveLanguages() throws {

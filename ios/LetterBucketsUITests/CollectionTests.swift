@@ -114,7 +114,7 @@ final class CollectionTests: XCTestCase {
         // Four chapter badges on every spread.
         for badge in ["star", "firsttry", "nohints", "helpfree"] {
             XCTAssertTrue(
-                element(app, "album.badge.1.\(badge)").exists,
+                badgeRow(app, chapter: 1, badge: badge).exists,
                 "Chapter 1 must have a \(badge) badge row."
             )
         }
@@ -215,6 +215,21 @@ final class CollectionTests: XCTestCase {
 
     private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// A badge row's identifier also carries its earned state, so tests match
+    /// the row without pinning the state unless they assert it.
+    private func badgeRow(
+        _ app: XCUIApplication,
+        chapter: Int,
+        badge: String
+    ) -> XCUIElement {
+        app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "identifier BEGINSWITH %@",
+                "album.badge.\(chapter).\(badge)."
+            )
+        ).firstMatch
     }
 
     private func waitUntilHittable(

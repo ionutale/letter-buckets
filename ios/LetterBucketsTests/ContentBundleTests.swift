@@ -59,14 +59,14 @@ final class ContentBundleTests: XCTestCase {
         }
     }
 
-    /// R62: the save sanitizer's hard-coded narrator allow-list must not drift
-    /// from the generated content. The model layer cannot read content, so this
-    /// test is the alignment point.
-    func testTheSaveVoiceListMatchesTheBundledNarrators() {
+    /// R62: the save layer no longer keeps a second narrator allow-list.
+    /// `AppModel` repairs a stored id against this catalogue, so the model's
+    /// fresh-save seed must still name the export's default narrator.
+    func testTheFreshSaveVoiceSeedMatchesTheBundledDefaultNarrator() {
         XCTAssertEqual(
-            Settings.voiceIDs,
-            Set(content.voices(for: .it).map(\.id)),
-            "Update Settings.voiceIDs when the content narrators change."
+            content.voices.first(where: \.isDefault)?.id,
+            Settings.defaultVoice,
+            "Update Settings.defaultVoice when the content's default narrator changes."
         )
     }
 
