@@ -33,6 +33,10 @@ struct AlbumSpread: View {
             badgeList
         }
         .padding(Theme.space4)
+        // R54: the spread is a page, not a content-sized card. Fill the pager
+        // height and keep the chapter content at the top so the paper below the
+        // badges belongs to the page instead of looking like unfinished space.
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(
             Theme.paperDeep,
             in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)

@@ -15,11 +15,11 @@ final class ResourceTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        L10n.setLanguage(.en)
+        L10n.reset()
     }
 
     override func tearDown() {
-        L10n.setLanguage(.en)
+        L10n.reset()
         super.tearDown()
     }
 

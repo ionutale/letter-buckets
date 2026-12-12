@@ -19,15 +19,15 @@ final class DownloadManagerTests: XCTestCase {
 
     override func setUpWithError() throws {
         // The copy assertions below are English. AppModelTests may leave the
-        // process-local L10n language on an Italian harness; reset it.
-        L10n.setLanguage(.en)
+        // process-local L10n language on an Italian harness; reset it (R79).
+        L10n.reset()
         root = FileManager.default.temporaryDirectory
             .appendingPathComponent("letter-buckets-downloads-\(UUID().uuidString)", isDirectory: true)
         store = PackStore(root: root)
     }
 
     override func tearDownWithError() throws {
-        L10n.setLanguage(.en)
+        L10n.reset()
         if let root {
             try? FileManager.default.removeItem(at: root)
         }
@@ -253,6 +253,34 @@ final class DownloadManagerTests: XCTestCase {
             message.lowercased().contains("offline") || message.lowercased().contains("internet"),
             message
         )
+    }
+
+    /// R78: a failed row must not keep the old language after the picker
+    /// changes. The raw error is re-rendered through the current L10n.
+    func testFailureCopyFollowsTheAppLanguage() async throws {
+        let pack = makePack()
+        let client = MockPackClient(manifests: [pack: makeManifest(paths: Self.defaultPaths)])
+        await client.setManifestError(URLError(.notConnectedToInternet))
+
+        let manager = makeManager(client)
+        await manager.ensurePack(world: pack.world, language: pack.language, voice: pack.voice)
+
+        guard case let .failed(english) = status(manager, pack) else {
+            return XCTFail("Expected failed, got \(status(manager, pack))")
+        }
+
+        L10n.setLanguage(.it)
+        manager.retranslateFailures()
+
+        guard case let .failed(italian) = status(manager, pack) else {
+            return XCTFail("Expected failed, got \(status(manager, pack))")
+        }
+        XCTAssertEqual(
+            italian,
+            L10n.string("offline"),
+            "A failed download row must follow the newly selected language."
+        )
+        XCTAssertNotEqual(italian, english, "The frozen English copy must be replaced.")
     }
 
     func testCorruptManifestSetsAReadableFailure() async throws {

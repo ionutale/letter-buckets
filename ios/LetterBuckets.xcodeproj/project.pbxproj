@@ -85,6 +85,7 @@
 		AF1994BDD0E2C6AFD7F53E22 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 014C45FC55182572070C21EB /* L10n.swift */; };
 		AFF045E0503246943935558D /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 967DCD065C7DF17651DC21F5 /* AppModel.swift */; };
 		B22D0183DDF2E45C5EE8D691 /* ProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C355968CD19C34C8277AF02B /* ProgressView.swift */; };
+		B3C07E1A5A9D27325F165AF1 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158F64E0A746441126D01FFC /* ScreenshotTests.swift */; };
 		B3C24CFE54724D199604993A /* AchievementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF07A7F7003C5C022147050B /* AchievementTests.swift */; };
 		B7641E2004DE12046139B18B /* GameCenterClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D07D3604E9BD2581DE11A4E /* GameCenterClient.swift */; };
 		B8D2C4AC6A81BA085C7311AC /* WordRowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81CEA64089C9F42D75F65FF2 /* WordRowLayout.swift */; };
@@ -92,9 +93,9 @@
 		BA79243FE6F6AE571D1656E4 /* AlbumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA88BF480CC067FA8BBD8D5 /* AlbumView.swift */; };
 		BB70F53524C1F25A9D3653D0 /* StickerSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D802EC42EF94A7BEB2FF1FF9 /* StickerSlot.swift */; };
 		C2F149918AE3F1BF093AF57E /* WordRowLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A58D7663159DE708169B4AAB /* WordRowLayoutTests.swift */; };
-		C60A7A171D805A92286BB3D2 /* AppIcon.appiconset in Resources */ = {isa = PBXBuildFile; fileRef = "TEMP_CD2D1138-96EE-460B-9D09-EB7AF39D1AC3" /* AppIcon.appiconset */; };
 		CA1EBCA38D0A19A5DC6CD399 /* CelebrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A52969D99AE9CA9E5FD3401 /* CelebrationView.swift */; };
 		CDED6D1FA496232BC84125C0 /* HowToPlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F999F4E7F9B5DF8952C4869D /* HowToPlayView.swift */; };
+		CFBEC02772B52C6D7313169F /* AppIcon.appiconset in Resources */ = {isa = PBXBuildFile; fileRef = "TEMP_2D74ECDC-65D6-44AA-95A3-784F8A79FF44" /* AppIcon.appiconset */; };
 		D0C65D57F2F1294177BD85F5 /* TypographyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C08C7F9DDEED64CFF9606BE /* TypographyTests.swift */; };
 		D144AC777E63B8F85E7220F6 /* Metrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 690CF2F91F45457CCC7AE7E0 /* Metrics.swift */; };
 		D27A29EEF4D4BC8B9D8999F0 /* PackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EE4FCC7F719CB805CFC891 /* PackStore.swift */; };
@@ -143,6 +144,7 @@
 		132AA117BEE77D710F5766F0 /* ContentBundleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentBundleTests.swift; sourceTree = "<group>"; };
 		134911903E22E7C591236F3A /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		13E1B1F958F1E4D2B1BF116C /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fixtures; path = Generated/Fixtures; sourceTree = SOURCE_ROOT; };
+		158F64E0A746441126D01FFC /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		17D1A9EED99B972665AEB831 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		1A1DD118AEE24582FB64C2DC /* Nunito-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Nunito-ExtraBold.ttf"; sourceTree = "<group>"; };
 		1BBF54AA4F4BA1A3A8238DBC /* WordPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordPanelTests.swift; sourceTree = "<group>"; };
@@ -237,7 +239,7 @@
 		FC8CB8FCC9B8322B09DB6685 /* LevelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelView.swift; sourceTree = "<group>"; };
 		FDE40BE6E86EB93A2B01EFF6 /* CollectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionTests.swift; sourceTree = "<group>"; };
 		FE4D517859FC4AE099E80283 /* WordBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordBookView.swift; sourceTree = "<group>"; };
-		"TEMP_CD2D1138-96EE-460B-9D09-EB7AF39D1AC3" /* AppIcon.appiconset */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AppIcon.appiconset; path = LetterBuckets/Resources/Assets.xcassets/AppIcon.appiconset; sourceTree = SOURCE_ROOT; };
+		"TEMP_2D74ECDC-65D6-44AA-95A3-784F8A79FF44" /* AppIcon.appiconset */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AppIcon.appiconset; path = LetterBuckets/Resources/Assets.xcassets/AppIcon.appiconset; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -278,6 +280,7 @@
 				221B5003135C1B81F8466E81 /* LaunchTests.swift */,
 				3F3880354A4EE9C99F896AA1 /* LevelMapTests.swift */,
 				FC6292780BF10CBC9EF8DAAC /* LocalizationTests.swift */,
+				158F64E0A746441126D01FFC /* ScreenshotTests.swift */,
 				438EAC3F4994D484A19AD0E0 /* SettingsTests.swift */,
 				6C08C7F9DDEED64CFF9606BE /* TypographyTests.swift */,
 				1BBF54AA4F4BA1A3A8238DBC /* WordPanelTests.swift */,
@@ -561,10 +564,10 @@
 			path = Level;
 			sourceTree = "<group>";
 		};
-		"TEMP_060818DE-1F84-43FE-8D04-B0088A823A32" /* Assets.xcassets */ = {
+		"TEMP_E601CA89-27D5-4409-BEAD-65A77FC0FD79" /* Assets.xcassets */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_CD2D1138-96EE-460B-9D09-EB7AF39D1AC3" /* AppIcon.appiconset */,
+				"TEMP_2D74ECDC-65D6-44AA-95A3-784F8A79FF44" /* AppIcon.appiconset */,
 			);
 			path = Assets.xcassets;
 			sourceTree = "<group>";
@@ -678,7 +681,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C60A7A171D805A92286BB3D2 /* AppIcon.appiconset in Resources */,
+				CFBEC02772B52C6D7313169F /* AppIcon.appiconset in Resources */,
 				9580223C59041287F21D0DCD /* Fixtures in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -810,6 +813,7 @@
 				9E5AEA9D614B2A7BA79AA69E /* LaunchTests.swift in Sources */,
 				22FAB8BD5C7FF1CF73DEBC37 /* LevelMapTests.swift in Sources */,
 				36C59E5079B1E20FCF19EA6F /* LocalizationTests.swift in Sources */,
+				B3C07E1A5A9D27325F165AF1 /* ScreenshotTests.swift in Sources */,
 				7334F07C8EEAE8597B6A5490 /* SettingsTests.swift in Sources */,
 				D0C65D57F2F1294177BD85F5 /* TypographyTests.swift in Sources */,
 				FC5D53B27CAE82E86CA61755 /* WordPanelTests.swift in Sources */,

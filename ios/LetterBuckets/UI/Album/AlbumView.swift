@@ -39,32 +39,41 @@ struct AlbumView: View {
                     .accessibilityIdentifier("album.count")
 
                 ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 0) {
-                            ForEach(spreads, id: \.self) { chapter in
-                                AlbumSpread(
-                                    model: model,
-                                    chapter: chapter,
-                                    stickerLevels: stickerLevels,
-                                    onOpen: { model.openLevel($0) }
-                                )
-                                .containerRelativeFrame(.horizontal)
-                                .id(chapter)
+                    // R54: the spread is a full page. Give every page the
+                    // scroll view's exact height so its paper card reaches the
+                    // pager instead of leaving an unfinished gap below the
+                    // badges.
+                    GeometryReader { geometry in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 0) {
+                                ForEach(spreads, id: \.self) { chapter in
+                                    AlbumSpread(
+                                        model: model,
+                                        chapter: chapter,
+                                        stickerLevels: stickerLevels,
+                                        onOpen: { model.openLevel($0) }
+                                    )
+                                    .frame(
+                                        width: geometry.size.width,
+                                        height: geometry.size.height
+                                    )
+                                    .id(chapter)
+                                }
                             }
+                            .scrollTargetLayout()
                         }
-                        .scrollTargetLayout()
-                    }
-                    .scrollTargetBehavior(.paging)
-                    .scrollPosition(id: $activeChapter)
-                    .task {
-                        // The web opens the album at the child's current
-                        // chapter. `scrollPosition` seeds from the first laid
-                        // out page, so wait one layout pass before moving the
-                        // pager and putting the active dot on that chapter.
-                        activeChapter = model.currentChapter
-                        try? await Task.sleep(nanoseconds: 100_000_000)
-                        proxy.scrollTo(model.currentChapter, anchor: .center)
-                        activeChapter = model.currentChapter
+                        .scrollTargetBehavior(.paging)
+                        .scrollPosition(id: $activeChapter)
+                        .task {
+                            // The web opens the album at the child's current
+                            // chapter. `scrollPosition` seeds from the first laid
+                            // out page, so wait one layout pass before moving the
+                            // pager and putting the active dot on that chapter.
+                            activeChapter = model.currentChapter
+                            try? await Task.sleep(nanoseconds: 100_000_000)
+                            proxy.scrollTo(model.currentChapter, anchor: .center)
+                            activeChapter = model.currentChapter
+                        }
                     }
 
                     Spacer(minLength: Theme.space2)

@@ -769,6 +769,7 @@ final class AppModel: ObservableObject {
     func setLanguage(_ language: AppLanguage) {
         L10n.setLanguage(language)
         progress.setLanguage(language)
+        downloads.retranslateFailures()
         downloadCardWorld = nil
 
         // Keep the selected world only when the new language can actually show
@@ -957,13 +958,14 @@ extension AppModel {
     static func uiTest(
         content: ContentBundle,
         scenario: UITestScenario = .clean,
+        language: AppLanguage = .en,
         hintInterval: TimeInterval = 8
     ) -> AppModel {
         let suiteName = "letter-buckets.ui-test"
         let key = "letter-buckets.ui-test.save"
         let defaults = UserDefaults(suiteName: suiteName) ?? .standard
         defaults.removePersistentDomain(forName: suiteName)
-        if let data = try? JSONEncoder().encode(SaveData.makeDefault(language: .en)) {
+        if let data = try? JSONEncoder().encode(SaveData.makeDefault(language: language)) {
             defaults.set(data, forKey: key)
         }
 
@@ -971,7 +973,7 @@ extension AppModel {
         switch scenario {
         case .unreadyWorldOverLevelMap:
             for level in 1...ProgressRules.maxLevel {
-                progress.markLevelComplete(level: level, world: .p1, language: .en)
+                progress.markLevelComplete(level: level, world: .p1, language: language)
             }
         case .finishedLevel:
             for wordIndex in 0..<ProgressRules.wordsPerLevel {
@@ -979,38 +981,45 @@ extension AppModel {
                     level: 1,
                     wordIndex: wordIndex,
                     world: .p1,
-                    language: .en
+                    language: language
                 )
             }
-            progress.markLevelComplete(level: 1, world: .p1, language: .en)
+            progress.markLevelComplete(level: 1, world: .p1, language: language)
         case .laterChapter:
             for level in 1...40 {
-                progress.markLevelComplete(level: level, world: .p1, language: .en)
+                progress.markLevelComplete(level: level, world: .p1, language: language)
             }
         case .hardHints:
             progress.setMode(.hard)
             progress.setCoachDone(true)
         case .twoGapLevel:
             for level in 1...4 {
-                progress.markLevelComplete(level: level, world: .p1, language: .en)
+                progress.markLevelComplete(level: level, world: .p1, language: language)
             }
             progress.setCoachDone(true)
-        case .chapterTen:
+        case .chapterTen, .screenshot, .screenshotComplete:
             for level in 1...9 {
                 for wordIndex in 0..<ProgressRules.wordsPerLevel {
+                    progress.recordAttempt(
+                        level: level,
+                        wordIndex: wordIndex,
+                        correct: true,
+                        world: .p1,
+                        language: language
+                    )
                     progress.markWordComplete(
                         level: level,
                         wordIndex: wordIndex,
                         world: .p1,
-                        language: .en
+                        language: language
                     )
                 }
-                progress.markLevelComplete(level: level, world: .p1, language: .en)
+                progress.markLevelComplete(level: level, world: .p1, language: language)
             }
             progress.setCoachDone(true)
         case .longWord:
             for level in 1...8 {
-                progress.markLevelComplete(level: level, world: .p1, language: .en)
+                progress.markLevelComplete(level: level, world: .p1, language: language)
             }
             progress.setCoachDone(true)
         case .collected:
@@ -1025,7 +1034,7 @@ extension AppModel {
                         wordIndex: wordIndex,
                         correct: true,
                         world: .p1,
-                        language: .en
+                        language: language
                     )
                     let isMistake = level == 12 && wordIndex == 0
                     if isMistake {
@@ -1034,7 +1043,7 @@ extension AppModel {
                             wordIndex: wordIndex,
                             correct: false,
                             world: .p1,
-                            language: .en
+                            language: language
                         )
                     }
                     progress.markWordComplete(
@@ -1042,10 +1051,10 @@ extension AppModel {
                         wordIndex: wordIndex,
                         firstTry: !isMistake,
                         world: .p1,
-                        language: .en
+                        language: language
                     )
                 }
-                progress.markLevelComplete(level: level, world: .p1, language: .en)
+                progress.markLevelComplete(level: level, world: .p1, language: language)
             }
             progress.setCoachDone(true)
         case .settings:
@@ -1119,10 +1128,27 @@ extension AppModel {
         case .chapterTen:
             model.openLevelMap()
             model.openLevel(10)
+        case .screenshotComplete:
+            // A finished chapter-1 run with level 10's real words, sticker and
+            // chapter stamp. The overlay is presented directly: App Store
+            // screenshots must not depend on a hint-chain playthrough.
+            model.openLevelMap()
+            model.openLevel(10)
+            if let levelContent = model.levelContent(10) {
+                model.levelComplete = LevelCompleteState(
+                    world: .p1,
+                    level: 10,
+                    words: levelContent.words.map(\.word),
+                    stickerPath: levelContent.sticker,
+                    stamp: 1,
+                    badges: Badge.order,
+                    isFinal: false
+                )
+            }
         case .longWord:
             model.openLevelMap()
             model.openLevel(9)
-        case .hardHints, .clean, .collected, .settings:
+        case .hardHints, .clean, .collected, .settings, .screenshot:
             break
         }
         return model
@@ -1173,6 +1199,13 @@ enum UITestScenario: Equatable {
     /// Levels 1–8 finished and level 9 open, whose second word is the 8-letter
     /// SAUCEPAN. Proves the letter row and tray fit a 320 pt phone width.
     case longWord
+    /// Levels 1–9 finished and level 10 as the current level, but the app stays
+    /// on the home so the screenshot test can navigate through every store
+    /// screen. Used only by the App Store screenshot set.
+    case screenshot
+    /// The screenshot save with level 10 open and its fresh-completion card
+    /// presented directly, so the completion screen needs no playthrough.
+    case screenshotComplete
 }
 
 /// Data carrier for the Task 12 word panel. `Identifiable` lets `RootView`

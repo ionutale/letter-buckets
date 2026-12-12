@@ -11,11 +11,20 @@ struct LetterBucketsApp: App {
     private let launch: Launch
     private let isUITest: Bool
     private let uiTestScenario: UITestScenario
+    private let uiTestLanguage: AppLanguage
     private let uiTestHintInterval: TimeInterval
 
     init() {
         let arguments = CommandLine.arguments
         isUITest = arguments.contains("--ui-test")
+        // `--ui-test-language=it` seeds the deterministic save in that language
+        // and makes L10n render the whole chrome in it. Used by the store
+        // screenshot set (and any future localized fixture).
+        uiTestLanguage = arguments
+            .first { $0.hasPrefix("--ui-test-language=") }
+            .map { String($0.dropFirst("--ui-test-language=".count)) }
+            .flatMap(AppLanguage.init(rawValue:))
+            ?? .en
         if arguments.contains("--ui-test-unready-world") {
             uiTestScenario = .unreadyWorldOverLevelMap
         } else if arguments.contains("--ui-test-finished-level") {
@@ -34,10 +43,22 @@ struct LetterBucketsApp: App {
             uiTestScenario = .settings
         } else if arguments.contains("--ui-test-long-word") {
             uiTestScenario = .longWord
+        } else if arguments.contains("--ui-test-screenshot-complete") {
+            uiTestScenario = .screenshotComplete
+        } else if arguments.contains("--ui-test-screenshot") {
+            uiTestScenario = .screenshot
         } else {
             uiTestScenario = .clean
         }
-        uiTestHintInterval = arguments.contains("--ui-test-fast-hints") ? 0.25 : 8
+        if arguments.contains("--ui-test-fast-hints") {
+            uiTestHintInterval = 0.25
+        } else if arguments.contains("--ui-test-no-hints") {
+            // Screenshot and layout tests must not have an idle chain rewrite
+            // the board between a tap and a measurement.
+            uiTestHintInterval = 86_400
+        } else {
+            uiTestHintInterval = 8
+        }
 
         do {
             launch = .ready(try ContentLoader.load(bundle: .main))
@@ -57,6 +78,7 @@ struct LetterBucketsApp: App {
                         content: content,
                         isUITest: isUITest,
                         uiTestScenario: uiTestScenario,
+                        uiTestLanguage: uiTestLanguage,
                         uiTestHintInterval: uiTestHintInterval
                     )
                 case let .failed(error):
@@ -77,6 +99,7 @@ private struct AppRoot: View {
         content: ContentBundle,
         isUITest: Bool,
         uiTestScenario: UITestScenario,
+        uiTestLanguage: AppLanguage,
         uiTestHintInterval: TimeInterval
     ) {
         _model = StateObject(
@@ -84,6 +107,7 @@ private struct AppRoot: View {
                 ? AppModel.uiTest(
                     content: content,
                     scenario: uiTestScenario,
+                    language: uiTestLanguage,
                     hintInterval: uiTestHintInterval
                 )
                 : AppModel.live(content: content)

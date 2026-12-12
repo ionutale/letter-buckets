@@ -39,6 +39,13 @@ enum L10n {
         store.setLanguage(language)
     }
 
+    /// R79 test isolation: return the process-global store to the source
+    /// language. Unit tests that assert English copy call this in setUp and
+    /// tearDown so another test's language switch cannot leak into them.
+    static func reset() {
+        store.setLanguage(.en)
+    }
+
     private static let store = LanguageStore()
 }
 

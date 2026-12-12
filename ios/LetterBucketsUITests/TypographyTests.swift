@@ -58,7 +58,9 @@ final class TypographyTests: XCTestCase {
     /// gaps exceed 44 pt, the narrow-phone cap does not apply.
     func testAnEightLetterWordFitsA320PointScreen() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "--ui-test-long-word"]
+        // R77: no idle hint chain, so no pulse (`scaleEffect(0.97)`) or
+        // auto-placement can change a slot's frame between measurements.
+        app.launchArguments = ["--ui-test", "--ui-test-no-hints", "--ui-test-long-word"]
         app.launch()
 
         XCTAssertTrue(
@@ -108,7 +110,11 @@ final class TypographyTests: XCTestCase {
             )
             if element.identifier.hasPrefix("wordPanel.slot.") {
                 inlineGapWidths.append(element.frame.width)
-                if window.frame.width <= 430 {
+                // R76: 8 inline gaps first exceed 44 pt at 413 pt
+                // ((413 − 32 − 7×4) / 8 = 44.125). At 412 pt they are exactly
+                // 44 pt, so the narrow-phone cap applies up to and including
+                // 412, not 430.
+                if window.frame.width <= 412 {
                     XCTAssertLessThanOrEqual(
                         element.frame.width,
                         44,

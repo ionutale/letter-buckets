@@ -82,6 +82,11 @@ final class DownloadManager: ObservableObject {
     /// publishes. Prevents 400 file checks on every render.
     private var diskStatuses: [PackLocation: PackStatus] = [:]
 
+    /// The raw error behind each failed status. `PackStatus.failed` stores a
+    /// localized sentence, so this is what lets a language switch retranslate
+    /// an existing failure instead of leaving frozen copy (R78).
+    private var failures: [PackLocation: Error] = [:]
+
     init(config: PackConfig, client: PackClient, store: PackStore = PackStore()) {
         self.config = config
         self.client = client
@@ -108,6 +113,16 @@ final class DownloadManager: ObservableObject {
 
     func isReady(world: WorldID, language: AppLanguage, voice: String) -> Bool {
         status(world: world, language: language, voice: voice).isReady
+    }
+
+    /// Rebuilds the readable sentence for every failed pack after the app
+    /// language changes. Successful, missing and in-flight packs are untouched,
+    /// so the retry state is preserved.
+    func retranslateFailures() {
+        for (pack, error) in failures {
+            guard case .failed = statuses[pack] else { continue }
+            set(.failed(message: Self.message(for: error)), for: pack)
+        }
     }
 
     /// Resolves a **pack-relative** path such as `plates/l01.webp` against the
@@ -148,8 +163,10 @@ final class DownloadManager: ObservableObject {
 
         do {
             try await download(pack)
+            failures[pack] = nil
             set(.ready, for: pack)
         } catch {
+            failures[pack] = error
             set(.failed(message: Self.message(for: error)), for: pack)
         }
     }
