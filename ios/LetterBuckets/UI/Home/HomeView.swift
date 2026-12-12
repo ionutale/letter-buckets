@@ -3,9 +3,9 @@ import SwiftUI
 /// The home: paper cover, the current level's Play action, chapter stars, mode
 /// chip, three-world switcher and the four-destination shelf.
 ///
-/// The download preparation card is an overlay owned by `AppModel`: tapping an
-/// unlocked world whose pack is missing opens it, and closing it returns to the
-/// cover. A clean save never shows it and never starts a download.
+/// The download preparation card is owned by `AppModel` and presented by
+/// `RootView`, so it can appear over any route. A clean save never shows it and
+/// never starts a download.
 struct HomeView: View {
     @ObservedObject var model: AppModel
 
@@ -61,10 +61,6 @@ struct HomeView: View {
             }
             .padding(.horizontal, Theme.space4)
             .padding(.bottom, Theme.space2)
-
-            if let world = model.downloadCardWorld {
-                downloadOverlay(for: world)
-            }
         }
     }
 
@@ -148,29 +144,5 @@ struct HomeView: View {
         case .medium: "Medium"
         case .hard: "Hard"
         }
-    }
-
-    // MARK: - Download card
-
-    private func downloadOverlay(for world: WorldID) -> some View {
-        ZStack {
-            Color.black.opacity(0.28)
-                .ignoresSafeArea()
-                .onTapGesture { model.closeDownloadCard() }
-                .accessibilityHidden(true)
-
-            DownloadCard(
-                world: world,
-                availability: model.availability(of: world),
-                onPrimary: {
-                    Task { await model.ensureWorldReady(world) }
-                },
-                onOpen: { model.openWorld(world) },
-                onDownloadAll: { model.openSettings() },
-                onClose: { model.closeDownloadCard() }
-            )
-            .padding(Theme.space5)
-        }
-        .transition(.opacity)
     }
 }

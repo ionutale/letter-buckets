@@ -11,26 +11,47 @@ final class AppModelTests: XCTestCase {
         let progress: ProgressStore
     }
 
-    private func makeHarness() throws -> Harness {
+    private struct Options {
+        var language: AppLanguage = .en
+        var activeWorld: WorldID = .p1
+        var readyPack: PackLocation?
+    }
+
+    private func makeHarness(_ options: Options = Options()) throws -> Harness {
         let content = try ContentLoader.load(bundle: Bundle(for: ContentBundleAnchor.self))
 
         let suite = "letter-buckets.appmodel-tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         let key = "letter-buckets.appmodel-tests.save"
-        defaults.set(try JSONEncoder().encode(SaveData.makeDefault(language: .en)), forKey: key)
-        let progress = ProgressStore(defaults: defaults, key: key)
 
         let packRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("LetterBucketsAppModelTests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.removeItem(at: packRoot)
+        let store = PackStore(root: packRoot)
+        if let pack = options.readyPack {
+            try writeReadyPack(pack, version: content.version, to: store)
+        }
+
+        var save = SaveData.makeDefault(language: options.language)
+        if options.activeWorld != .p1 {
+            var locale = save[options.language]
+            var worldOne = locale[.p1]
+            worldOne.clearedThrough = ProgressRules.maxLevel
+            locale[.p1] = worldOne
+            save[options.language] = locale
+            save.settings.activeWorld = options.activeWorld
+        }
+        defaults.set(try JSONEncoder().encode(save), forKey: key)
+        let progress = ProgressStore(defaults: defaults, key: key)
+
         let downloads = DownloadManager(
             config: PackConfig(
                 baseURL: PackConfig.liveBaseURL,
                 expectedVersion: content.version
             ),
             client: NoNetworkPackClient(),
-            store: PackStore(root: packRoot)
+            store: store
         )
         let audio = AudioEngine(
             output: SilentAudioOutput(),
@@ -48,6 +69,28 @@ final class AppModelTests: XCTestCase {
             try? FileManager.default.removeItem(at: packRoot)
         }
         return Harness(model: model, progress: progress)
+    }
+
+    /// Writes the smallest pack the readiness check accepts: one asset at the
+    /// declared byte count and a same-scope manifest at the content version.
+    /// Hashes are verified during download, not by readiness.
+    private func writeReadyPack(
+        _ pack: PackLocation,
+        version: Int,
+        to store: PackStore
+    ) throws {
+        let data = Data("\(pack.world.rawValue)-\(pack.language.rawValue)-plate".utf8)
+        let file = PackFile(path: "plates/l01.webp", bytes: data.count, sha256: "")
+        let manifest = PackManifest(
+            version: version,
+            world: pack.world.rawValue,
+            language: pack.language.rawValue,
+            voice: pack.voice,
+            totalBytes: data.count,
+            files: [file]
+        )
+        try store.write(data, to: file.path, in: pack)
+        try store.writeManifest(manifest, for: pack)
     }
 
     func testWorldOneIsAlwaysReadyAndOpensTheMap() throws {
@@ -94,5 +137,30 @@ final class AppModelTests: XCTestCase {
             .p1,
             "The cover keeps world 1's bundled art until world 2 is ready."
         )
+    }
+
+    /// The Levels shelf and Play share one gate. A narrator change can leave the
+    /// active world's pack unready while its art is still selected, so the shelf
+    /// must open the preparation card instead of a map over missing art.
+    func testLevelsShelfOpensThePreparationCardWhenTheActivePackBecomesUnready() throws {
+        let narratorPack = PackLocation(world: .p2, language: .it, voice: "narratrice")
+        let harness = try makeHarness(
+            Options(language: .it, activeWorld: .p2, readyPack: narratorPack)
+        )
+
+        XCTAssertEqual(harness.model.activeWorld, .p2)
+        XCTAssertEqual(harness.model.availability(of: .p2), .ready)
+
+        harness.model.setNarrator("chiara")
+        XCTAssertEqual(harness.model.availability(of: .p2), .needsDownload)
+
+        harness.model.openLevelMap()
+
+        XCTAssertEqual(
+            harness.model.route,
+            .home,
+            "The Levels shelf must not open a map over missing art."
+        )
+        XCTAssertEqual(harness.model.downloadCardWorld, .p2)
     }
 }

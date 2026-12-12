@@ -9,9 +9,14 @@ struct LetterBucketsApp: App {
 
     private let launch: Launch
     private let isUITest: Bool
+    private let uiTestScenario: UITestScenario
 
     init() {
-        isUITest = CommandLine.arguments.contains("--ui-test")
+        let arguments = CommandLine.arguments
+        isUITest = arguments.contains("--ui-test")
+        uiTestScenario = arguments.contains("--ui-test-unready-world")
+            ? .unreadyWorldOverLevelMap
+            : .clean
 
         do {
             launch = .ready(try ContentLoader.load(bundle: .main))
@@ -27,7 +32,11 @@ struct LetterBucketsApp: App {
             Group {
                 switch launch {
                 case let .ready(content):
-                    AppRoot(content: content, isUITest: isUITest)
+                    AppRoot(
+                        content: content,
+                        isUITest: isUITest,
+                        uiTestScenario: uiTestScenario
+                    )
                 case let .failed(error):
                     ContentErrorView(error: error)
                 }
@@ -42,10 +51,10 @@ private struct AppRoot: View {
     @StateObject private var model: AppModel
 
     @MainActor
-    init(content: ContentBundle, isUITest: Bool) {
+    init(content: ContentBundle, isUITest: Bool, uiTestScenario: UITestScenario) {
         _model = StateObject(
             wrappedValue: isUITest
-                ? AppModel.uiTest(content: content)
+                ? AppModel.uiTest(content: content, scenario: uiTestScenario)
                 : AppModel.live(content: content)
         )
     }

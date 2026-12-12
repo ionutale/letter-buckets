@@ -194,15 +194,11 @@ final class AppModel: ObservableObject {
     // MARK: - Navigation
 
     /// Play starts the music (mute is already applied) and opens the level map.
-    /// If the selected world's pack disappeared after launch, the preparation
-    /// card is the safe destination, never a map with missing art.
+    /// The map itself re-checks readiness, so a world whose pack disappeared
+    /// after launch opens the preparation card instead.
     func play() {
         audio.startMusic()
-        if activeWorld != .p1, availability(of: activeWorld) != .ready {
-            downloadCardWorld = activeWorld
-            return
-        }
-        route = .levelMap
+        openLevelMap()
     }
 
     /// Selects a world only when it is unlocked **and** playable. A world that
@@ -230,7 +226,15 @@ final class AppModel: ObservableObject {
         route = .level(world: activeWorld, level: level)
     }
 
+    /// Opens the map only when the active world is playable. If its pack became
+    /// unready after launch (a narrator or language change, or a deleted pack),
+    /// the preparation card is the destination — never a map over missing art.
+    /// Play, the Levels shelf and any later caller share this gate.
     func openLevelMap() {
+        guard activeWorld == .p1 || availability(of: activeWorld) == .ready else {
+            downloadCardWorld = activeWorld
+            return
+        }
         route = .levelMap
     }
 
@@ -425,13 +429,28 @@ extension AppModel {
     /// UI tests: a fresh English save, an isolated pack root and a client that
     /// always reports offline. The home therefore never waits for the network
     /// and every assertion starts from level 1.
-    static func uiTest(content: ContentBundle) -> AppModel {
+    ///
+    /// `scenario` is a deterministic fixture. `.clean` is the real home;
+    /// `.unreadyWorldOverLevelMap` clears world 1, opens its map and asks for
+    /// world 2, so the preparation card can be asserted from a non-home route
+    /// without the network or a saved pack.
+    static func uiTest(
+        content: ContentBundle,
+        scenario: UITestScenario = .clean
+    ) -> AppModel {
         let suiteName = "letter-buckets.ui-test"
         let key = "letter-buckets.ui-test.save"
         let defaults = UserDefaults(suiteName: suiteName) ?? .standard
         defaults.removePersistentDomain(forName: suiteName)
         if let data = try? JSONEncoder().encode(SaveData.makeDefault(language: .en)) {
             defaults.set(data, forKey: key)
+        }
+
+        let progress = ProgressStore(defaults: defaults, key: key)
+        if scenario == .unreadyWorldOverLevelMap {
+            for level in 1...ProgressRules.maxLevel {
+                progress.markLevelComplete(level: level, world: .p1, language: .en)
+            }
         }
 
         let packRoot = FileManager.default.temporaryDirectory
@@ -451,12 +470,18 @@ extension AppModel {
             output: SilentAudioOutput(),
             voiceURL: { _, _, _ in nil }
         )
-        return AppModel(
+        let model = AppModel(
             content: content,
-            progress: ProgressStore(defaults: defaults, key: key),
+            progress: progress,
             audio: audio,
             downloads: downloads
         )
+
+        if scenario == .unreadyWorldOverLevelMap {
+            model.openLevelMap()
+            model.openWorld(.p2)
+        }
+        return model
     }
 }
 
@@ -470,6 +495,14 @@ enum WorldAvailability: Equatable {
     case downloading(progress: Double)
     case failed(message: String)
     case ready
+}
+
+/// Deterministic UI-test fixtures. `.clean` is the real first-launch home.
+enum UITestScenario: Equatable {
+    case clean
+    /// World 1 cleared, world 2 unlocked but missing, with its preparation card
+    /// open over the level map. Proves the card does not depend on the home.
+    case unreadyWorldOverLevelMap
 }
 
 /// Data carrier for the Task 12 word panel.

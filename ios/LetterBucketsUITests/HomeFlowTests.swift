@@ -75,4 +75,31 @@ final class HomeFlowTests: XCTestCase {
             "Settings must open its placeholder screen."
         )
     }
+
+    /// Task 13's level-50 “next world” action asks for a world from a level
+    /// screen. The preparation card is owned by the root, so it must cover any
+    /// route, not only the home.
+    func testPreparationCardIsVisibleOverANonHomeRoute() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test", "--ui-test-unready-world"]
+        app.launch()
+
+        XCTAssertTrue(
+            app.staticTexts["Level Map"].waitForExistence(timeout: 10),
+            "The fixture opens the level map before asking for unready world 2."
+        )
+        XCTAssertTrue(
+            app.buttons["home.download.retry"].waitForExistence(timeout: 5),
+            "The preparation card must be visible over a non-home route."
+        )
+        XCTAssertTrue(app.staticTexts["World 2"].exists)
+        XCTAssertTrue(app.buttons["home.download.all"].exists)
+
+        app.buttons["home.download.close"].tap()
+        XCTAssertTrue(
+            app.staticTexts["Level Map"].waitForExistence(timeout: 5),
+            "Closing the card returns to the route underneath it."
+        )
+        XCTAssertFalse(app.buttons["home.download.retry"].exists)
+    }
 }
