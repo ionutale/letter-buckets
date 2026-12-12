@@ -1,0 +1,9 @@
+Es ist kein Konto nötig. Die App öffnet sich auf dem Startbildschirm; Spielen öffnet die Levelkarte. Welt 1 ist enthalten und läuft offline. Die Welten 2 und 3 sind optionale Downloads (wenige MB) von packs.letter-buckets.aiu-media.com und stehen unter Einstellungen > Downloads bereit. Es gibt keine Käufe und keine Anmeldung.
+
+Der Erwachsenenbereich öffnet sich über das Zahnrad auf dem Startbildschirm: Sprache, Stimme, Modus, Ton, Downloads, Game Center, die Drei-Sekunden-Zurücksetzung, Spielanleitung, Über und Lizenzen. Die Zurücksetzung löscht nur den Fortschritt der gewählten Sprache.
+
+Game Center ist optional und wird nur für 23 Erfolge genutzt; es gibt keine Ranglisten oder Mehrspielerfunktionen. Eine Anmeldung wird beim Start nie angezeigt.
+
+Die App ist ein einmaliger Kauf: keine Werbung, keine In-App-Käufe, keine Abos. Sie sammelt keine Daten und verfolgt niemanden. Datenschutz: https://aiu-media.com/en/privacy. Support: https://aiu-media.com/en/#contact.
+
+Empfohlener Testweg: Start > Spielen > Level 1 > Eimer antippen > Buchstaben ziehen oder antippen. Drei Wörter abschließen, um die Abschlusskarte zu sehen. Start > Stickeralbum. Start > Zahnrad > Sprache / Stimme / Downloads / Über.

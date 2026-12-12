@@ -1,0 +1,11 @@
+No account is needed. The app opens on the home screen; Play opens the level map. World 1 is bundled and works offline. Worlds 2 and 3 are optional downloads (a few MB) from packs.letter-buckets.aiu-media.com; they are available in Settings > Downloads. No purchase or login is involved.
+
+To reach the grown-ups area, tap the gear on the home. It contains language, narrator, game mode, sound, downloads, Game Center, the three-second reset, How to play, About and Licenses. Reset only clears the selected language's progress.
+
+Game Center is optional and used only for 23 achievements; there are no leaderboards or multiplayer features. Sign-in is never presented at launch.
+
+This is a one-time paid app: no ads, no in-app purchases, no subscriptions. The app collects no data and does not track. Privacy policy: https://aiu-media.com/en/privacy. Support: https://aiu-media.com/en/#contact.
+
+Export compliance: only standard HTTPS/TLS is used; ITSAppUsesNonExemptEncryption is false.
+
+Suggested review path: Home > Play > level 1 > tap a bucket > drag or tap the letter into the gap. Complete three words to see the level-complete card. Home > Sticker album. Home > gear > Language / Narrator / Downloads / About. The reset is optional and destructive.

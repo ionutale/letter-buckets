@@ -1,0 +1,9 @@
+Non serve un account. L'app si apre sulla schermata iniziale; Gioca apre la mappa dei livelli. Il primo mondo è incluso e funziona offline. I mondi 2 e 3 sono download facoltativi (pochi MB) da packs.letter-buckets.aiu-media.com e si trovano in Impostazioni > Download. Non ci sono acquisti o accessi.
+
+L'area per adulti si apre con l'ingranaggio nella schermata iniziale: lingua, voce, modalità, audio, download, Game Center, azzeramento di tre secondi, Come si gioca, Informazioni e Licenze. L'azzeramento cancella solo i progressi della lingua selezionata.
+
+Game Center è facoltativo e serve solo per 23 obiettivi; non ci sono classifiche né funzioni multigiocatore. L'accesso non viene mai mostrato all'avvio.
+
+È un'app a pagamento una tantum: nessuna pubblicità, nessun acquisto in-app, nessun abbonamento. Non raccoglie dati e non traccia. Informativa sulla privacy: https://aiu-media.com/en/privacy. Assistenza: https://aiu-media.com/en/#contact.
+
+Percorso suggerito: Home > Gioca > livello 1 > tocca un secchio > trascina o tocca la lettera nello spazio. Completa tre parole per vedere la scheda di livello completato. Home > Album degli adesivi. Home > ingranaggio > Lingua / Voce / Download / Informazioni.

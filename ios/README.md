@@ -1,0 +1,151 @@
+# Letter Buckets — native iOS
+
+A native SwiftUI port of the Letter Buckets word game: 150 levels in three
+worlds, five languages, five narrators, a sticker album and 23 Game Center
+achievements. iPhone only, portrait, light paper-and-ink appearance, iOS 17.0+.
+
+The web game remains at <https://letter-buckets.aiu-media.com>. Generated
+content and worlds 2–3 packs are produced by the repository scripts and are not
+edited from this folder.
+
+## Requirements
+
+- Xcode with an iOS 18.5 simulator runtime.
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`.
+- `python3` (metadata validator, standard library only).
+- A paid Apple Developer team (`V3YLAFRD23`) for device/archive signing.
+- `LetterBuckets.xcodeproj` is generated; edit `project.yml`, not the project
+  file.
+
+## Generate and build
+
+```bash
+cd ios
+xcodegen generate
+xcodebuild build \
+  -project LetterBuckets.xcodeproj \
+  -scheme LetterBuckets \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'
+```
+
+Debug builds disable code signing. Release uses automatic signing with the
+team in `project.yml`.
+
+## Tests
+
+The suite is deterministic and offline. Prefer a dedicated simulator so other
+worktrees do not share it.
+
+```bash
+cd ios
+xcodebuild test \
+  -project LetterBuckets.xcodeproj \
+  -scheme LetterBuckets \
+  -destination 'platform=iOS Simulator,id=<UDID>' \
+  -only-testing:LetterBucketsTests \
+  -only-testing:LetterBucketsUITests
+```
+
+- `LetterBucketsTests` — content/puzzle/progress/audio/downloads/Game Center/
+  resources. 170+ unit tests.
+- `LetterBucketsUITests` — launch, home, map, level, word panel, completion,
+  collections, settings, localization, typography, screenshots.
+- `ScreenshotTests` skips on any phone other than the two store sizes.
+- `TypographyTests.testAnEightLetterWordFitsA320PointScreen` is meaningful on an
+  iPhone SE-class device; it records the measured inline gap on whatever phone
+  runs it.
+
+## App Store packet
+
+```bash
+cd ios
+./scripts/validate-metadata.py      # listings + screenshots + achievements
+./scripts/capture-screenshots.sh    # refresh the 50 store PNGs
+./scripts/archive.sh --dry-run      # resolve team/bundle/scheme/version
+./scripts/archive.sh                # build/LetterBuckets.xcarchive + IPA
+```
+
+- Listings: `AppStore/metadata/{en-US,it,ro,de-DE,ru}/`; shared decisions in
+  `AppStore/metadata/store.json`.
+- Screenshots: `AppStore/screenshots/{locale}/{6.9-inch,6.5-inch}/`.
+- Achievements: `AppStore/achievements/*.png` (23 × 512×512), rows in
+  `docs/ios/achievements.csv`; rebuild chapter/world icons with
+  `scripts/generate-achievement-icons.py`.
+- Export options: `ExportOptions.plist` (`app-store-connect`, automatic).
+- Upload: `scripts/upload.md` (App Store Connect API key + altool; no secrets
+  in the repo).
+- Account/TestFlight/submission checklist: `docs/ios/account-checklist.md`.
+- Packet overview and status: `docs/ios/app-store.md`.
+- Review notes: `docs/ios/review-notes.txt`.
+
+### Screenshot sizes and the status bar
+
+| Folder | Simulator | Pixels |
+| --- | --- | --- |
+| `6.9-inch` | iPhone 16 Pro Max | 1320 × 2868 |
+| `6.5-inch` | iPhone 11 Pro Max | 1242 × 2688 |
+
+The captures are full-screen, so they include the system status bar. Cropping it
+would break the exact dimensions App Store Connect requires, so the set accepts
+the bar deliberately; `capture-screenshots.sh` sets it to 9:41 / full battery /
+Wi-Fi before each run and restores it afterwards. See
+`docs/ios/app-store.md` for the recorded decision.
+
+Screenshots use only app UI: no frames, no captions, no marketing overlay. The
+fixtures show levels 1–9 finished and level 10 current, in each language.
+
+## Launch arguments
+
+UI tests and screenshots use one isolated save and an offline pack client:
+
+| Argument | Effect |
+| --- | --- |
+| `--ui-test` | isolated `letter-buckets.ui-test` save, silent audio, no network |
+| `--ui-test-language=en\|it\|ro\|de\|ru` | seed the save and all chrome in that language |
+| `--ui-test-no-hints` | disable the idle hint chain (layout/screenshot determinism) |
+| `--ui-test-fast-hints` | 0.25 s idle chain for completion tests |
+| `--ui-test-collected` | 12 levels finished, 36 words, 12 stickers, one mistake |
+| `--ui-test-settings` | Italian 12 + English 3 levels, for Settings/reset |
+| `--ui-test-chapter-ten` | levels 1–9 clean, level 10 open |
+| `--ui-test-screenshot` | same as chapter ten, but stays on the home |
+| `--ui-test-screenshot-complete` | level 10 open with its completion card |
+| `--ui-test-long-word` | level 9 open (SAUCEPAN, 8 letters) |
+| `--ui-test-finished-level` | level 1 reopened after completion |
+| `--ui-test-two-gaps` | level 5 open with two-gap words |
+| `--ui-test-later-chapter` | levels 1–40 cleared (chapter pager stress) |
+| `--ui-test-unready-world` | world 2 preparation card over the map |
+
+## Project layout
+
+```text
+LetterBuckets/
+  App/          app entry, AppModel, router, routes
+  Content/      bundle loader, content model
+  Design/       theme, fonts, L10n, word-row layout, chapter style
+  Downloads/    pack client, download manager, pack store
+  GameCenter/   achievement catalog, GameKit client, service
+  Model/        save, progress, puzzle, session, languages
+  Resources/    Info.plist, privacy manifest, asset catalog, fonts
+  UI/           home, map, level, word panel, completion, collections,
+                settings, album
+LetterBucketsTests/       unit tests
+LetterBucketsUITests/     UI and screenshot tests
+Generated/Content/        generated content (gitignored)
+Generated/Fixtures/       parity fixtures (gitignored)
+```
+
+## Notes
+
+- `project.yml` owns the generated `Info.plist`. Add keys there.
+- All user-facing copy lives in `Resources/Localizable.xcstrings` in all five
+  languages. `L10n` resolves against the in-app language, not the device
+  locale, so the Settings picker switches chrome immediately.
+- World 1 is bundled for every language and narrator. Worlds 2–3 download from
+  the pack host and are optional; see `docs/ios/app-store.md`.
+- The 23 achievement images are store-facing. Chapter/world icons use the
+  exported sticker art and are rebuilt by
+  `scripts/generate-achievement-icons.py`; milestones keep the bucket/star art.
+  If they are replaced, keep the ids, 512×512 RGB size and the CSV in sync.
+- R73 (RO/DE/RU native copy review) remains a human review before submission.
+- R75/R80 (small-screen inline target confirmation, pre-AppModel locale digits)
+  remain for Task 19.

@@ -1,0 +1,35 @@
+Letter Buckets 1.0 — App Store review notes
+
+No account is needed. The app opens on the home screen; Play opens the level
+map. World 1 is bundled and works fully offline. Worlds 2 and 3 are optional
+downloads (a few MB) from packs.letter-buckets.aiu-media.com; they are listed
+under Settings > Downloads. No purchase or login is involved in the download.
+
+To reach the grown-ups area, tap the gear on the home. It contains language,
+narrator, game mode, sound, downloads, Game Center, the three-second reset,
+How to play, About and Licenses. Reset only clears the selected language's
+progress; it does not remove the app or the downloaded packs.
+
+Game Center is optional and used only for 23 achievements. There are no
+leaderboards, multiplayer modes or access points. Sign-in is never presented at
+launch; a parent has to tap Connect/Achievements in the grown-ups area.
+
+This is a one-time paid app: no ads, no in-app purchases and no subscriptions.
+The app collects no data and does not track. Privacy policy:
+https://aiu-media.com/en/privacy. Support: https://aiu-media.com/en/#contact.
+
+Export compliance: only standard HTTPS/TLS is used, and the app declares
+ITSAppUsesNonExemptEncryption = false.
+
+Suggested review path:
+1. Home > Play > level 1 > tap a bucket.
+2. Drag a letter into the gap, or tap the letter and then the gap.
+3. Complete three words to see the level-complete card and its sticker.
+4. Home > Sticker album; the album opens on the current chapter.
+5. Home > gear > Language / Narrator / Downloads / About.
+6. Optional: hold Reset for three seconds. This clears the selected language's
+   progress and is destructive, so it is not required for review.
+
+The app is portrait-only, iPhone-only, light appearance, ages 4+. The 23 Game
+Center achievements and their localized names/descriptions are in
+docs/ios/achievements.csv and ios/AppStore/achievements/.
