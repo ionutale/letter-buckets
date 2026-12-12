@@ -1,0 +1,318 @@
+import Combine
+import CryptoKit
+import Foundation
+
+/// The presentation state of one pack. Equatable so SwiftUI only redraws when
+/// something actually changed.
+enum PackStatus: Equatable, Sendable {
+    case missing
+    case downloading(progress: Double)
+    case ready
+    case failed(message: String)
+
+    var isReady: Bool {
+        self == .ready
+    }
+}
+
+/// Download failures with copy a grown-up can act on.
+enum PackError: Error, Equatable, Sendable {
+    case versionMismatch(expected: Int, actual: Int)
+    case packMismatch(expected: String, actual: String)
+    case checksumMismatch(path: String)
+    case byteCountMismatch(path: String, expected: Int, actual: Int)
+    case emptyManifest
+    case invalidFile(path: String)
+    case unsafePath(path: String)
+
+    /// Short, calm copy for a download card or alert.
+    var message: String {
+        switch self {
+        case .versionMismatch:
+            "This world's content needs a newer version of Letter Buckets. Update the app and try again."
+        case .packMismatch, .emptyManifest, .invalidFile, .unsafePath:
+            "The content list is damaged. Try again."
+        case .checksumMismatch, .byteCountMismatch:
+            "The download was damaged. Try again."
+        }
+    }
+
+    /// Technical context for Debug builds and support reports.
+    var detail: String {
+        switch self {
+        case let .versionMismatch(expected, actual):
+            "Manifest version \(actual) does not match the app's \(expected)."
+        case let .packMismatch(expected, actual):
+            "Manifest describes \(actual), expected \(expected)."
+        case let .checksumMismatch(path):
+            "SHA-256 mismatch for \(path)."
+        case let .byteCountMismatch(path, expected, actual):
+            "\(path) is \(actual) bytes, expected \(expected)."
+        case .emptyManifest:
+            "The manifest lists no files."
+        case let .invalidFile(path):
+            "The manifest entry for \(path) is invalid."
+        case let .unsafePath(path):
+            "Unsafe pack path: \(path)."
+        }
+    }
+}
+
+/// Downloads, verifies and stores world 2–3 packs.
+///
+/// The published state lives on the main actor; checksum verification and file
+/// writes run in task-group child tasks off the main actor. At most
+/// `maxConcurrentRequests` asset requests are in flight.
+@MainActor
+final class DownloadManager: ObservableObject {
+    /// The brief's six-request cap: at most six asset downloads at once.
+    static let maxConcurrentRequests = 6
+
+    let config: PackConfig
+    private let client: PackClient
+    private let store: PackStore
+
+    /// The last known state per pack. A cache only: `status(...)` still reads
+    /// the disk for a pack it has not seen, so an app relaunch recognises a
+    /// completed pack without downloading it again.
+    @Published private(set) var statuses: [PackLocation: PackStatus] = [:]
+
+    /// Disk-derived states for packs the downloader has not touched yet, kept
+    /// out of `@Published` so a status read during a view update never
+    /// publishes. Prevents 400 file checks on every render.
+    private var diskStatuses: [PackLocation: PackStatus] = [:]
+
+    init(config: PackConfig, client: PackClient, store: PackStore = PackStore()) {
+        self.config = config
+        self.client = client
+        self.store = store
+    }
+
+    // MARK: - Public state
+
+    func status(world: WorldID, language: AppLanguage, voice: String) -> PackStatus {
+        let pack = PackLocation(world: world, language: language, voice: voice)
+        if let status = statuses[pack] {
+            return status
+        }
+        if let status = diskStatuses[pack] {
+            return status
+        }
+
+        let status: PackStatus = pack.isValid && store.isReady(pack) ? .ready : .missing
+        diskStatuses[pack] = status
+        return status
+    }
+
+    func isReady(world: WorldID, language: AppLanguage, voice: String) -> Bool {
+        status(world: world, language: language, voice: voice).isReady
+    }
+
+    /// Resolves a **pack-relative** path such as `plates/l01.webp` against the
+    /// downloaded pack root. Returns `nil` unless the pack is ready and the
+    /// file exists. World 1's nested bundle paths are not valid here.
+    func localURL(
+        for relativePath: String,
+        world: WorldID,
+        language: AppLanguage,
+        voice: String
+    ) -> URL? {
+        guard isReady(world: world, language: language, voice: voice) else {
+            return nil
+        }
+        let pack = PackLocation(world: world, language: language, voice: voice)
+        return store.localURL(for: relativePath, in: pack)
+    }
+
+    // MARK: - Downloads
+
+    /// Ensures one pack is on disk, downloading it when needed.
+    ///
+    /// A retry always starts from an empty pack folder: the previous partial
+    /// pack is cleared, so a failed attempt can never leave a half pack that
+    /// looks ready.
+    func ensurePack(world: WorldID, language: AppLanguage, voice: String) async {
+        let pack = PackLocation(world: world, language: language, voice: voice)
+
+        if case .downloading = statuses[pack] {
+            return
+        }
+        if pack.isValid, store.isReady(pack) {
+            set(.ready, for: pack)
+            return
+        }
+
+        set(.downloading(progress: 0), for: pack)
+
+        do {
+            try await download(pack)
+            set(.ready, for: pack)
+        } catch {
+            set(.failed(message: Self.message(for: error)), for: pack)
+        }
+    }
+
+    /// Downloads only worlds 2 and 3 for the active language and voice. World 1
+    /// is bundled and never downloaded.
+    func downloadAllWorlds(language: AppLanguage, voice: String) async {
+        for world in [WorldID.p2, .p3] {
+            await ensurePack(world: world, language: language, voice: voice)
+        }
+    }
+
+    // MARK: - Download pipeline
+
+    private func download(_ pack: PackLocation) async throws {
+        guard pack.isValid else {
+            throw PackError.unsafePath(path: pack.voice)
+        }
+
+        let manifest = try await client.manifest(for: pack)
+
+        guard manifest.version == config.expectedVersion else {
+            throw PackError.versionMismatch(expected: config.expectedVersion, actual: manifest.version)
+        }
+        guard manifest.world == pack.world.rawValue,
+              manifest.language == pack.language.rawValue,
+              manifest.voice == pack.voice
+        else {
+            throw PackError.packMismatch(
+                expected: "\(pack.world.rawValue)/\(pack.language.rawValue)/\(pack.voice)",
+                actual: "\(manifest.world)/\(manifest.language)/\(manifest.voice)"
+            )
+        }
+        guard !manifest.files.isEmpty else {
+            throw PackError.emptyManifest
+        }
+
+        let declaredBytes = manifest.files.reduce(0) { $0 + $1.bytes }
+        guard declaredBytes == manifest.totalBytes else {
+            throw PackError.invalidFile(path: PackPath.manifestName)
+        }
+        for file in manifest.files {
+            guard file.bytes >= 0, PackPath.isSafeRelative(file.path) else {
+                throw PackError.unsafePath(path: file.path)
+            }
+        }
+
+        // Clear before downloading: a retry must not inherit stray files from
+        // the failed attempt.
+        try store.clear(pack)
+        try store.prepare(pack)
+
+        let client = self.client
+        let store = self.store
+        let files = manifest.files
+        var completed = 0
+
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            var next = 0
+            let initial = min(Self.maxConcurrentRequests, files.count)
+
+            for _ in 0..<initial {
+                let file = files[next]
+                next += 1
+                group.addTask {
+                    try await Self.downloadAndVerify(file, in: pack, client: client, store: store)
+                }
+            }
+
+            while try await group.next() != nil {
+                completed += 1
+                set(.downloading(progress: Double(completed) / Double(files.count)), for: pack)
+
+                if next < files.count {
+                    let file = files[next]
+                    next += 1
+                    group.addTask {
+                        try await Self.downloadAndVerify(file, in: pack, client: client, store: store)
+                    }
+                }
+            }
+        }
+
+        // The completion marker is last: a partial pack never has one.
+        try store.writeManifest(manifest, for: pack)
+    }
+
+    /// Runs off the main actor: fetch, verify, then write atomically. A bad
+    /// file is removed so it can never be used by a later read.
+    private nonisolated static func downloadAndVerify(
+        _ file: PackFile,
+        in pack: PackLocation,
+        client: PackClient,
+        store: PackStore
+    ) async throws {
+        let data = try await client.file(at: file.path, in: pack)
+
+        guard data.count == file.bytes else {
+            try? store.remove(file.path, in: pack)
+            throw PackError.byteCountMismatch(
+                path: file.path,
+                expected: file.bytes,
+                actual: data.count
+            )
+        }
+        guard sha256(data) == file.sha256.lowercased() else {
+            try? store.remove(file.path, in: pack)
+            throw PackError.checksumMismatch(path: file.path)
+        }
+
+        try store.write(data, to: file.path, in: pack)
+    }
+
+    nonisolated static func sha256(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    // MARK: - Status and copy
+
+    private func set(_ status: PackStatus, for pack: PackLocation) {
+        if statuses[pack] != status {
+            statuses[pack] = status
+        }
+    }
+
+    /// Maps every expected failure to readable copy. Task 10/15 may show this
+    /// directly; unknown errors still produce a readable message.
+    static func message(for error: Error) -> String {
+        if let error = error as? PackError {
+            return error.message
+        }
+        if let error = error as? PackClientError {
+            switch error {
+            case .notFound:
+                return "This content pack is not available right now. Try again later."
+            case .server:
+                return "The content server is busy. Try again in a moment."
+            case let .transport(code):
+                return transportMessage(for: code)
+            case .invalidResponse:
+                return "The content server sent an unexpected response. Try again."
+            case .invalidManifest, .unsafePath:
+                return "The content list is damaged. Try again."
+            }
+        }
+        if let error = error as? URLError {
+            return transportMessage(for: error.code)
+        }
+        return "The download did not finish. Check your connection and try again."
+    }
+
+    private static func transportMessage(for code: URLError.Code) -> String {
+        switch code {
+        case .notConnectedToInternet,
+             .networkConnectionLost,
+             .cannotConnectToHost,
+             .cannotFindHost,
+             .dnsLookupFailed,
+             .dataNotAllowed,
+             .internationalRoamingOff:
+            "You're offline. Connect to the internet and try again."
+        case .timedOut:
+            "The download timed out. Check your connection and try again."
+        default:
+            "The download did not finish. Check your connection and try again."
+        }
+    }
+}
