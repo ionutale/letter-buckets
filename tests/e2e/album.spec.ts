@@ -48,6 +48,10 @@ test('the album shows a sticker per cleared level and a number for the rest', as
 });
 
 test('a missing sticker image falls back to its numbered slot', async ({ page }) => {
+	// Every package ships its sticker art now; force the missing-image path.
+	await page.route(/\/art\/p2\/stickers\/l01\.webp$/, (route) =>
+		route.fulfill({ status: 404, body: '' })
+	);
 	await seedSave(page, {
 		locale: 'en',
 		clearedThrough: 50,
