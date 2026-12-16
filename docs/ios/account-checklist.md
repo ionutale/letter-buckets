@@ -22,7 +22,7 @@ upfront, **Games > Educational**, **4+**, worldwide.
       Center** capability for the App ID `com.aiu-media.letterbuckets` in the
       Apple Developer portal. Without these the archive fails with
       `No Accounts` / `Provisioning profile … doesn't include the Game Center
-    capability`.
+  capability`.
 - [ ] `cd ios && ./scripts/archive.sh --build-number 1` produces
       `ios/build/export/LetterBuckets.ipa` (requires the distribution
       certificate/profile; see `upload.md` if export stops).
