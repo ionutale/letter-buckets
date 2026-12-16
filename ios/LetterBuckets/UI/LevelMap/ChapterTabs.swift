@@ -4,6 +4,7 @@ import SwiftUI
 /// stamp once the chapter is finished. The selected tab is the only one that
 /// shows the grid, so it carries the ochre inset border and the selected trait.
 struct ChapterTabs: View {
+    let world: WorldID
     /// Five localized names, index 0 = chapter 1.
     let names: [String]
     let stamps: [Int]
@@ -49,9 +50,13 @@ struct ChapterTabs: View {
             onSelect(chapter)
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: ChapterStyle.symbol(for: chapter))
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(isSelected ? Theme.ochre : Theme.inkSoft)
+                Image(ChapterStyle.assetName(for: world, chapter: chapter))
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityHidden(true)
 
                 Text(name)
                     .font(.nunito(11, weight: .heavy))

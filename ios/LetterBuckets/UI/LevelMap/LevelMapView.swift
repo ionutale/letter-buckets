@@ -29,6 +29,7 @@ struct LevelMapView: View {
                     .padding(.top, Theme.space2)
 
                 ChapterTabs(
+                    world: model.activeWorld,
                     names: chapterNames,
                     stamps: model.chapterStamps,
                     selected: selectedChapter,

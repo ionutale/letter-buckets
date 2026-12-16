@@ -1,17 +1,11 @@
 import Foundation
 
-/// The five chapter emblems, shared by the level map tabs and the album spreads
-/// so the two screens never drift apart.
+/// The chapter emblem stickers, shared by the level map tabs and the album
+/// spreads so the two screens never drift apart. One sticker per world and
+/// chapter, named `chapter_<world>_<chapter>` in the asset catalog.
 enum ChapterStyle {
-    private static let symbols = [
-        "house.fill",
-        "carrot.fill",
-        "building.2.fill",
-        "leaf.fill",
-        "globe.europe.africa.fill"
-    ]
-
-    static func symbol(for chapter: Int) -> String {
-        symbols.indices.contains(chapter - 1) ? symbols[chapter - 1] : "book.fill"
+    static func assetName(for world: WorldID, chapter: Int) -> String {
+        let valid = (1...ProgressRules.chapterCount).contains(chapter) ? chapter : 1
+        return "chapter_\(world.rawValue)_\(valid)"
     }
 }

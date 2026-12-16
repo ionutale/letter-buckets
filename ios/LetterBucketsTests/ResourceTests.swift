@@ -291,6 +291,29 @@ final class ResourceTests: XCTestCase {
         )
     }
 
+    // MARK: - Chapter label stickers
+
+    func testEveryWorldAndChapterHasALabelSticker() {
+        for world in WorldID.allCases {
+            for chapter in 1...ProgressRules.chapterCount {
+                let name = ChapterStyle.assetName(for: world, chapter: chapter)
+                let image = UIImage(named: name, in: appBundle, compatibleWith: nil)
+                XCTAssertNotNil(image, "Missing chapter label asset \(name).")
+                XCTAssertGreaterThanOrEqual(
+                    image?.size.width ?? 0,
+                    256,
+                    "\(name) must be at least 256 px."
+                )
+            }
+        }
+    }
+
+    func testChapterStyleOutOfRangeFallsBackToTheFirstChapter() {
+        XCTAssertEqual(ChapterStyle.assetName(for: .p1, chapter: 0), "chapter_p1_1")
+        XCTAssertEqual(ChapterStyle.assetName(for: .p3, chapter: 99), "chapter_p3_1")
+        XCTAssertEqual(ChapterStyle.assetName(for: .p2, chapter: 3), "chapter_p2_3")
+    }
+
     // MARK: - Helpers
 
     private func strings(for language: String) throws -> [String: String] {

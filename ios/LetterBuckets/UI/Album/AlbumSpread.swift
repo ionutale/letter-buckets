@@ -61,9 +61,12 @@ struct AlbumSpread: View {
                 Circle()
                     .strokeBorder(Theme.border, lineWidth: 2)
 
-                Image(systemName: ChapterStyle.symbol(for: chapter))
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(Theme.ink)
+                Image(ChapterStyle.assetName(for: model.activeWorld, chapter: chapter))
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+                    .frame(width: 36, height: 36)
+                    .clipShape(Circle())
             }
             .frame(width: 44, height: 44)
             .accessibilityHidden(true)
