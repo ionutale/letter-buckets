@@ -6,9 +6,9 @@ and attached to version 1.0. Listings (en-US, it), 20 screenshots (iPhone 16 Pro
 6.3-inch + iPad 13-inch), description (ages 3–7), subtitle, categories (Games >
 Education), 4+ rating, pricing ($2.99), 175-country availability, no-data privacy
 and privacy policy URL are configured. Privacy policy page live at
-<https://letter-buckets.aiu-media.com/privacy> (localized). Remaining: DNS CNAME
-for `packs.letter-buckets.aiu-media.com`, the 23 Game Center achievements, App
-Review contact phone/notes, and submission.**
+<https://letter-buckets.aiu-media.com/privacy> (localized). The 12 world 2–3
+packs are live at <https://packs.letter-buckets.aiu-media.com/v1>. Remaining: the
+23 Game Center achievements, App Review contact phone/notes, and submission.**
 Version 1.0 ships **English and Italian only**; the Romanian, German and Russian
 translations stay in the repo but are parked until after launch (the Romanian
 voice freeze is ticket 06, post-launch). The App Store Connect record, agreements,
@@ -286,3 +286,4 @@ issuer id is stored in this repository.**
 | 2026-12-16 | iPad support added (universal build, iPad all orientations, centered columns), store screenshots now cover App Store Connect requirements: iPhone 16 Pro 6.3-inch + iPad 13-inch (20 total), description and About copy now say ages 3–7 and English + Italian only. Validator PASS (219 checks).                                                                                                                   |
 | 2026-12-16 | App Store Connect: record created; universal build 1 uploaded, processed and attached to 1.0; listings, 20 screenshots (6.3-inch iPhone + 13-inch iPad), description ages 3–7, subtitle EN/IT, Games > Education, 4+, $2.99, 175 countries, Mac/Vision opt-out, no-data privacy and privacy URL saved. Remaining: DNS CNAME for packs, privacy page, 23 Game Center achievements, App Review contact phone, submit. |
 | 2026-12-16 | Privacy policy page added to the web app (`/privacy`, localized EN/IT/RO/DE/RU with the app section) and deployed at `letter-buckets.pages.dev/privacy` / `letter-buckets.aiu-media.com/privacy`; store `privacy_url` and App Store Connect privacy URLs updated.                                                                                                                                                   |
+| 2026-12-16 | Pack host live: CNAME `packs.letter-buckets` → `letter-buckets-packs.pages.dev` (Proxied) added in Cloudflare; `https://packs.letter-buckets.aiu-media.com/v1/p2/en/default/manifest.json` returns 200 and a live asset checksum matches the pack (12 EN/IT packs, 4,800 files).                                                                                                                                    |
