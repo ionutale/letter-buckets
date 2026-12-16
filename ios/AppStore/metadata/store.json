@@ -1,24 +1,17 @@
 {
-  "app": "Letter Buckets",
-  "bundle_id": "com.aiu-media.letterbuckets",
-  "sku": "letterbuckets-ios-1",
-  "primary_locale": "en-US",
-  "locales": [
-    "en-US",
-    "it"
-  ],
-  "parked_locales": [
-    "ro",
-    "de-DE",
-    "ru"
-  ],
-  "price_usd": 2.99,
-  "price_model": "paid-upfront",
-  "primary_category": "Games",
-  "secondary_category": "Educational",
-  "age_rating": "4+",
-  "availability": "worldwide",
-  "support_url": "https://aiu-media.com/en/#contact",
-  "privacy_url": "https://aiu-media.com/en/privacy",
-  "marketing_url": "https://letter-buckets.aiu-media.com"
+	"app": "Letter Buckets",
+	"bundle_id": "com.aiu-media.letterbuckets",
+	"sku": "letterbuckets-ios-1",
+	"primary_locale": "en-US",
+	"locales": ["en-US", "it"],
+	"parked_locales": ["ro", "de-DE", "ru"],
+	"price_usd": 2.99,
+	"price_model": "paid-upfront",
+	"primary_category": "Games",
+	"secondary_category": "Educational",
+	"age_rating": "4+",
+	"availability": "worldwide",
+	"support_url": "https://aiu-media.com/en/#contact",
+	"privacy_url": "https://aiu-media.com/en/privacy",
+	"marketing_url": "https://letter-buckets.aiu-media.com"
 }

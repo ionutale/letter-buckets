@@ -11,21 +11,21 @@ on a separate site.
 
 ## Product decisions
 
-| Field | Value |
-| --- | --- |
-| App name | Letter Buckets |
-| Bundle id | `com.aiu-media.letterbuckets` |
-| SKU | `letterbuckets-ios-1` |
-| Apple team | `V3YLAFRD23` |
-| Primary language | English (U.S.) — `en-US` |
-| Other listings | `it` active; `ro`, `de-DE`, `ru` parked |
-| Price | **$2.99**, paid upfront (no IAP, no subscription) |
-| Category | **Games > Educational** |
-| Age rating | **4+** |
-| Availability | Worldwide |
-| Devices | iPhone only, portrait, iOS 17.0+ |
-| Encryption | `ITSAppUsesNonExemptEncryption = false` |
-| Data | No accounts, no analytics, no tracking, no data collected |
+| Field            | Value                                                     |
+| ---------------- | --------------------------------------------------------- |
+| App name         | Letter Buckets                                            |
+| Bundle id        | `com.aiu-media.letterbuckets`                             |
+| SKU              | `letterbuckets-ios-1`                                     |
+| Apple team       | `V3YLAFRD23`                                              |
+| Primary language | English (U.S.) — `en-US`                                  |
+| Other listings   | `it` active; `ro`, `de-DE`, `ru` parked                   |
+| Price            | **$2.99**, paid upfront (no IAP, no subscription)         |
+| Category         | **Games > Educational**                                   |
+| Age rating       | **4+**                                                    |
+| Availability     | Worldwide                                                 |
+| Devices          | iPhone only, portrait, iOS 17.0+                          |
+| Encryption       | `ITSAppUsesNonExemptEncryption = false`                   |
+| Data             | No accounts, no analytics, no tracking, no data collected |
 
 The machine-readable version is `ios/AppStore/metadata/store.json`: `locales`
 holds the two active listings (`en-US`, `it`) and `parked_locales` records
@@ -71,15 +71,15 @@ docs/ios/
 
 Limits enforced by `./scripts/validate-metadata.py`:
 
-| Field | Limit | Paragraphs |
-| --- | --- | --- |
-| name | 30 | — |
-| subtitle | 30 | — |
-| keywords | 100 | — |
-| promotional text | 170 | — |
-| description | 4000 | 3–5 |
-| release notes | 4000 | — |
-| review notes | 4000 | — |
+| Field            | Limit | Paragraphs |
+| ---------------- | ----- | ---------- |
+| name             | 30    | —          |
+| subtitle         | 30    | —          |
+| keywords         | 100   | —          |
+| promotional text | 170   | —          |
+| description      | 4000  | 3–5        |
+| release notes    | 4000  | —          |
+| review notes     | 4000  | —          |
 
 The brand **Letter Buckets** is untranslated in every name and description.
 Every support/privacy/marketing URL is HTTPS. Support and privacy are the
@@ -116,13 +116,13 @@ formal/informal register and plural in "23 достижения".
 Five screens in English and Italian at two required sizes, app UI only, no
 device frames and no marketing text:
 
-| Screen | File |
-| --- | --- |
-| Home | `home.png` |
-| Level map | `level-map.png` |
-| Word panel | `word-panel.png` |
+| Screen         | File                 |
+| -------------- | -------------------- |
+| Home           | `home.png`           |
+| Level map      | `level-map.png`      |
+| Word panel     | `word-panel.png`     |
 | Level complete | `level-complete.png` |
-| Sticker album | `album.png` |
+| Sticker album  | `album.png`          |
 
 The narrative is ordered: home, map, word panel, level complete, album. The
 level-complete image shows chapter 1 stamped with all four badges; the album
@@ -131,8 +131,8 @@ stickers with the same four earned badges. `ScreenshotTests` asserts the filled
 level-10 slot, the 10/50 count and the four earned badge rows before saving the
 album frame.
 
-| Size | Simulator | Pixels |
-| --- | --- | --- |
+| Size     | Simulator         | Pixels      |
+| -------- | ----------------- | ----------- |
 | 6.9-inch | iPhone 16 Pro Max | 1320 × 2868 |
 | 6.5-inch | iPhone 11 Pro Max | 1242 × 2688 |
 
@@ -268,8 +268,8 @@ issuer id is stored in this repository.**
 
 ## Status log
 
-| Date | Event |
-| --- | --- |
-| 2026-12-12 | Store packet, screenshot matrix, archive/upload scripts and checklist created. Metadata validator PASS. Not submitted. |
-| 2026-12-12 | Status corrected: the Romanian voice freeze and the world 2–3 pack-host deploy still block archive/upload. |
+| Date       | Event                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-12 | Store packet, screenshot matrix, archive/upload scripts and checklist created. Metadata validator PASS. Not submitted.                                                    |
+| 2026-12-12 | Status corrected: the Romanian voice freeze and the world 2–3 pack-host deploy still block archive/upload.                                                                |
 | 2026-12-16 | 1.0 scoped to English and Italian: two listings, 20 screenshots, 12 packs. RO/DE/RU are parked and the Romanian voice freeze is post-launch. Validator PASS (219 checks). |

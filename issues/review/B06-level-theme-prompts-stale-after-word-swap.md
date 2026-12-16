@@ -7,7 +7,7 @@
 
 ## What happens
 
-Commit `1b9c405` ("repeat the 1/2/3/4 gap ramp in every chapter") replaced words in ~20 levels of every locale so that each word could carry the new gap counts, but the `THEME_PROMPTS` list — the art-direction source of truth used by `scripts/generate_art.py` — was not updated, and the already-committed `static/art/levels/l*.webp` banners were not regenerated. The level screen's banner therefore depicts the *old* words. Level 20 ("Baby animals") now asks for DUCKLING / PIGLET / KITTEN while its banner shows a chick, a calf and a lamb; the prompts still say "a chick, a calf and a lamb", so any regeneration repeats the mistake.
+Commit `1b9c405` ("repeat the 1/2/3/4 gap ramp in every chapter") replaced words in ~20 levels of every locale so that each word could carry the new gap counts, but the `THEME_PROMPTS` list — the art-direction source of truth used by `scripts/generate_art.py` — was not updated, and the already-committed `static/art/levels/l*.webp` banners were not regenerated. The level screen's banner therefore depicts the _old_ words. Level 20 ("Baby animals") now asks for DUCKLING / PIGLET / KITTEN while its banner shows a chick, a calf and a lamb; the prompts still say "a chick, a calf and a lamb", so any regeneration repeats the mistake.
 
 ## Evidence
 

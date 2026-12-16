@@ -195,8 +195,9 @@
 				const empty = [
 					...panelEl.querySelectorAll<HTMLElement>('[data-slot]:not([data-filled="true"])')
 				];
-				(empty.find((target) => Number(target.getAttribute('data-slot')) > slot) ?? empty[0])
-					?.focus();
+				(
+					empty.find((target) => Number(target.getAttribute('data-slot')) > slot) ?? empty[0]
+				)?.focus();
 			}
 			return;
 		}

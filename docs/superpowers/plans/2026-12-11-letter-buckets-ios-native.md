@@ -117,12 +117,14 @@ docs/ios/
 ### Task 0: Romanian Gemini voice completion
 
 **Files:**
+
 - Add: `scripts/generate_ro_words.mjs`, `scripts/verify_ro_words.py`, `scripts/build_tts_review.mjs`, `scripts/ro-words-daily.sh`, `scripts/tts-review.template.html`
 - Modify: `messages/{en,it,ro,de,ru}.json` (Romanian voice attribution)
 - Regen: `static/audio/words/ro/*.mp3`, `static/audio/p2/words/ro/*.mp3`, `static/audio/p3/words/ro/*.mp3`
 - Test: `scripts/validate_assets.mjs` (existing)
 
 **Interfaces:**
+
 - Consumes: the existing untracked Gemini tooling in the main worktree.
 - Produces: 450 Romanian clips, all from the Gemini voice; a reproducible, key-free tooling commit.
 
@@ -169,6 +171,7 @@ git commit -m "feat(ro): ship the Gemini voice for all Romanian words"
 ### Task 1: World 2–3 stickers and chapter names
 
 **Files:**
+
 - Regen: `static/art/p2/stickers/l01.webp` … `l50.webp`, `static/art/p3/stickers/l01.webp` … `l50.webp`
 - Modify: `scripts/check_build_size.mjs`, `scripts/validate_assets.mjs`
 - Create: `src/lib/content/chapters.ts`, `src/lib/content/chapters.test.ts`
@@ -176,6 +179,7 @@ git commit -m "feat(ro): ship the Gemini voice for all Romanian words"
 - Test: `src/lib/content/chapters.test.ts`
 
 **Interfaces:**
+
 - Produces: `CHAPTER_NAMES: Record<PackageId, Record<Locale, string[]>>` with 15 chapters × 5 names; `chapters.json` in the web export.
 
 - [ ] **Step 1: Write the failing chapter test**
@@ -183,12 +187,12 @@ git commit -m "feat(ro): ship the Gemini voice for all Romanian words"
 ```ts
 import { CHAPTER_NAMES } from './chapters.ts';
 test('every world has five non-empty chapter names in five languages', () => {
-  for (const pkg of ['p1', 'p2', 'p3']) {
-    for (const locale of ['en', 'it', 'ro', 'de', 'ru']) {
-      expect(CHAPTER_NAMES[pkg][locale]).toHaveLength(5);
-      expect(CHAPTER_NAMES[pkg][locale].every((name) => name.trim().length > 0)).toBe(true);
-    }
-  }
+	for (const pkg of ['p1', 'p2', 'p3']) {
+		for (const locale of ['en', 'it', 'ro', 'de', 'ru']) {
+			expect(CHAPTER_NAMES[pkg][locale]).toHaveLength(5);
+			expect(CHAPTER_NAMES[pkg][locale].every((name) => name.trim().length > 0)).toBe(true);
+		}
+	}
 });
 ```
 
@@ -239,6 +243,7 @@ git commit -m "feat(content): complete world 2-3 stickers and chapter names"
 ### Task 2: iOS content export and puzzle fixtures
 
 **Files:**
+
 - Create: `scripts/build-ios-content.mjs`, `scripts/build-ios-content.test.mjs`
 - Create: `scripts/build-puzzle-fixtures.mjs`
 - Modify: `package.json` (`ios:content`, `ios:content:check`, `ios:fixtures`)
@@ -246,38 +251,45 @@ git commit -m "feat(content): complete world 2-3 stickers and chapter names"
 - Output: `ios/Generated/Content/content.json`, `ios/Generated/Content/{plates,clues,clips,stickers,audio}/…`, `ios/Generated/Fixtures/puzzles.json`
 
 **Interfaces:**
+
 - `node scripts/build-ios-content.mjs [--out <dir>] [--check]`
 - `node scripts/build-puzzle-fixtures.mjs [--out <dir>] [--check]`
 - Content JSON shape:
 
 ```json
 {
-  "version": 1,
-  "locales": [
-    {
-      "language": "en",
-      "worlds": [
-        {
-          "id": "p1",
-          "chapters": [{ "id": 1, "name": "Home & Garden" }],
-          "levels": [
-            {
-              "id": 1,
-              "theme": "Pets",
-              "plate": "plates/p1/l01.webp",
-              "sticker": "stickers/p1/l01.webp",
-              "words": [
-                { "id": "p1-1-0", "word": "CAT", "spoken": null, "clue": "clues/en/p1/l01-w1.webp", "audio": { "default": "clips/en/default/p1/l01-w1.mp3" } }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ],
-  "voices": [
-    { "id": "narratrice", "language": "it", "name": "Narratrice", "folder": "", "default": true }
-  ]
+	"version": 1,
+	"locales": [
+		{
+			"language": "en",
+			"worlds": [
+				{
+					"id": "p1",
+					"chapters": [{ "id": 1, "name": "Home & Garden" }],
+					"levels": [
+						{
+							"id": 1,
+							"theme": "Pets",
+							"plate": "plates/p1/l01.webp",
+							"sticker": "stickers/p1/l01.webp",
+							"words": [
+								{
+									"id": "p1-1-0",
+									"word": "CAT",
+									"spoken": null,
+									"clue": "clues/en/p1/l01-w1.webp",
+									"audio": { "default": "clips/en/default/p1/l01-w1.mp3" }
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"voices": [
+		{ "id": "narratrice", "language": "it", "name": "Narratrice", "folder": "", "default": true }
+	]
 }
 ```
 
@@ -324,11 +336,13 @@ git commit -m "feat: export Letter Buckets content for the native app"
 ### Task 3: World 2–3 pack builder
 
 **Files:**
+
 - Create: `scripts/build-ios-packs.mjs`, `scripts/build-ios-packs.test.mjs`
 - Modify: `package.json` (`ios:packs`, `ios:packs:check`)
 - Output: `ios/Generated/Packs/v1/{p2,p3}/{locale}/{voice}/manifest.json` plus 400 files per pack
 
 **Interfaces:**
+
 - `node scripts/build-ios-packs.mjs [--out <dir>] [--check]`
 - `manifest.json`: `{ version, world, language, voice, totalBytes, files: [{ path, bytes, sha256 }] }`.
 - 18 packs; 400 files each; exact set: 50 plates, 150 clues, 150 clips, 50 stickers.
@@ -374,10 +388,12 @@ git commit -m "feat: build checksummed world 2-3 asset packs"
 ### Task 4: XcodeGen scaffold, app shell and design tokens
 
 **Files:**
+
 - Create: `ios/project.yml`, `ios/LetterBuckets/App/LetterBucketsApp.swift`, `ios/LetterBuckets/App/AppRoute.swift`, `ios/LetterBuckets/Design/Theme.swift`, `ios/LetterBuckets/Resources/Info.plist`, `ios/LetterBuckets/Resources/PrivacyInfo.xcprivacy`, `ios/LetterBuckets/Resources/Assets.xcassets/Contents.json`, `ios/LetterBucketsUITests/LaunchTests.swift`
 - Modify: `.gitignore` (Xcode user data)
 
 **Interfaces:**
+
 - Xcode target `LetterBuckets`; test targets `LetterBucketsTests`, `LetterBucketsUITests`.
 - `Theme.paper`, `paperDeep`, `ink`, `inkSoft`, `sage`, `ochre`, `berry`, `gold`, `cream`, `cork`; `Font.nunito(_ size: CGFloat, weight:)`.
 - `AppRoute { home, levelMap, level(world: WorldID, level: Int), wordBook, album, progress, settings }`.
@@ -420,11 +436,13 @@ git commit -m "feat: scaffold the native Letter Buckets app"
 ### Task 5: Content model, bundle loader and failure surface
 
 **Files:**
+
 - Create: `ios/LetterBuckets/Model/AppLanguage.swift`, `Model/WorldID.swift`, `Model/ContentBundle.swift`, `Content/ContentLoader.swift`, `UI/Components/ContentErrorView.swift`
 - Create: `ios/LetterBucketsTests/ContentBundleTests.swift`
 - Modify: `ios/LetterBuckets/App/LetterBucketsApp.swift`
 
 **Interfaces:**
+
 - `enum AppLanguage: String, CaseIterable, Codable, Identifiable { case en, it, ro, de, ru }` with `nativeName`, `systemDefault()`.
 - `enum WorldID: String, CaseIterable, Codable, Identifiable { case p1, p2, p3 }` with `number`, `next`, `assetFolder`.
 - `struct ContentBundle { let version: Int; let locales: [LocaleContent]; let voices: [Voice]; func locale(_:); func world(_:language:); func level(world:language:level:); func chapterName(world:language:chapter:); func voices(for:) }`.
@@ -461,10 +479,12 @@ git commit -m "feat: load the native Letter Buckets content"
 ### Task 6: Puzzle engine and web parity fixtures
 
 **Files:**
+
 - Create: `ios/LetterBuckets/Model/Puzzle.swift`, `Model/Random.swift`
 - Create: `ios/LetterBucketsTests/PuzzleTests.swift`
 
 **Interfaces:**
+
 - `struct PuzzleSpec: Equatable { let level: Int; let wordIndex: Int; let word: String; let gaps: [Int]; let decoys: [String] }`.
 - `struct Tile: Equatable, Identifiable { let id: String; let letter: String; let isDecoy: Bool }`.
 - `struct PuzzleState: Equatable { let spec: PuzzleSpec; var placed: [Int: String]; var remaining: [Tile]; var isComplete: Bool }`.
@@ -501,10 +521,12 @@ git commit -m "feat: mirror the web puzzle engine"
 ### Task 7: Session, progress, save and attempt evidence
 
 **Files:**
+
 - Create: `ios/LetterBuckets/Model/LevelSession.swift`, `Model/ProgressStore.swift`, `Model/SaveData.swift`, `Model/Metrics.swift`
 - Create: `ios/LetterBucketsTests/SessionTests.swift`, `ProgressStoreTests.swift`
 
 **Interfaces:**
+
 - `struct SaveData: Codable, Equatable { var version: Int; var settings: Settings; var locales: [String: LocaleProgress] }`.
 - `struct Settings { language, mode, muted, volumes, activeWorld, voice, coachDone }`.
 - `struct LocaleProgress { worlds: [String: WorldProgress] }`; `WorldProgress { clearedThrough, levelWords, unlocked, chapterStamps, cleanLevels, noHelpLevels, hintUsage, wordMistakes, hintedLevels, metrics }`.
@@ -544,10 +566,12 @@ git commit -m "feat: persist native sessions and progress"
 ### Task 8: Native audio engine
 
 **Files:**
+
 - Create: `ios/LetterBuckets/Audio/AudioEngine.swift`, `Audio/AVAudioOutput.swift`, `Audio/AudioSession.swift`
 - Create: `ios/LetterBucketsTests/AudioEngineTests.swift`
 
 **Interfaces:**
+
 - `struct Volumes: Codable, Equatable { music, voice, sfx }`.
 - `@MainActor protocol AudioOutput: AnyObject { activate(); playMusic(); stopMusic(); playVoice(url: URL); playSFX(_ name: String); setVolumes(_:); setVoiceEnabled(_:); handleBackground(); handleForeground() }`.
 - `@MainActor final class AudioEngine: ObservableObject { init(output: AudioOutput); playVoice(language:voice:word:); playSFX(_:); startMusic(); stopMusic(); setMuted(_:); setVolumes(_:); handleScenePhase(_:) }`.
@@ -581,10 +605,12 @@ git commit -m "feat: add native audio playback"
 ### Task 9: Pack download manager
 
 **Files:**
+
 - Create: `ios/LetterBuckets/Downloads/PackManifest.swift`, `Downloads/PackClient.swift`, `Downloads/PackStore.swift`, `Downloads/DownloadManager.swift`
 - Create: `ios/LetterBucketsTests/DownloadManagerTests.swift`
 
 **Interfaces:**
+
 - `struct PackManifest: Codable, Equatable { version, world, language, voice, files: [PackFile], totalBytes }`; `PackFile { path, bytes, sha256 }`.
 - `enum PackStatus: Equatable { case missing, downloading(progress: Double), ready, failed(message: String) }`.
 - `protocol PackClient { func manifest(world:language:voice:) async throws -> PackManifest; func file(path:) async throws -> Data }`.
@@ -621,11 +647,13 @@ git commit -m "feat: download and verify world 2-3 packs"
 ### Task 10: App model, home, world switch and download card
 
 **Files:**
+
 - Create: `ios/LetterBuckets/App/AppModel.swift`, `UI/Home/HomeView.swift`, `UI/Home/WorldSwitcher.swift`, `UI/Home/CoverView.swift`, `UI/Home/ShelfView.swift`, `UI/Components/DownloadCard.swift`
 - Create: `ios/LetterBucketsUITests/HomeFlowTests.swift`
 - Modify: `ios/LetterBuckets/App/LetterBucketsApp.swift`
 
 **Interfaces:**
+
 - `@MainActor final class AppModel: ObservableObject` with `content`, `progress`, `audio`, `downloads`, `gameCenter`, `route`, `activeWorld`, `session`, `wordPanel`, `levelComplete`; `play()`, `openWorld(_:)`, `openLevel(_:)`, `openSettings()`, `setLanguage(_:)`, `setNarrator(_:)`, `setMode(_:)`, `resetProgress()`, `ensureWorldReady(_:)`.
 - Home accessibility ids: `home.play`, `home.world.p1`, `home.world.p2`, `home.world.p3`, `home.levels`, `home.words`, `home.album`, `home.progress`, `home.settings`, `home.language`, `home.download`.
 
@@ -662,10 +690,12 @@ git commit -m "feat: add the native home and world switch"
 ### Task 11: Level map, level screen and buckets
 
 **Files:**
+
 - Create: `ios/LetterBuckets/UI/LevelMap/LevelMapView.swift`, `ChapterTabs.swift`, `LevelGrid.swift`, `UI/Level/LevelView.swift`, `BucketView.swift`, `UI/Components/ToastView.swift`
 - Create: `ios/LetterBucketsUITests/LevelMapTests.swift`
 
 **Interfaces:**
+
 - Level map ids: `map.chapter.1…5`, `map.level.1…50`, `map.back`.
 - Level ids: `level.back`, `level.bucket.0…2`, `level.mute`, `level.playAgain`, `level.doneCount`.
 - Locked level tap shows the localized “Finish level {n} first” toast; never navigates.
@@ -703,10 +733,12 @@ git commit -m "feat: add the level map and bucket screen"
 ### Task 12: Word panel, tap/drag, hints and coach marks
 
 **Files:**
+
 - Create: `ios/LetterBuckets/UI/WordPanel/WordPanelView.swift`, `LetterTileView.swift`, `SlotView.swift`, `TrayView.swift`, `UI/Coach/CoachMarkView.swift`
 - Create: `ios/LetterBucketsUITests/WordPanelTests.swift`
 
 **Interfaces:**
+
 - Panel ids: `wordPanel`, `wordPanel.close`, `wordPanel.hint`, `wordPanel.hear`, `wordPanel.word.<n>`, `wordPanel.slot.<n>`, `wordPanel.tile.<id>`, `wordPanel.done`, `coach`.
 - Tap path: select a tile, then a slot. Drag path: drag a tile onto a slot; a 6-point threshold starts the drag; a ghost follows the finger.
 - Hint chain: 10 s pulse slot → 10 s pulse tile → auto-place; one auto-place per interaction; manual hint spends one budget unit.
@@ -748,11 +780,13 @@ git commit -m "feat: add tap and drag word play with hints"
 ### Task 13: Completion, stamps, stickers, badges and Next
 
 **Files:**
+
 - Create: `ios/LetterBuckets/UI/Completion/LevelCompleteView.swift`, `WordCompleteCard.swift`, `StickerView.swift`, `BadgeRow.swift`, `CelebrationView.swift`
 - Create: `ios/LetterBucketsUITests/CompletionTests.swift`
 - Modify: `ios/LetterBuckets/App/AppModel.swift`
 
 **Interfaces:**
+
 - On the third word: mark the level complete, persist words/stamps/stickers/marks/metrics, submit achievements, play the level cue, show the overlay after the panel closes.
 - `nextAction`: next level in the world; at level 50, the next world when ready, or its preparation card; at world 3 level 50, the Word Book.
 - Overlay ids: `complete.next`, `complete.back`, `complete.words`, `complete.sticker`, `complete.badges`.
@@ -790,10 +824,12 @@ git commit -m "feat: complete levels and celebrate"
 ### Task 14: Word Book, album and progress
 
 **Files:**
+
 - Create: `ios/LetterBuckets/UI/WordBook/WordBookView.swift`, `WordChip.swift`, `UI/Album/AlbumView.swift`, `AlbumSpread.swift`, `StickerSlot.swift`, `UI/Progress/ProgressView.swift`, `MetricCard.swift`
 - Create: `ios/LetterBucketsUITests/CollectionTests.swift`
 
 **Interfaces:**
+
 - Word Book: per-world count `{done} of 150 words` for the active world and language; five chapters; 50 levels × 3 chips; unlocked chip with clue, word and speaker; locked chip with “?”; the home world switch selects the world.
 - Album: world chip, `{done} of 50 stickers`, five spreads, ten stickers, four badge rows, dot pager; a filled sticker opens its level.
 - Progress: words completed, first try, with mistakes, correct/wrong letters, accuracy; per-chapter cards; empty state.
@@ -827,10 +863,12 @@ git commit -m "feat: add Word Book, album and progress"
 ### Task 15: Settings, downloads UI and reset
 
 **Files:**
+
 - Create: `ios/LetterBuckets/UI/Settings/SettingsView.swift`, `DownloadWorldsView.swift`, `LanguagePicker.swift`, `NarratorPicker.swift`, `ModePicker.swift`, `VolumeSlider.swift`, `ResetHoldButton.swift`, `AboutView.swift`, `LicensesView.swift`, `GameCenterRow.swift`
 - Create: `ios/LetterBucketsUITests/SettingsTests.swift`
 
 **Interfaces:**
+
 - Rows: language (5 native names), narrator (Italian only, 5 rows with preview), mode (3 cards), music/voice/SFX toggles and sliders, Download all worlds, Game Center status, reset (3-second hold), How to play, About, licenses.
 - Grown-ups area has no external link; About and licenses are in-app text.
 
@@ -867,11 +905,13 @@ git commit -m "feat: add settings, downloads and reset"
 ### Task 16: Game Center achievements
 
 **Files:**
+
 - Create: `ios/LetterBuckets/GameCenter/AchievementCatalog.swift`, `GameCenterClient.swift`, `GameCenterService.swift`, `ios/LetterBuckets/LetterBuckets.entitlements`
 - Create: `ios/LetterBucketsTests/AchievementTests.swift`, `GameCenterServiceTests.swift`
 - Create: `docs/ios/achievements.csv`, `ios/AppStore/achievements/*.png`
 
 **Interfaces:**
+
 - `struct Achievement { id, titleKey, descriptionKey, points, imageName }`.
 - `AchievementCatalog.all`: 23 ids; `chapter(world:chapter:)`, `world(_:)`, `milestones(levelsCleared:wordsCompleted:)`.
 - `protocol GameCenterClient { authenticate() async -> Bool; report(_ ids: [String]) async; presentAchievements() async }`.
@@ -912,6 +952,7 @@ git commit -m "feat: add Game Center achievements"
 ### Task 17: Resources, localization and accessibility
 
 **Files:**
+
 - Create: `ios/LetterBuckets/Resources/Fonts/Nunito-Regular.ttf`, `Nunito-SemiBold.ttf`, `Nunito-Bold.ttf`, `Nunito-ExtraBold.ttf`
 - Create: `ios/LetterBuckets/Resources/Assets.xcassets/AppIcon.appiconset/*`, `LaunchBackground.colorset/*`
 - Create: `ios/LetterBuckets/Resources/Localizable.xcstrings`
@@ -919,6 +960,7 @@ git commit -m "feat: add Game Center achievements"
 - Create: `ios/LetterBucketsTests/ResourceTests.swift`
 
 **Interfaces:**
+
 - Font helper resolves `Nunito-Bold` etc., falls back to `.rounded`.
 - String catalog keys: existing web keys plus `world`, `world1…3`, `download*`, `downloadAllWorlds`, `preparingWorld`, `retry`, `offline`, `gameCenter`, `achievements`, `chapterP2_1…5`, `chapterP3_1…5`, `achievement*`, `about`, `licenses`.
 - All five languages non-empty; no key falls back to the key name in the UI.
@@ -960,6 +1002,7 @@ git commit -m "feat: add native resources and five-language localization"
 ### Task 18: Screenshots, App Store metadata, archive and checklist
 
 **Files:**
+
 - Create: `ios/LetterBucketsUITests/ScreenshotTests.swift`
 - Create: `ios/AppStore/metadata/{en-US,it,ro,de-DE,ru}/…`
 - Create: `ios/scripts/archive.sh`, `ios/scripts/validate-metadata.py`, `ios/scripts/upload.md`, `ios/ExportOptions.plist`, `ios/README.md`
@@ -967,6 +1010,7 @@ git commit -m "feat: add native resources and five-language localization"
 - Modify: `ios/project.yml` (version/build settings if needed)
 
 **Interfaces:**
+
 - Screenshots: home, level map, word panel, level complete, album/settings; 6.9-inch (1320×2868) and 6.5-inch (1242×2688); EN/IT/RO/DE/RU.
 - Metadata limits: name 30, subtitle 30, keywords 100, promotional text 170, description 4000, release notes 4000; three to five description paragraphs; https URLs; brand name untranslated.
 - `archive.sh` reads `TEAM_ID` (default `V3YLAFRD23`), `BUNDLE_ID` (default `com.aiu-media.letterbuckets`), `SCHEME` (default `LetterBuckets`), supports `--dry-run` and `--build-number`.
@@ -1016,6 +1060,7 @@ git commit -m "chore: add App Store packet and archive scripts"
 ### Task 19: Full gate and TestFlight handoff
 
 **Files:**
+
 - Modify: `ios/README.md`, `docs/ios/app-store.md` (final commands/status)
 - No new runtime code.
 

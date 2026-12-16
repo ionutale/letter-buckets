@@ -61,10 +61,15 @@ Bound the warm set to the level currently in play and explicitly release what is
 ```ts
 function release(audio: HTMLAudioElement): void {
 	audio.removeAttribute('src');
-	audio.load();       // aborts the network/media resource
+	audio.load(); // aborts the network/media resource
 }
 
-function preloadLevel(locale: string, level: number, packageId: PackageId = 'p1', voice = DEFAULT_VOICE): void {
+function preloadLevel(
+	locale: string,
+	level: number,
+	packageId: PackageId = 'p1',
+	voice = DEFAULT_VOICE
+): void {
 	const wanted = [0, 1, 2].map((i) => wordAudioPath(locale, level, i, packageId, voice));
 	for (const [path, audio] of preloads) {
 		if (wanted.includes(path)) continue;
@@ -94,8 +99,8 @@ expect(created).toHaveLength(3);
 controller.preloadLevel('en', 2);
 const level1 = created.filter((a) => a.src.includes('/l01-'));
 expect(level1).toHaveLength(3);
-expect(level1.every((a) => a.load.mock.calls.length >= 1)).toBe(true);   // released, not leaked
-expect(created.filter((a) => a.src !== '').length).toBe(3);              // only the current level stays warm
+expect(level1.every((a) => a.load.mock.calls.length >= 1)).toBe(true); // released, not leaked
+expect(created.filter((a) => a.src !== '').length).toBe(3); // only the current level stays warm
 ```
 
 Today the `load` assertion fails and six elements keep a `src`.

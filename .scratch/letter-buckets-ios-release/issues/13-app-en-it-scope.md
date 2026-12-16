@@ -14,7 +14,6 @@
 - [x] Full unit suite + focused settings/localization UI tests green.
 - [x] Commit only ticket files; no TTS or unrelated work.
 
-
 ## Test note
 
 - `python3 -c 'import json; json.load(open("ios/LetterBuckets/Resources/Localizable.xcstrings")); print("json ok")'` → `json ok`.

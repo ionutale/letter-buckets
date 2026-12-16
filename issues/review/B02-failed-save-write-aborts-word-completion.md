@@ -18,7 +18,7 @@ export function persistSave(
 	storage: KeyValueStorage,
 	packageId: PackageId = 'p1'
 ): void {
-	storage.setItem(saveKey(packageId), JSON.stringify(data));   // no try/catch
+	storage.setItem(saveKey(packageId), JSON.stringify(data)); // no try/catch
 }
 ```
 
@@ -72,7 +72,9 @@ Make writes non-fatal and report them: wrap the `setItem` in `try/catch` inside 
 it('keeps playing when the store rejects a write', () => {
 	const store = {
 		getItem: () => null,
-		setItem: () => { throw new DOMException('quota', 'QuotaExceededError'); }
+		setItem: () => {
+			throw new DOMException('quota', 'QuotaExceededError');
+		}
 	};
 	expect(() => persistSave(defaultSave(), store)).not.toThrow();
 });

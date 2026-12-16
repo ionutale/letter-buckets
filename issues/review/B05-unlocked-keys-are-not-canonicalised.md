@@ -7,7 +7,7 @@
 
 ## What happens
 
-The sanitiser validates `unlocked` keys with a regex that captures the level number, but stores the *raw* key instead of rebuilding it with `wordKey(level, wordIndex)`. Keys such as `"01:0"` or `"09:2"` are therefore kept alongside their canonical twins (`"1:0"`, `"9:2"`). Every consumer looks words up with the canonical key, but the Word Book and home screens count `Object.keys(unlocked).length`, so a save containing aliases reports more unlocked words than exist — up to "159 of 150 words" with a full set of aliases, and a header count that does not match the number of unlocked chips.
+The sanitiser validates `unlocked` keys with a regex that captures the level number, but stores the _raw_ key instead of rebuilding it with `wordKey(level, wordIndex)`. Keys such as `"01:0"` or `"09:2"` are therefore kept alongside their canonical twins (`"1:0"`, `"9:2"`). Every consumer looks words up with the canonical key, but the Word Book and home screens count `Object.keys(unlocked).length`, so a save containing aliases reports more unlocked words than exist — up to "159 of 150 words" with a full set of aliases, and a header count that does not match the number of unlocked chips.
 
 ## Evidence
 
@@ -20,7 +20,7 @@ if (isPlainObject(value.unlocked)) {
 		if (!match) continue;
 		const level = Number(match[1]);
 		if (level < 1 || level > MAX_LEVEL) continue;
-		progress.unlocked[key] = true;      // keeps "01:0", not "1:0"
+		progress.unlocked[key] = true; // keeps "01:0", not "1:0"
 	}
 }
 ```
@@ -58,9 +58,14 @@ progress.unlocked[wordKey(level, index)] = true;
 ## Test
 
 ```ts
-const raw = JSON.stringify({ version: 1, locales: { en: {
-	unlocked: { '1:0': true, '01:0': true, '02:1': true, '1:9': true, '51:0': true }
-} } });
+const raw = JSON.stringify({
+	version: 1,
+	locales: {
+		en: {
+			unlocked: { '1:0': true, '01:0': true, '02:1': true, '1:9': true, '51:0': true }
+		}
+	}
+});
 expect(loadSave(storage(raw)).locales.en.unlocked).toEqual({ '1:0': true, '2:1': true });
 ```
 

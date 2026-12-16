@@ -112,8 +112,8 @@ cd ios
 
 ### Screenshot sizes and system chrome
 
-| Folder | Simulator | Pixels |
-| --- | --- | --- |
+| Folder     | Simulator         | Pixels      |
+| ---------- | ----------------- | ----------- |
 | `6.9-inch` | iPhone 16 Pro Max | 1320 × 2868 |
 | `6.5-inch` | iPhone 11 Pro Max | 1242 × 2688 |
 
@@ -132,25 +132,25 @@ chapter on the level-complete card.
 
 UI tests and screenshots use one isolated save and an offline pack client:
 
-| Argument | Effect |
-| --- | --- |
-| `--ui-test` | isolated `letter-buckets.ui-test` save, silent audio, no network |
-| `--ui-test-language=en\|it\|ro\|de\|ru` | seed the save and all chrome in that language |
-| `--ui-test-no-hints` | disable the idle hint chain (layout/screenshot determinism) |
-| `--ui-test-hide-system-ui` | hide the status bar and home indicator (capture only) |
-| `--ui-test-fast-hints` | 0.25 s idle chain for completion tests |
-| `--ui-test-collected` | 12 levels finished, 36 words, 12 stickers, one mistake |
-| `--ui-test-settings` | Italian 12 + English 3 levels, for Settings/reset |
-| `--ui-test-chapter-ten` | levels 1–9 clean, level 10 open |
-| `--ui-test-screenshot` | same as chapter ten, but stays on the home |
-| `--ui-test-screenshot-complete` | level 10 open with its completion card |
-| `--ui-test-screenshot-album` | levels 1–10 finished, album after completion |
-| `--ui-test-long-word` | level 9 open (SAUCEPAN, 8 letters) |
-| `--ui-test-finished-level` | level 1 reopened after completion |
-| `--ui-test-two-gaps` | level 5 open with two-gap words |
-| `--ui-test-later-chapter` | levels 1–40 cleared (chapter pager stress) |
-| `--ui-test-ready-world-two` | clean save plus a ready world-2 pack (review preview) |
-| `--ui-test-unready-world` | world 2 preparation card over the map |
+| Argument                                | Effect                                                           |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `--ui-test`                             | isolated `letter-buckets.ui-test` save, silent audio, no network |
+| `--ui-test-language=en\|it\|ro\|de\|ru` | seed the save and all chrome in that language                    |
+| `--ui-test-no-hints`                    | disable the idle hint chain (layout/screenshot determinism)      |
+| `--ui-test-hide-system-ui`              | hide the status bar and home indicator (capture only)            |
+| `--ui-test-fast-hints`                  | 0.25 s idle chain for completion tests                           |
+| `--ui-test-collected`                   | 12 levels finished, 36 words, 12 stickers, one mistake           |
+| `--ui-test-settings`                    | Italian 12 + English 3 levels, for Settings/reset                |
+| `--ui-test-chapter-ten`                 | levels 1–9 clean, level 10 open                                  |
+| `--ui-test-screenshot`                  | same as chapter ten, but stays on the home                       |
+| `--ui-test-screenshot-complete`         | level 10 open with its completion card                           |
+| `--ui-test-screenshot-album`            | levels 1–10 finished, album after completion                     |
+| `--ui-test-long-word`                   | level 9 open (SAUCEPAN, 8 letters)                               |
+| `--ui-test-finished-level`              | level 1 reopened after completion                                |
+| `--ui-test-two-gaps`                    | level 5 open with two-gap words                                  |
+| `--ui-test-later-chapter`               | levels 1–40 cleared (chapter pager stress)                       |
+| `--ui-test-ready-world-two`             | clean save plus a ready world-2 pack (review preview)            |
+| `--ui-test-unready-world`               | world 2 preparation card over the map                            |
 
 ## Project layout
 

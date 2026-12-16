@@ -19,7 +19,9 @@ function solve(session: LevelSession): void {
 		const gaps = [...session.word!.spec.gaps];
 		for (const gap of gaps) {
 			const letter = session.word!.spec.word[gap];
-			const tile = session.word!.remaining.find((entry) => entry.letter === letter && !entry.decoy)!;
+			const tile = session.word!.remaining.find(
+				(entry) => entry.letter === letter && !entry.decoy
+			)!;
 			session.place(tile.id, gap);
 		}
 		session.closeWord();

@@ -47,10 +47,16 @@ Track the mistake per word index for the lifetime of the session (and, if the la
 
 ```ts
 const firstTry: boolean[] = [];
-const session = createLevelSession(5, 'en', { onWordComplete: (_l, _w, clean) => firstTry.push(clean) });
+const session = createLevelSession(5, 'en', {
+	onWordComplete: (_l, _w, clean) => firstTry.push(clean)
+});
 session.openBucket(0);
 const gaps = session.word!.spec.gaps;
-session.place(session.word!.remaining.find((t) => t.letter !== session.word!.spec.word[gaps[0]] && !t.decoy)!.id, gaps[0]);
+session.place(
+	session.word!.remaining.find((t) => t.letter !== session.word!.spec.word[gaps[0]] && !t.decoy)!
+		.id,
+	gaps[0]
+);
 session.closeWord();
 session.openBucket(0);
 solveCurrentWord(session);

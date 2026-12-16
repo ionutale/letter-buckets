@@ -85,30 +85,30 @@ These would make the project a failure even if it technically ships:
 
 ## Decisions
 
-| Decision | Choice |
-| --- | --- |
-| Code home | `letter-buckets/ios` inside the shared repo, developed in the `letter-buckets-ios-native` worktree |
-| Native stack | SwiftUI, no SpriteKit, no web view |
-| Project generation | XcodeGen |
-| Apple team | Doina utale, team `V3YLAFRD23`, automatic signing |
-| Bundle identifier | `com.aiu-media.letterbuckets` |
-| Minimum iOS | 17.0 |
-| Devices | iPhone portrait only (`TARGETED_DEVICE_FAMILY = 1`) |
-| Content source | `src/lib/content` and `static/`, exported at build time |
-| World 1 | Bundled, all five languages and all five Italian narrators |
-| Worlds 2–3 | Downloaded per world, language and narrator on unlock |
-| Pack host | Cloudflare Pages project `letter-buckets-packs`, versioned `v1` |
-| Images | Existing WebP, decoded natively on iOS 17 |
-| Audio | Existing MP3 clips through `AVAudioPlayer` |
-| Audio session | `.playback`; plays through the Ring/Silent switch, with a visible mute |
-| Romanian voice | Gemini TTS for all 450 entries |
-| Game Center | 23 achievements, silent authentication, no leaderboards |
-| Price | $2.99 / €2.99, paid upfront, no IAP |
-| Store category | Games > Educational, age 4+ |
-| Store languages | en-US, it, ro, de-DE, ru |
-| Availability | Worldwide |
-| First release | Internal TestFlight, then App Store submission |
-| App Store Connect | The user creates the app record and uploads; the repository contains the full checklist |
+| Decision           | Choice                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| Code home          | `letter-buckets/ios` inside the shared repo, developed in the `letter-buckets-ios-native` worktree |
+| Native stack       | SwiftUI, no SpriteKit, no web view                                                                 |
+| Project generation | XcodeGen                                                                                           |
+| Apple team         | Doina utale, team `V3YLAFRD23`, automatic signing                                                  |
+| Bundle identifier  | `com.aiu-media.letterbuckets`                                                                      |
+| Minimum iOS        | 17.0                                                                                               |
+| Devices            | iPhone portrait only (`TARGETED_DEVICE_FAMILY = 1`)                                                |
+| Content source     | `src/lib/content` and `static/`, exported at build time                                            |
+| World 1            | Bundled, all five languages and all five Italian narrators                                         |
+| Worlds 2–3         | Downloaded per world, language and narrator on unlock                                              |
+| Pack host          | Cloudflare Pages project `letter-buckets-packs`, versioned `v1`                                    |
+| Images             | Existing WebP, decoded natively on iOS 17                                                          |
+| Audio              | Existing MP3 clips through `AVAudioPlayer`                                                         |
+| Audio session      | `.playback`; plays through the Ring/Silent switch, with a visible mute                             |
+| Romanian voice     | Gemini TTS for all 450 entries                                                                     |
+| Game Center        | 23 achievements, silent authentication, no leaderboards                                            |
+| Price              | $2.99 / €2.99, paid upfront, no IAP                                                                |
+| Store category     | Games > Educational, age 4+                                                                        |
+| Store languages    | en-US, it, ro, de-DE, ru                                                                           |
+| Availability       | Worldwide                                                                                          |
+| First release      | Internal TestFlight, then App Store submission                                                     |
+| App Store Connect  | The user creates the app record and uploads; the repository contains the full checklist            |
 
 ## Repository layout
 
@@ -427,11 +427,11 @@ used by the level map, the chapter stamp and the chapter achievements.
 
 Twenty-three achievements, all mirrored from local progress:
 
-| Group | Ids | Points each |
-| --- | --- | --- |
-| 15 chapter completions | `chapter_p1_1` … `chapter_p3_5` | 10 |
-| 3 world completions | `world_p1`, `world_p2`, `world_p3` | 50 |
-| 5 milestones | `levels_10`, `levels_50`, `levels_100`, `levels_150`, `words_450` | 10/25/50/75/100 |
+| Group                  | Ids                                                               | Points each     |
+| ---------------------- | ----------------------------------------------------------------- | --------------- |
+| 15 chapter completions | `chapter_p1_1` … `chapter_p3_5`                                   | 10              |
+| 3 world completions    | `world_p1`, `world_p2`, `world_p3`                                | 50              |
+| 5 milestones           | `levels_10`, `levels_50`, `levels_100`, `levels_150`, `words_450` | 10/25/50/75/100 |
 
 - Chapter and world achievements unlock in any language.
 - `levels_*` counts the best single-language cleared-level total.
