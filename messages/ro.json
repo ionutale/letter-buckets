@@ -107,5 +107,17 @@
 	"badge_helpfree": "Nu a cerut ajutor",
 	"badge_not_yet": "încă nu",
 	"sticker_new": "Abțibild nou",
-	"badges_new": "Insignă nouă"
+	"badges_new": "Insignă nouă",
+	"privacy_title": "Politica de confidențialitate",
+	"privacy_updated": "Ultima actualizare: 16 decembrie 2026",
+	"privacy_intro": "Letter Buckets este un joc de cuvinte liniștit pentru copii. Această politică explică modul în care jocul gestionează informațiile pe web și în aplicația iOS.",
+	"privacy_app_heading": "Aplicația Letter Buckets (iPhone și iPad)",
+	"privacy_app_data": "Aplicația nu colectează date. Nu există conturi, analize, publicitate sau urmărire.",
+	"privacy_app_offline": "Lumea 1 este inclusă în aplicație și funcționează offline.",
+	"privacy_app_downloads": "Lumile 2 și 3 sunt descărcări opționale. O cerere de rețea către Cloudflare (packs.letter-buckets.aiu-media.com) are loc doar când un adult pornește descărcarea.",
+	"privacy_app_storage": "Progresul, setările și pachetele descărcate rămân pe dispozitiv.",
+	"privacy_app_gamecenter": "Game Center este serviciul opțional al Apple și este oprit până când un adult se conectează.",
+	"privacy_web_heading": "Jocul web",
+	"privacy_web_text": "Jocul web păstrează progresul și setările în browserul de pe dispozitiv. Nu are conturi, analize sau urmărire.",
+	"privacy_contact": "Întrebări despre confidențialitate? Scrie-ne la"
 }

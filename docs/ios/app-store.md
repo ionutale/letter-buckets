@@ -5,15 +5,16 @@ Status: **App Store Connect record created (Apple ID 6848003330, bundle
 and attached to version 1.0. Listings (en-US, it), 20 screenshots (iPhone 16 Pro
 6.3-inch + iPad 13-inch), description (ages 3–7), subtitle, categories (Games >
 Education), 4+ rating, pricing ($2.99), 175-country availability, no-data privacy
-and privacy policy URL are configured. Remaining: DNS CNAME for
-`packs.letter-buckets.aiu-media.com`, aiu-media privacy page update, the 23 Game
-Center achievements, App Review contact phone/notes, and submission.**
+and privacy policy URL are configured. Privacy policy page live at
+<https://letter-buckets.aiu-media.com/privacy> (localized). Remaining: DNS CNAME
+for `packs.letter-buckets.aiu-media.com`, the 23 Game Center achievements, App
+Review contact phone/notes, and submission.**
 Version 1.0 ships **English and Italian only**; the Romanian, German and Russian
 translations stay in the repo but are parked until after launch (the Romanian
 voice freeze is ticket 06, post-launch). The App Store Connect record, agreements,
 tax/banking, API key and final submission are human steps (see
-`account-checklist.md`). The aiu-media privacy page update is also a human step
-on a separate site.
+`account-checklist.md`). The privacy policy lives at
+<https://letter-buckets.aiu-media.com/privacy> (web route `/privacy`).
 
 ## Product decisions
 
@@ -89,11 +90,11 @@ Limits enforced by `./scripts/validate-metadata.py`:
 | review notes     | 4000  | —          |
 
 The brand **Letter Buckets** is untranslated in every name and description.
-Every support/privacy/marketing URL is HTTPS. Support and privacy are the
-aiu-media pages from the design:
+Every support/privacy/marketing URL is HTTPS. Support is the aiu-media contact
+page; privacy is the Letter Buckets privacy page shipped with the web app:
 
 - Support: <https://aiu-media.com/en/#contact>
-- Privacy: <https://aiu-media.com/en/privacy>
+- Privacy: <https://letter-buckets.aiu-media.com/privacy>
 - Marketing: <https://letter-buckets.aiu-media.com>
 
 Run the gate:
@@ -254,9 +255,8 @@ issuer id is stored in this repository.**
 7. Attach both listings (en-US, it), the 20 screenshots (iPhone 16 Pro 6.3-inch + iPad 13-inch), support/privacy URLs,
    review notes and the build; submit for review.
 8. After approval, add the App Store link on the aiu-media site.
-9. Update `https://aiu-media.com/en/privacy` with an app section that mentions
-   the optional worlds 2–3 download and Cloudflare. **Human step, separate
-   site.**
+9. Privacy page live at `https://letter-buckets.aiu-media.com/privacy` (app
+   section incl. the optional worlds 2–3 Cloudflare download; localized).
 
 `account-checklist.md` has the full version.
 
@@ -270,8 +270,8 @@ issuer id is stored in this repository.**
   test.
 - Review the parked RO/DE/RU store copy and UI copy before those languages
   ship (post-launch; see R73).
-- Update the aiu-media privacy page with the optional world 2–3 download and
-  Cloudflare section.
+- Keep the privacy page (`https://letter-buckets.aiu-media.com/privacy`) live
+  with the optional world 2–3 Cloudflare download section.
 - Submit for review, then add the App Store link to the aiu-media site.
 
 ## Status log
@@ -285,3 +285,4 @@ issuer id is stored in this repository.**
 | 2026-12-16 | Bundle id changed to `com.aiu-media.letterbuckets.ios` (the old id was unavailable in team V3YLAFRD23). Xcode account signed in; archive + export PASS: `ios/build/export/LetterBuckets.ipa` (build 1), signed Apple Distribution, Store profile with Game Center. 12 packs deployed to `letter-buckets-packs.pages.dev`; custom domain waiting on the DNS CNAME.                                                   |
 | 2026-12-16 | iPad support added (universal build, iPad all orientations, centered columns), store screenshots now cover App Store Connect requirements: iPhone 16 Pro 6.3-inch + iPad 13-inch (20 total), description and About copy now say ages 3–7 and English + Italian only. Validator PASS (219 checks).                                                                                                                   |
 | 2026-12-16 | App Store Connect: record created; universal build 1 uploaded, processed and attached to 1.0; listings, 20 screenshots (6.3-inch iPhone + 13-inch iPad), description ages 3–7, subtitle EN/IT, Games > Education, 4+, $2.99, 175 countries, Mac/Vision opt-out, no-data privacy and privacy URL saved. Remaining: DNS CNAME for packs, privacy page, 23 Game Center achievements, App Review contact phone, submit. |
+| 2026-12-16 | Privacy policy page added to the web app (`/privacy`, localized EN/IT/RO/DE/RU with the app section) and deployed at `letter-buckets.pages.dev/privacy` / `letter-buckets.aiu-media.com/privacy`; store `privacy_url` and App Store Connect privacy URLs updated.                                                                                                                                                   |

@@ -107,5 +107,17 @@
 	"badge_helpfree": "Mai chiesto aiuto",
 	"badge_not_yet": "non ancora",
 	"sticker_new": "Nuovo adesivo",
-	"badges_new": "Nuovo distintivo"
+	"badges_new": "Nuovo distintivo",
+	"privacy_title": "Informativa sulla privacy",
+	"privacy_updated": "Ultimo aggiornamento: 16 dicembre 2026",
+	"privacy_intro": "Letter Buckets è un gioco di parole tranquillo per bambini. Questa informativa spiega come il gioco gestisce le informazioni sul web e nell'app iOS.",
+	"privacy_app_heading": "App Letter Buckets (iPhone e iPad)",
+	"privacy_app_data": "L'app non raccoglie dati. Non ci sono account, analisi, pubblicità né tracciamento.",
+	"privacy_app_offline": "Il Mondo 1 è incluso nell'app e funziona offline.",
+	"privacy_app_downloads": "I Mondi 2 e 3 sono download facoltativi. Una richiesta di rete a Cloudflare (packs.letter-buckets.aiu-media.com) avviene solo quando un adulto avvia quel download.",
+	"privacy_app_storage": "Progressi, impostazioni e pacchetti scaricati restano sul dispositivo.",
+	"privacy_app_gamecenter": "Game Center è il servizio facoltativo di Apple ed è disattivato finché un adulto non accede.",
+	"privacy_web_heading": "Gioco web",
+	"privacy_web_text": "Il gioco web salva progressi e impostazioni nel browser sul dispositivo. Non ha account, analisi né tracciamento.",
+	"privacy_contact": "Domande sulla privacy? Scrivici a"
 }

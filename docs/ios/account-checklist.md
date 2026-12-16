@@ -82,7 +82,7 @@ App Store Connect → App Information.
 - [ ] App Privacy: **no data collected**, **no tracking**. The app has no
       accounts, analytics or third-party SDKs. `PrivacyInfo.xcprivacy` declares
       the UserDefaults required-reason API (`CA92.1`).
-- [ ] Privacy Policy URL: <https://aiu-media.com/en/privacy>.
+- [ ] Privacy Policy URL: <https://letter-buckets.aiu-media.com/privacy>.
 - [ ] Support URL: <https://aiu-media.com/en/#contact>.
 - [ ] Marketing URL (optional): <https://letter-buckets.aiu-media.com>.
 - [ ] Export compliance: `ITSAppUsesNonExemptEncryption = false`; only standard
@@ -154,20 +154,17 @@ App Store Connect → the 1.0 version page.
 - [ ] "What's New" release notes pasted.
 - [ ] No placeholder text, no "TODO", no test account needed.
 
-## 7. Privacy page update (separate site, human)
+## 7. Privacy page
 
-- [ ] Update <https://aiu-media.com/en/privacy> with a **Letter Buckets app**
-      section that states:
-  - the app collects no data, has no accounts/analytics/tracking;
-  - World 1 is bundled and offline;
-  - Worlds 2–3 are an **optional download** from Cloudflare
-    (`packs.letter-buckets.aiu-media.com`), so a network request to Cloudflare
-    occurs only when a grown-up starts that download;
-  - progress, settings and downloaded packs stay on the device;
-  - the Game Center option is Apple's service and is off unless a grown-up
-    signs in.
-- [ ] Localize or link the section for IT now; add RO/DE/RU when those languages
-      ship. This repository does not contain the aiu-media site.
+- [x] Privacy policy page lives at <https://letter-buckets.aiu-media.com/privacy>
+      (also reachable at <https://letter-buckets.pages.dev/privacy>); web route
+      `/privacy` in this repo, deployed with the site.
+- [x] States: the app collects no data, no accounts/analytics/tracking; World 1
+      is bundled and offline; Worlds 2–3 are an optional download from Cloudflare
+      (`packs.letter-buckets.aiu-media.com`) requested only when a grown-up starts
+      it; progress, settings and downloaded packs stay on the device; Game Center
+      is Apple's optional service and is off unless a grown-up signs in.
+- [x] Localized on the site for en, it, ro, de and ru.
 
 ## 8. Submission
 
