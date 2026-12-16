@@ -1,4 +1,4 @@
-Non serve un account. L'app si apre sulla schermata iniziale; Gioca apre la mappa dei livelli. Il primo mondo è incluso e funziona offline. I mondi 2 e 3 sono download facoltativi (pochi MB) da packs.letter-buckets.aiu-media.com e si trovano in Impostazioni > Download. Non ci sono acquisti o accessi.
+Non serve un account. L'app si apre sulla schermata iniziale; Gioca apre la mappa dei livelli. Il primo mondo è incluso e funziona offline. I mondi 2 e 3 sono download facoltativi (pochi MB) da packs.letter-buckets.aiu-media.com e si trovano in Impostazioni > Download. Non ci sono acquisti o accessi. La versione 1.0 è disponibile in inglese e italiano; il selettore lingua offre queste due opzioni.
 
 Per provare i mondi 2 e 3 senza completare cinquanta livelli: Impostazioni > Download > Scarica tutti i mondi, attendere che un mondo sia pronto, quindi toccare Anteprima Mondo 2 o Anteprima Mondo 3. Si apre la mappa e il livello 1 di quel mondo senza modificare i progressi né sbloccarlo per il bambino.
 

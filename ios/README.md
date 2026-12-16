@@ -1,8 +1,9 @@
 # Letter Buckets — native iOS
 
 A native SwiftUI port of the Letter Buckets word game: 150 levels in three
-worlds, five languages, five narrators, a sticker album and 23 Game Center
-achievements. iPhone only, portrait, light paper-and-ink appearance, iOS 17.0+.
+worlds, English and Italian with five Italian narrators, a sticker album and 23
+Game Center achievements. iPhone only, portrait, light paper-and-ink appearance,
+iOS 17.0+.
 
 The web game remains at <https://letter-buckets.aiu-media.com>. Generated
 content and worlds 2–3 packs are produced by the repository scripts and are not
@@ -33,17 +34,18 @@ xcodebuild build \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'
 ```
 
-`pnpm ios:packs` builds the optional world 2–3 packs; it is not needed for the
-app tests, which use a deterministic offline pack client.
+`pnpm ios:packs` builds the 12 optional world 2–3 packs (English plus the five
+Italian narrators for each world); it is not needed for the app tests, which use
+a deterministic offline pack client.
 
 Debug builds disable code signing. Release uses automatic signing with the
 team in `project.yml`.
 
-### Voice freeze (release only)
+### Voice freeze (post-launch release gate)
 
 Development exports accept the voice clips currently on disk and print that the
-freeze is not enforced. Release content and pack builds pass a committed
-manifest so a missing, extra or changed clip fails with its path and reason:
+freeze is not enforced. A frozen release passes a committed manifest so a
+missing, extra or changed clip fails with its path and reason:
 
 ```bash
 node scripts/build-ios-content.mjs --write-voice-manifest ios/voice-freeze.json
@@ -51,7 +53,9 @@ node scripts/build-ios-content.mjs --require-voice-freeze ios/voice-freeze.json
 ```
 
 Generate the manifest only after the ticket 06 Romanian Gemini freeze and the
-human listening sign-off. No manifest is committed yet. See
+human listening sign-off. No manifest is committed yet. 1.0 does not enforce the
+gate: Romanian is parked, so the freeze becomes a release gate only after the
+post-launch Romanian pass. See
 [`docs/ios/voice-freeze.md`](../docs/ios/voice-freeze.md) for the full workflow.
 
 ## Tests
@@ -85,14 +89,17 @@ xcodebuild test \
 ```bash
 cd ios
 ./scripts/validate-metadata.py      # listings + screenshots + achievements
-./scripts/capture-screenshots.sh    # refresh the 50 store PNGs
+./scripts/capture-screenshots.sh    # refresh the 20 store PNGs
 ./scripts/archive.sh --dry-run      # resolve team/bundle/scheme/version
 ./scripts/archive.sh                # build/LetterBuckets.xcarchive + IPA
 ```
 
-- Listings: `AppStore/metadata/{en-US,it,ro,de-DE,ru}/`; shared decisions in
-  `AppStore/metadata/store.json`.
-- Screenshots: `AppStore/screenshots/{locale}/{6.9-inch,6.5-inch}/`.
+- Listings: 1.0 ships `AppStore/metadata/{en-US,it}/`; `ro`, `de-DE` and `ru`
+  stay in the repo as parked translations. Shared decisions in
+  `AppStore/metadata/store.json` (`locales` + `parked_locales`).
+- Screenshots: `AppStore/screenshots/{locale}/{6.9-inch,6.5-inch}/`; the
+  validator requires the 20 en-US/it PNGs, and the parked sets are kept but not
+  checked.
 - Achievements: `AppStore/achievements/*.png` (23 × 512×512), rows in
   `docs/ios/achievements.csv`; rebuild chapter/world icons with
   `scripts/generate-achievement-icons.py`.
@@ -170,8 +177,9 @@ Generated/Fixtures/       parity fixtures (gitignored)
 - All user-facing copy lives in `Resources/Localizable.xcstrings` in all five
   languages. `L10n` resolves against the in-app language, not the device
   locale, so the Settings picker switches chrome immediately.
-- World 1 is bundled for every language and narrator. Worlds 2–3 download from
-  the pack host and are optional; see `docs/ios/app-store.md`.
+- World 1 is bundled for English and Italian (all five Italian narrators).
+  Worlds 2–3 download from the pack host and are optional; see
+  `docs/ios/app-store.md`.
 - The 23 achievement images are store-facing. Chapter/world icons use the
   exported sticker art and are rebuilt by
   `scripts/generate-achievement-icons.py`; milestones keep the bucket/star art.

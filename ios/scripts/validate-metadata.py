@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the five App Store listings and the screenshot set.
+"""Validate the two active App Store listings and the screenshot set.
 
 No third-party dependencies. Run from anywhere:
 
@@ -15,7 +15,11 @@ It enforces the App Store Connect limits and the product decisions recorded in
 * the untranslated brand "Letter Buckets" in every name and description;
 * the agreed SKU, bundle id, primary language, price, categories, age and
   availability;
-* five PNG screenshots per locale and size at the exact store pixel sizes.
+* five PNG screenshots per active locale and size at the exact store pixel sizes.
+
+1.0 ships English and Italian only. `store.json` lists the two active locales in
+`locales` and records RO/DE/RU in `parked_locales`; their metadata and
+screenshot folders stay in the repo but are not required for PASS.
 
 It also checks the 23 Game Center achievement images (512x512) and the CSV row
 count, because those are part of the same store packet.
@@ -36,7 +40,9 @@ APP_STORE = IOS_DIR / "AppStore"
 METADATA = APP_STORE / "metadata"
 SCREENSHOTS = APP_STORE / "screenshots"
 
-LOCALES = ["en-US", "it", "ro", "de-DE", "ru"]
+# 1.0 ships English and Italian; the other three listings are parked.
+LOCALES = ["en-US", "it"]
+PARKED_LOCALES = ["ro", "de-DE", "ru"]
 LIMITS = {
     "name": 30,
     "subtitle": 30,
@@ -123,6 +129,10 @@ def validate_store() -> None:
     for key, value in expected.items():
         check(store.get(key) == value, f"store.json {key} must be {value!r}.")
     check(store.get("locales") == LOCALES, f"store.json locales must be {LOCALES}.")
+    check(
+        store.get("parked_locales") == PARKED_LOCALES,
+        f"store.json parked_locales must be {PARKED_LOCALES}.",
+    )
     for key in ("support_url", "privacy_url", "marketing_url"):
         check(is_https(store.get(key, "")), f"store.json {key} must be an https URL.")
 

@@ -5,7 +5,9 @@
   "primary_locale": "en-US",
   "locales": [
     "en-US",
-    "it",
+    "it"
+  ],
+  "parked_locales": [
     "ro",
     "de-DE",
     "ru"

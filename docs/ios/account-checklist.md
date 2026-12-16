@@ -92,8 +92,8 @@ App Store Connect → your app → Services → Game Center.
       images from `docs/ios/achievements.csv` and
       `ios/AppStore/achievements/`.
 - [ ] Localize each title and description from `Localizable.xcstrings`
-      (`achievement.<id>.title` / `.description`) for en-US, it, ro, de-DE and
-      ru.
+      (`achievement.<id>.title` / `.description`) for 1.0's en-US and it. The
+      ro, de-DE and ru strings are parked and not required for submission.
 - [ ] Points total must be **560**: 15 chapters × 10, 3 worlds × 50, milestones
       10/25/50/75/100.
 - [ ] No leaderboards, multiplayer or access point are configured.
@@ -118,7 +118,7 @@ Follow `ios/scripts/upload.md`.
 - [ ] Device smoke test:
   - [ ] install and first launch; home, Play and the gear;
   - [ ] world 1 fully offline (airplane mode);
-  - [ ] all five languages: home, map, level, word panel, album, settings;
+  - [ ] English and Italian: home, map, level, word panel, album, settings;
   - [ ] all five Italian narrators preview and play;
   - [ ] worlds 2–3 download, retry offline, play after download, and the
         grown-ups Preview World 2/3 path opens them without unlocking;
@@ -134,13 +134,14 @@ Follow `ios/scripts/upload.md`.
 
 App Store Connect → the 1.0 version page.
 
-- [ ] Five localizations added: **en-US, it, ro, de-DE, ru**.
+- [ ] Two localizations added for 1.0: **en-US, it**. The ro, de-DE and ru
+      translations stay in `AppStore/metadata/` but are parked, not submitted.
 - [ ] Name, subtitle, keywords, promotional text, description and release notes
-      pasted from each `ios/AppStore/metadata/<locale>/`.
+      pasted from each active `ios/AppStore/metadata/<locale>/`.
 - [ ] Keywords are comma-separated, no spaces, under 100 characters.
-- [ ] Screenshots uploaded for each localization:
-      `ios/AppStore/screenshots/<locale>/6.9-inch/` and `6.5-inch/`, five each,
-      in the order home, level map, word panel, level complete, album.
+- [ ] 20 screenshots uploaded, five per active localization:
+      `ios/AppStore/screenshots/<locale>/6.9-inch/` and `6.5-inch/`, in the order
+      home, level map, word panel, level complete, album.
 - [ ] Review notes pasted from `docs/ios/review-notes.txt`.
 - [ ] Build attached to the version; version 1.0.0, build 1 (or the chosen
       build number).
@@ -159,8 +160,8 @@ App Store Connect → the 1.0 version page.
   - progress, settings and downloaded packs stay on the device;
   - the Game Center option is Apple's service and is off unless a grown-up
     signs in.
-- [ ] Localize or link the section for IT/RO/DE/RU if the site supports those
-      locales. This repository does not contain the aiu-media site.
+- [ ] Localize or link the section for IT now; add RO/DE/RU when those languages
+      ship. This repository does not contain the aiu-media site.
 
 ## 8. Submission
 

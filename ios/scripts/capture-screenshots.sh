@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 #
-# Capture the App Store screenshot matrix:
-#   {en-US,it,ro,de-DE,ru} × {6.9-inch, 6.5-inch} × five screens
+# Capture the 1.0 App Store screenshot matrix:
+#   {en-US,it} × {6.9-inch, 6.5-inch} × five screens = 20 PNGs
 # into ios/AppStore/screenshots/.
+#
+# The RO/DE/RU sets are parked: their PNGs stay in the repo untouched and no
+# test overwrites them until those languages ship.
 #
 # Requires the iOS 18.5 simulators named below. The capture launch path hides
 # the status bar and home indicator, so the PNGs contain only the app UI and
@@ -64,4 +67,4 @@ for simulator in "$SIX_NINE" "$SIX_FIVE"; do
         -only-testing:LetterBucketsUITests/ScreenshotTests
 done
 
-echo "Captured $(find AppStore/screenshots -name '*.png' | wc -l | tr -d ' ') PNGs."
+echo "Captured $(find AppStore/screenshots/en-US AppStore/screenshots/it -name '*.png' | wc -l | tr -d ' ') PNGs."

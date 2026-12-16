@@ -23,6 +23,7 @@ const PACKS_SCRIPT = join(ROOT, 'scripts/build-ios-packs.mjs');
 const CONTENT = join(ROOT, 'ios/Generated/Content/content.json');
 const LEVELS = 50;
 const WORDS = 3;
+const ITALIAN_VOICES = ['narratrice', 'chiara', 'marco', 'lucia', 'giovane'];
 
 function tempDir(label) {
 	return mkdtempSync(join(tmpdir(), `letter-buckets-packs-${label}-`));
@@ -208,6 +209,62 @@ describe('build-ios-packs', () => {
 			existsSync(join(ROOT, 'static/audio/p3/words/it/chiara/l01-w1.mp3')),
 			'the chiara folder is the source'
 		);
+	});
+
+	it('builds the 12 English and Italian packs with 400 files each', () => {
+		const allOut = join(temp, 'all');
+		const result = runPacks(['--out', allOut]);
+		assert.equal(result.status, 0, result.stderr);
+		assert.match(result.stdout, /12 packs/);
+
+		const manifests = walk(allOut).filter((path) => path.endsWith('manifest.json'));
+		assert.equal(manifests.length, 12);
+
+		const expected = new Set();
+		for (const world of ['p2', 'p3']) {
+			expected.add(`v1/${world}/en/default/manifest.json`);
+			for (const voice of ITALIAN_VOICES) {
+				expected.add(`v1/${world}/it/${voice}/manifest.json`);
+			}
+		}
+		assert.deepEqual(new Set(manifests.map((path) => path.slice(allOut.length + 1))), expected);
+
+		for (const manifestPath of manifests) {
+			const manifest = decodeManifest(manifestPath);
+			assert.equal(manifest.files.length, 400, `${manifestPath} declares 400 files`);
+		}
+
+		// The parked languages keep their sources but are never planned.
+		for (const world of ['p2', 'p3']) {
+			for (const language of ['ro', 'de', 'ru']) {
+				assert.ok(!existsSync(join(allOut, 'v1', world, language)), `no ${language} packs`);
+			}
+		}
+
+		const check = runPacks(['--out', allOut, '--check']);
+		assert.equal(check.status, 0, check.stderr);
+		assert.match(check.stdout, /12 packs/);
+	});
+
+	it('rejects a content export that still carries a parked locale', () => {
+		const source = tempDir('parked-source');
+		const target = join(temp, 'parked-target');
+		mkdirSync(join(source, 'ios/Generated/Content'), { recursive: true });
+		const content = JSON.parse(readFileSync(CONTENT, 'utf8'));
+		content.locales.push({ language: 'ro', worlds: [] });
+		writeFileSync(
+			join(source, 'ios/Generated/Content/content.json'),
+			`${JSON.stringify(content, null, 2)}\n`
+		);
+		mkdirSync(join(source, 'scripts'), { recursive: true });
+		copyFileSync(join(ROOT, 'scripts/voices.json'), join(source, 'scripts/voices.json'));
+
+		const result = runPacks(['--source', source, '--out', target]);
+		rmSync(source, { recursive: true, force: true });
+
+		assert.notEqual(result.status, 0);
+		assert.match(result.stderr, /parked ro locale/);
+		assert.ok(!existsSync(join(target, 'v1')), 'nothing is written for a rejected plan');
 	});
 
 	it('scopes --only to the selected pack and preserves the rest', () => {

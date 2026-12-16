@@ -4,6 +4,7 @@ No account is needed. The app opens on the home screen; Play opens the level
 map. World 1 is bundled and works fully offline. Worlds 2 and 3 are optional
 downloads (a few MB) from packs.letter-buckets.aiu-media.com; they are listed
 under Settings > Downloads. No purchase or login is involved in the download.
+Version 1.0 ships in English and Italian; the language picker offers those two.
 
 To reach the grown-ups area, tap the gear on the home. It contains language,
 narrator, game mode, sound, downloads, Game Center, the three-second reset,

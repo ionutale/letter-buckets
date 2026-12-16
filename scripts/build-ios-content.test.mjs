@@ -20,6 +20,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CONTENT_SCRIPT = join(ROOT, 'scripts/build-ios-content.mjs');
 const FIXTURE_SCRIPT = join(ROOT, 'scripts/build-puzzle-fixtures.mjs');
 const LANGUAGES = ['en', 'it', 'ro', 'de', 'ru'];
+const RELEASE_LANGUAGES = ['en', 'it'];
+const PARKED_LANGUAGES = ['ro', 'de', 'ru'];
 const WORLDS = ['p1', 'p2', 'p3'];
 const ITALIAN_VOICES = ['narratrice', 'chiara', 'marco', 'lucia', 'giovane'];
 const SFX = [
@@ -131,16 +133,17 @@ describe('build-ios-content', () => {
 		rmSync(out, { recursive: true, force: true });
 	});
 
-	it('exports every world, language and word', () => {
+	it('exports only the release languages for every world and word', () => {
 		assert.equal(result.status, 0, result.stderr);
+		assert.match(result.stdout, /2 languages/);
 		assert.match(result.stdout, /450 entries per language/);
 
 		const content = readContent(out);
 		assert.equal(content.version, 1);
-		assert.equal(content.locales.length, 5);
+		assert.equal(content.locales.length, RELEASE_LANGUAGES.length);
 		assert.deepEqual(
 			content.locales.map((locale) => locale.language),
-			LANGUAGES
+			RELEASE_LANGUAGES
 		);
 
 		for (const locale of content.locales) {
@@ -178,6 +181,14 @@ describe('build-ios-content', () => {
 				}
 			}
 			assert.equal(entries, 450, `${locale.language} entries`);
+		}
+
+		// Parked source content stays in the repo but is never exported.
+		for (const language of PARKED_LANGUAGES) {
+			assert.ok(
+				!content.locales.some((locale) => locale.language === language),
+				`the parked ${language} locale must not be exported`
+			);
 		}
 	});
 
@@ -223,8 +234,8 @@ describe('build-ios-content', () => {
 		const stickers = under(join(out, 'stickers'));
 
 		assert.equal(plates.length, 50);
-		assert.equal(clues.length, 750);
-		assert.equal(clips.length, 1350);
+		assert.equal(clues.length, 300);
+		assert.equal(clips.length, 900);
 		assert.equal(stickers.length, 50);
 
 		// Only world 1 is bundled; worlds 2-3 stay pack-only.
@@ -232,6 +243,26 @@ describe('build-ios-content', () => {
 		assert.ok(stickers.every((path) => path.startsWith('p1/')));
 		assert.ok(clues.every((path) => path.includes('/p1/')));
 		assert.ok(clips.every((path) => path.includes('/p1/')));
+
+		// The parked languages have no clue or clip directory in the export.
+		for (const group of ['clues', 'clips']) {
+			for (const language of PARKED_LANGUAGES) {
+				assert.ok(
+					!existsSync(join(out, group, language)),
+					`${group}/${language} must not be exported`
+				);
+			}
+		}
+		assert.deepEqual(
+			readdirSync(join(out, 'clues')).sort(),
+			[...RELEASE_LANGUAGES].sort(),
+			'only the release languages have clue folders'
+		);
+		assert.deepEqual(
+			readdirSync(join(out, 'clips')).sort(),
+			[...RELEASE_LANGUAGES].sort(),
+			'only the release languages have clip folders'
+		);
 
 		const sfx = readdirSync(join(out, 'audio/sfx')).sort();
 		assert.deepEqual(sfx, SFX.map((name) => `${name}.mp3`).sort());

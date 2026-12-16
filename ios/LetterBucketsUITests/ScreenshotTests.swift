@@ -1,8 +1,11 @@
 import UIKit
 import XCTest
 
-/// The App Store screenshot set: five app screens in the five shipped
-/// languages at the two required phone sizes.
+/// The App Store screenshot set: five app screens in the two shipped
+/// languages (English and Italian) at the two required phone sizes.
+///
+/// The parked RO/DE/RU PNGs stay in the repo untouched; no test captures them
+/// until those languages ship again.
 ///
 /// The test captures only the app UI, with no device frame, no marketing
 /// overlay and no system chrome: the launches pass `--ui-test-hide-system-ui`,
@@ -46,18 +49,6 @@ final class ScreenshotTests: XCTestCase {
 
     func testItalianScreenshots() throws {
         try captureScreenshotSet(locale: "it", code: "it")
-    }
-
-    func testRomanianScreenshots() throws {
-        try captureScreenshotSet(locale: "ro", code: "ro")
-    }
-
-    func testGermanScreenshots() throws {
-        try captureScreenshotSet(locale: "de-DE", code: "de")
-    }
-
-    func testRussianScreenshots() throws {
-        try captureScreenshotSet(locale: "ru", code: "ru")
     }
 
     // MARK: - Set

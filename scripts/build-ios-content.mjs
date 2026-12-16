@@ -1,10 +1,13 @@
 // Exports the web content into the native iOS tree.
 //
-// One slim, versioned `content.json` carries all three worlds, five languages,
-// chapter names, words and the narrator catalog. The world 1 assets are copied
-// next to it; worlds 2 and 3 stay downloadable and their paths in the JSON are
-// relative to a pack root. `--check` verifies an existing export byte for byte
-// instead of rewriting it, so a stale tree fails the build.
+// One slim, versioned `content.json` carries all three worlds, the two release
+// languages (English and Italian), chapter names, words and the narrator
+// catalog. All five source languages are still validated, but only the release
+// languages are exported, so the parked RO/DE/RU content stays in the repo
+// untouched and never ships. The world 1 assets are copied next to it; worlds 2
+// and 3 stay downloadable and their paths in the JSON are relative to a pack
+// root. `--check` verifies an existing export byte for byte instead of
+// rewriting it, so a stale tree fails the build.
 import { createHash } from 'node:crypto';
 import {
 	existsSync,
@@ -20,7 +23,10 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+// Every source language is validated below so parked content cannot rot, but
+// only the release languages are exported for 1.0.
 const LANGUAGES = ['en', 'it', 'ro', 'de', 'ru'];
+const RELEASE_LANGUAGES = ['en', 'it'];
 const SFX = [
 	'tile-pick',
 	'tile-place',
@@ -63,7 +69,9 @@ const CHAPTERS = 5;
 
 // The voice freeze covers every shipped word clip, including the worlds 2-3
 // sources that the pack builder reads later. A release export therefore cannot
-// ship a mixed voice library even though it only copies world 1.
+// ship a mixed voice library even though it only copies world 1. The gate is not
+// enforced for 1.0 because Romanian is parked: ticket 06 freezes the library
+// after launch, and only then does a release build pass `--require-voice-freeze`.
 const VOICE_MANIFEST_VERSION = 1;
 const VOICE_ROOTS = ['static/audio/words', 'static/audio/p2/words', 'static/audio/p3/words'];
 
@@ -279,7 +287,7 @@ function build(source, packages, chapters, voices) {
 		destinations.add(destination);
 		copies.push({ origin, destination });
 	};
-	const locales = LANGUAGES.map((language) => ({
+	const locales = RELEASE_LANGUAGES.map((language) => ({
 		language,
 		worlds: packages.map((pkg) => {
 			for (let level = 1; level <= LEVELS; level++) {
@@ -366,7 +374,20 @@ function build(source, packages, chapters, voices) {
 		music: copies.filter((copy) => copy.destination.startsWith('audio/music/')).length
 	};
 
-	const expected = { plates: 50, clues: 750, clips: 1350, stickers: 50, sfx: SFX.length, music: 1 };
+	// Only world 1 is bundled, so the copy counts follow the release languages:
+	// 150 clues and 150 clips for English plus 150 × 5 Italian narrators.
+	const releasedClipVoices = RELEASE_LANGUAGES.reduce(
+		(sum, language) => sum + voicesFor(language, voices).length,
+		0
+	);
+	const expected = {
+		plates: 50,
+		clues: LEVELS * WORDS_PER_LEVEL * RELEASE_LANGUAGES.length,
+		clips: LEVELS * WORDS_PER_LEVEL * releasedClipVoices,
+		stickers: 50,
+		sfx: SFX.length,
+		music: 1
+	};
 	for (const [kind, count] of Object.entries(expected)) {
 		if (counts[kind] !== count) fail(`expected ${count} ${kind}, found ${counts[kind]}`);
 	}
@@ -650,7 +671,7 @@ function main() {
 	if (options.check) {
 		checkOutput(options.out, document, copies);
 		console.log(
-			`ios content is up to date: ${counts.languages} languages, ${counts.entries / counts.languages} entries per language, 50/750/1,350/50 world 1 assets`
+			`ios content is up to date: ${counts.languages} languages, ${counts.entries / counts.languages} entries per language, ${counts.plates}/${counts.clues}/${counts.clips}/${counts.stickers} world 1 assets`
 		);
 		if (!options.requireVoiceFreeze) developmentVoiceNote();
 		return;

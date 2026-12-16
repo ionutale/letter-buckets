@@ -1,8 +1,10 @@
 # Letter Buckets — App Store packet
 
-Status: **release packet prepared; archive/upload blocked on the Task 0 Romanian
-voice freeze, the rebuilt world 2–3 packs and their pack-host deploy, and the
-human App Store Connect steps.** The App Store Connect record, agreements,
+Status: **release packet prepared; archive/upload blocked on the rebuilt world 2–3
+packs and their pack-host deploy, and the human App Store Connect steps.**
+Version 1.0 ships **English and Italian only**; the Romanian, German and Russian
+translations stay in the repo but are parked until after launch (the Romanian
+voice freeze is ticket 06, post-launch). The App Store Connect record, agreements,
 tax/banking, API key and final submission are human steps (see
 `account-checklist.md`). The aiu-media privacy page update is also a human step
 on a separate site.
@@ -16,7 +18,7 @@ on a separate site.
 | SKU | `letterbuckets-ios-1` |
 | Apple team | `V3YLAFRD23` |
 | Primary language | English (U.S.) — `en-US` |
-| Other listings | `it`, `ro`, `de-DE`, `ru` |
+| Other listings | `it` active; `ro`, `de-DE`, `ru` parked |
 | Price | **$2.99**, paid upfront (no IAP, no subscription) |
 | Category | **Games > Educational** |
 | Age rating | **4+** |
@@ -25,8 +27,9 @@ on a separate site.
 | Encryption | `ITSAppUsesNonExemptEncryption = false` |
 | Data | No accounts, no analytics, no tracking, no data collected |
 
-The machine-readable version is `ios/AppStore/metadata/store.json`. The
-validator pins these values.
+The machine-readable version is `ios/AppStore/metadata/store.json`: `locales`
+holds the two active listings (`en-US`, `it`) and `parked_locales` records
+`ro`, `de-DE`, `ru`. The validator pins these values.
 
 ## Packet map
 
@@ -35,16 +38,18 @@ ios/
   AppStore/
     metadata/
       store.json                 shared account decisions
-      en-US/ it/ ro/ de-DE/ ru/  five store listings
+      en-US/ it/                 the two 1.0 store listings
         name.txt subtitle.txt keywords.txt
         promotional_text.txt description.txt release_notes.txt
         review_notes.txt
         support_url.txt privacy_url.txt marketing_url.txt
+      ro/ de-DE/ ru/             parked translations, post-launch
     screenshots/
-      {en-US,it,ro,de-DE,ru}/
+      {en-US,it}/
         {6.9-inch,6.5-inch}/
           home.png level-map.png word-panel.png
           level-complete.png album.png
+      {ro,de-DE,ru}/             parked PNGs, kept untouched
     achievements/*.png          23 Game Center images, 512×512 RGB
   scripts/
     archive.sh                  Release archive + App Store IPA
@@ -89,28 +94,27 @@ Run the gate:
 ```bash
 cd ios
 ./scripts/validate-metadata.py
-# PASS: 446 checks across 5 listings, 50 screenshots and 23 achievement images.
+# PASS: 219 checks across 2 listings, 20 screenshots and 23 achievement images.
 ```
 
-The Romanian, German and Russian **UI** translations still need the native
-speaker pass tracked as R73 in the SDD progress file. The store copy in this
-packet was written for this task and should go through the same review before
-submission.
+The parked Romanian, German and Russian store copy and screenshots stay in the
+packet but are not part of the 1.0 submission. Their **UI** translations still
+need the native speaker pass tracked as R73 before they ship; the parked store
+copy should go through the same review then.
 
 ### Human copy review before submission
 
-Read all five `description.txt` and `review_notes.txt` files, plus
-`docs/ios/review-notes.txt`. Pay particular attention to:
-
-- Romanian "abțibilduri" (the app's term) vs. common "autocolante";
-- German compound nouns (`Stickeralbum`, `Kapitelstempel`);
-- Russian formal/informal register and the plural in "23 достижения";
-- any claim that could sound like a data collection or online requirement.
+Read the two active `description.txt` and `review_notes.txt` files, plus
+`docs/ios/review-notes.txt`. For the en-US and it copy, watch for any claim that
+could sound like a data collection or online requirement. When the parked sets
+return, review Romanian "abțibilduri" (the app's term) vs. common "autocolante",
+German compound nouns (`Stickeralbum`, `Kapitelstempel`) and the Russian
+formal/informal register and plural in "23 достижения".
 
 ## Screenshots
 
-Five screens in five languages at two required sizes, app UI only, no device
-frames and no marketing text:
+Five screens in English and Italian at two required sizes, app UI only, no
+device frames and no marketing text:
 
 | Screen | File |
 | --- | --- |
@@ -163,8 +167,8 @@ the test and validator assert. Normal launches and the rest of the UI suite keep
 the real system chrome.
 
 The localized sets show the language-switched chrome, not only translated
-content. The Home language chip reads EN/IT/RO/DE/RU; the Settings picker is
-covered by `LocalizationTests`.
+content. The Home language chip reads EN/IT; the Settings picker is covered by
+`LocalizationTests`.
 
 ## Archive and export
 
@@ -239,8 +243,8 @@ issuer id is stored in this repository.**
 4. 23 Game Center achievements created.
 5. Archive and upload the build; process it in App Store Connect.
 6. Internal TestFlight group and a device smoke test.
-7. Attach the five listings, screenshots, support/privacy URLs, review notes
-   and the build; submit for review.
+7. Attach both listings (en-US, it), the 20 screenshots, support/privacy URLs,
+   review notes and the build; submit for review.
 8. After approval, add the App Store link on the aiu-media site.
 9. Update `https://aiu-media.com/en/privacy` with an app section that mentions
    the optional worlds 2–3 download and Cloudflare. **Human step, separate
@@ -256,7 +260,8 @@ issuer id is stored in this repository.**
 - Upload the IPA with `ios/scripts/upload.md`.
 - Create the internal TestFlight group, install on a device and run the smoke
   test.
-- Review RO/DE/RU store copy and UI copy.
+- Review the parked RO/DE/RU store copy and UI copy before those languages
+  ship (post-launch; see R73).
 - Update the aiu-media privacy page with the optional world 2–3 download and
   Cloudflare section.
 - Submit for review, then add the App Store link to the aiu-media site.
@@ -267,3 +272,4 @@ issuer id is stored in this repository.**
 | --- | --- |
 | 2026-12-12 | Store packet, screenshot matrix, archive/upload scripts and checklist created. Metadata validator PASS. Not submitted. |
 | 2026-12-12 | Status corrected: the Romanian voice freeze and the world 2–3 pack-host deploy still block archive/upload. |
+| 2026-12-16 | 1.0 scoped to English and Italian: two listings, 20 screenshots, 12 packs. RO/DE/RU are parked and the Romanian voice freeze is post-launch. Validator PASS (219 checks). |

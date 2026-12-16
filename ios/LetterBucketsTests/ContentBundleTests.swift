@@ -19,10 +19,12 @@ final class ContentBundleTests: XCTestCase {
 
     func testBundledContentHasEveryLanguageWorldLevelAndWord() throws {
         XCTAssertEqual(content.version, 1)
-        XCTAssertEqual(content.locales.count, 5)
-        XCTAssertEqual(Set(content.locales.map(\.language)), Set(AppLanguage.allCases))
+        // The bundle exports only the released locales; the parked catalog
+        // stays in AppLanguage for save compatibility and resource tests.
+        XCTAssertEqual(content.locales.count, AppLanguage.releaseCases.count)
+        XCTAssertEqual(Set(content.locales.map(\.language)), Set(AppLanguage.releaseCases))
 
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.releaseCases {
             let locale = try XCTUnwrap(content.locale(language), "Missing locale \(language.rawValue)")
             XCTAssertEqual(locale.worlds.count, 3)
             XCTAssertEqual(Set(locale.worlds.map(\.id)), Set(WorldID.allCases))
@@ -42,7 +44,7 @@ final class ContentBundleTests: XCTestCase {
     }
 
     func testEveryLanguageExposesFiveChapterNamesPerWorld() throws {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.releaseCases {
             for world in WorldID.allCases {
                 let worldContent = try XCTUnwrap(content.world(world, language: language))
                 XCTAssertEqual(worldContent.chapters.count, 5, "\(language.rawValue)/\(world.rawValue) chapters")
@@ -85,7 +87,7 @@ final class ContentBundleTests: XCTestCase {
     // MARK: - Words
 
     func testWordsAreUniqueUppercaseAndInsideTheLocaleAlphabet() throws {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.releaseCases {
             let alphabet = Set(language.alphabet)
 
             for world in WorldID.allCases {
@@ -114,7 +116,7 @@ final class ContentBundleTests: XCTestCase {
     }
 
     func testEveryWordHasAudioForTheLocaleNarrators() throws {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.releaseCases {
             let voiceIDs = language == .it
                 ? content.voices(for: .it).map(\.id)
                 : ["default"]
@@ -138,7 +140,7 @@ final class ContentBundleTests: XCTestCase {
     // MARK: - Assets
 
     func testEveryBundledWorldOneAssetExists() throws {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.releaseCases {
             for levelNumber in 1...50 {
                 let level = try XCTUnwrap(content.level(world: .p1, language: language, level: levelNumber))
                 let paths = [level.plate, level.sticker]
@@ -155,7 +157,7 @@ final class ContentBundleTests: XCTestCase {
     }
 
     func testLaterWorldsCarryContentEvenWithoutBundledAssets() throws {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.releaseCases {
             for world in [WorldID.p2, .p3] {
                 let worldContent = try XCTUnwrap(content.world(world, language: language))
 

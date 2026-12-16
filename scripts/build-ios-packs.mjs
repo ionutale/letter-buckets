@@ -26,7 +26,9 @@ const DEFAULT_OUT = join(ROOT, 'ios', 'Generated', 'Packs');
 
 const VERSION = 1;
 const WORLDS = ['p2', 'p3'];
-const LANGUAGES = ['en', 'it', 'ro', 'de', 'ru'];
+// 1.0 ships English and Italian only, so the pack plan is 12 packs:
+// 2 worlds × (English default + five Italian narrators).
+const LANGUAGES = ['en', 'it'];
 const LEVELS = 50;
 const WORDS_PER_LEVEL = 3;
 const FILES_PER_PACK = 400;
@@ -141,7 +143,7 @@ function sameKeys(actual, expected) {
 }
 
 /**
- * Builds the full 18-pack plan from the content document, validating every
+ * Builds the full 12-pack plan from the content document, validating every
  * path against the flat pack contract. Nothing is read from `static/` yet.
  */
 function buildPlan(content, voices, only) {
@@ -158,6 +160,13 @@ function buildPlan(content, voices, only) {
 	for (const locale of Array.isArray(content?.locales) ? content.locales : []) {
 		if (locales.has(locale.language)) fail(`content.json repeats the ${locale.language} locale`);
 		locales.set(locale.language, locale);
+	}
+	for (const language of locales.keys()) {
+		if (!LANGUAGES.includes(language)) {
+			fail(
+				`content.json exports the parked ${language} locale; rebuild it with the en/it exporter`
+			);
+		}
 	}
 
 	const packs = [];
@@ -301,6 +310,12 @@ function buildPlan(content, voices, only) {
 		if (selected.length === 0) {
 			fail(`--only ${only} does not match a world 2-3 pack`);
 		}
+	}
+
+	// 2 worlds × (English default + five Italian narrators) = 12 packs.
+	const expectedPacks = WORLDS.length * (1 + italian.ids.length);
+	if (packs.length !== expectedPacks) {
+		fail(`expected ${expectedPacks} packs, planned ${packs.length}`);
 	}
 
 	return { packs: selected, problems };
