@@ -98,11 +98,19 @@ final class AppModel: ObservableObject {
             )
         }
 
+        // A save from a dev build can name a parked language. This release
+        // opens in English but keeps the parked language's progress dictionary
+        // intact for a future update.
+        let savedLanguage = progress.settings.language
+        let storedLanguage = savedLanguage.released
+        if storedLanguage != savedLanguage {
+            progress.setLanguage(storedLanguage)
+        }
+
         // A save can name a world that is locked in the current language or
         // whose pack was deleted outside the app. Never open the home on a
         // world whose art is missing.
         let storedWorld = progress.settings.activeWorld
-        let storedLanguage = progress.settings.language
         let storedVoice = Self.packVoice(
             language: storedLanguage,
             voice: progress.settings.voice
@@ -138,7 +146,7 @@ final class AppModel: ObservableObject {
 
     // MARK: - Current level and counts
 
-    var language: AppLanguage { progress.settings.language }
+    var language: AppLanguage { progress.settings.language.released }
     var mode: GameMode { progress.settings.mode }
 
     /// `min(50, clearedThrough + 1)` for the active world and language.
@@ -939,6 +947,7 @@ final class AppModel: ObservableObject {
     /// both coach steps on any save; it deliberately does not route the child
     /// into level 1. The old replay entry point was unreachable and is gone.
     func setLanguage(_ language: AppLanguage) {
+        let language = language.released
         L10n.setLanguage(language)
         progress.setLanguage(language)
         downloads.retranslateFailures()

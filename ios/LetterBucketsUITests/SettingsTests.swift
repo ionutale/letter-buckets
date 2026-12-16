@@ -30,11 +30,21 @@ final class SettingsTests: XCTestCase {
 
         // MARK: Language
 
+        XCTAssertTrue(
+            app.buttons["settings.language.en"].exists,
+            "Settings must keep the English row in this release."
+        )
         let italian = app.buttons["settings.language.it"]
         XCTAssertTrue(
             italian.waitForExistence(timeout: 5),
-            "Settings must offer all five native language names."
+            "Settings must offer Italiano alongside English."
         )
+        for code in ["ro", "de", "ru"] {
+            XCTAssertFalse(
+                app.buttons["settings.language.\(code)"].exists,
+                "The parked language row \(code) must stay out of the 1.0 picker."
+            )
+        }
         italian.tap()
         XCTAssertEqual(
             italian.value as? String,
@@ -370,7 +380,14 @@ final class SettingsTests: XCTestCase {
             "The language rows must be available."
         )
 
-        for code in ["en", "ro", "de", "ru"] {
+        for code in ["ro", "de", "ru"] {
+            XCTAssertFalse(
+                app.buttons["settings.language.\(code)"].exists,
+                "The parked language row \(code) must stay out of the 1.0 picker."
+            )
+        }
+
+        for code in ["en"] {
             app.buttons["settings.language.\(code)"].tap()
             XCTAssertFalse(
                 app.buttons["settings.narrator.chiara"].exists,
@@ -474,6 +491,18 @@ final class SettingsTests: XCTestCase {
                 "The About text must credit \(expected): \(about)"
             )
         }
+        XCTAssertTrue(
+            about.contains("English and Italian"),
+            "The 1.0 About text must name the released languages: \(about)"
+        )
+        XCTAssertFalse(
+            about.contains("1.0 release"),
+            "The About text must not promise parked languages in the 1.0 release: \(about)"
+        )
+        XCTAssertTrue(
+            about.contains("future"),
+            "The About text must describe additional languages as planned for a future update: \(about)"
+        )
         app.buttons["about.back"].tap()
 
         scrollTo(app, "settings.licenses")
@@ -496,6 +525,14 @@ final class SettingsTests: XCTestCase {
                 "The licenses text must cover \(expected): \(licenses)"
             )
         }
+        XCTAssertFalse(
+            licenses.contains("1.0 release"),
+            "The licenses text must not promise parked voices in the 1.0 release: \(licenses)"
+        )
+        XCTAssertTrue(
+            licenses.contains("future"),
+            "The licenses text must describe additional voices as planned for a future update: \(licenses)"
+        )
         app.buttons["licenses.back"].tap()
     }
 

@@ -40,13 +40,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letter Buckets is a calm, offline word game for children aged 4–8, in Romanian, Italian, English, German and Russian."
+            "value": "Letter Buckets is a calm, offline word game for children aged 4–8, available in English and Italian. More languages are planned for future updates."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letter Buckets è un gioco di parole calmo e offline per bambini dai 4 agli 8 anni, in rumeno, italiano, inglese, tedesco e russo."
+            "value": "Letter Buckets è un gioco di parole calmo e offline per bambini dai 4 agli 8 anni, disponibile in inglese e italiano. Altre lingue sono previste per aggiornamenti futuri."
           }
         },
         "ro": {
@@ -176,13 +176,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito is bundled under the SIL Open Font License. Illustrations were generated locally with FLUX.2-klein. Word audio was generated with Qwen3-TTS and Piper, and the Romanian voice is planned as Gemini TTS for the 1.0 release. Music and sound effects were generated with Stable Audio 3."
+            "value": "Nunito is bundled under the SIL Open Font License. Illustrations were generated locally with FLUX.2-klein. Word audio was generated with Qwen3-TTS and Piper, and a Romanian Gemini TTS voice is planned for a future update. Music and sound effects were generated with Stable Audio 3."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito è incluso con la SIL Open Font License. Le illustrazioni sono state generate localmente con FLUX.2-klein. L’audio delle parole è stato generato con Qwen3-TTS e Piper; la voce rumena è prevista con Gemini TTS per la versione 1.0. Musica ed effetti sono stati generati con Stable Audio 3."
+            "value": "Nunito è incluso con la SIL Open Font License. Le illustrazioni sono state generate localmente con FLUX.2-klein. L’audio delle parole è stato generato con Qwen3-TTS e Piper; una voce rumena con Gemini TTS è prevista per un futuro aggiornamento. Musica ed effetti sono stati generati con Stable Audio 3."
           }
         },
         "ro": {
@@ -210,13 +210,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Romanian voice is planned as Gemini TTS for all 450 words in the 1.0 release; no cloned reference recording will ship."
+            "value": "The Romanian voice is planned as Gemini TTS for all 450 words in a future update; no cloned reference recording will ship."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La voce rumena è prevista con Gemini TTS per tutte le 450 parole nella versione 1.0; nessuna registrazione di riferimento clonata sarà inclusa."
+            "value": "La voce rumena è prevista con Gemini TTS per tutte le 450 parole in un futuro aggiornamento; nessuna registrazione di riferimento clonata sarà inclusa."
           }
         },
         "ro": {
@@ -278,13 +278,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito (OFL). Art generated locally. Romanian voice: Gemini TTS planned for the 1.0 release. No accounts, no analytics, no tracking."
+            "value": "Nunito (OFL). Art generated locally. Romanian voice: Gemini TTS planned for a future update. No accounts, no analytics, no tracking."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nunito (OFL). Arte generata localmente. Voce rumena: Gemini TTS prevista per la versione 1.0. Nessun account, nessuna analisi, nessun tracciamento."
+            "value": "Nunito (OFL). Arte generata localmente. Voce rumena: Gemini TTS prevista per un futuro aggiornamento. Nessun account, nessuna analisi, nessun tracciamento."
           }
         },
         "ro": {
@@ -6092,13 +6092,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Word audio — generated locally with Qwen3-TTS (English, German and Italian), Piper (Russian) and designed native Italian narrators."
+            "value": "Word audio — generated locally with Qwen3-TTS and Piper, plus designed native Italian narrators. Additional language voices are planned for future updates."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio delle parole — generato localmente con Qwen3-TTS (inglese, tedesco e italiano), Piper (russo) e narratori italiani nativi progettati."
+            "value": "Audio delle parole — generato localmente con Qwen3-TTS e Piper, più narratori italiani nativi progettati. Altre voci linguistiche sono previste per aggiornamenti futuri."
           }
         },
         "ro": {
@@ -6160,13 +6160,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Romanian voice — Gemini TTS is planned for all 450 words in the 1.0 release. No MOSS or cloned reference recording will ship."
+            "value": "Romanian voice — Gemini TTS is planned for all 450 words in a future update. No MOSS or cloned reference recording will be included."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voce rumena — Gemini TTS è prevista per tutte le 450 parole nella versione 1.0. Nessuna registrazione MOSS o di riferimento clonata sarà inclusa."
+            "value": "Voce rumena — Gemini TTS è prevista per tutte le 450 parole in un futuro aggiornamento. Nessuna registrazione MOSS o di riferimento clonata sarà inclusa."
           }
         },
         "ro": {

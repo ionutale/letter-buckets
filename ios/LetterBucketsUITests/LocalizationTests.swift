@@ -3,7 +3,8 @@ import XCTest
 /// The in-app language picker is the UI language control: choosing a language
 /// in Settings must relabel the running app, not only swap content and
 /// progress. The five-language catalog is checked key-by-key in `ResourceTests`;
-/// this test proves the runtime switch and the Latin-ext/Cyrillic glyphs.
+/// this test proves the runtime switch in the 1.0 EN/IT scope and that the
+/// parked rows are absent.
 final class LocalizationTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -16,6 +17,20 @@ final class LocalizationTests: XCTestCase {
 
         openSettings(app)
         XCTAssertEqual(element(app, "settings.title").label, "Settings")
+        XCTAssertTrue(
+            app.buttons["settings.language.en"].exists,
+            "English must be in the 1.0 picker."
+        )
+        XCTAssertTrue(
+            app.buttons["settings.language.it"].waitForExistence(timeout: 5),
+            "Italiano must be in the 1.0 picker."
+        )
+        for code in ["ro", "de", "ru"] {
+            XCTAssertFalse(
+                app.buttons["settings.language.\(code)"].exists,
+                "The parked language row \(code) must stay out of the 1.0 picker."
+            )
+        }
 
         assertLanguage(
             app,
@@ -23,27 +38,6 @@ final class LocalizationTests: XCTestCase {
             settings: "Impostazioni",
             play: "Gioca",
             wordBook: "Libro delle parole"
-        )
-        assertLanguage(
-            app,
-            code: "ro",
-            settings: "Setări",
-            play: "Joacă",
-            wordBook: "Cartea cuvintelor"
-        )
-        assertLanguage(
-            app,
-            code: "de",
-            settings: "Einstellungen",
-            play: "Spielen",
-            wordBook: "Wörterbuch"
-        )
-        assertLanguage(
-            app,
-            code: "ru",
-            settings: "Настройки",
-            play: "Играть",
-            wordBook: "Книга слов"
         )
 
         // Leave the deterministic UI-test save in English for any later test
@@ -54,6 +48,48 @@ final class LocalizationTests: XCTestCase {
             .completed,
             "Switching back to English must restore the English chrome."
         )
+    }
+
+    /// A dev-build save parked on a future language opens in English; its
+    /// parked progress stays in the save for a future update.
+    func testAParkedSavedLanguageStartsInEnglish() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test", "--ui-test-language=ro"]
+        app.launch()
+
+        let playButton = app.buttons["home.play"]
+        XCTAssertTrue(
+            playButton.waitForExistence(timeout: 10),
+            "A parked-language save must still reach the home."
+        )
+        XCTAssertEqual(
+            app.buttons["home.language"].label,
+            "Language, English",
+            "A parked saved language must open in English."
+        )
+        XCTAssertTrue(
+            app.buttons["home.words"].label.contains("0 of 150 words"),
+            "The home copy must be English: \(app.buttons["home.words"].label)"
+        )
+
+        openSettings(app)
+        XCTAssertEqual(
+            element(app, "settings.title").label,
+            "Settings",
+            "The Settings chrome must be English."
+        )
+        XCTAssertEqual(
+            app.buttons["settings.language.en"].value as? String,
+            "Selected",
+            "English must be the selected language."
+        )
+        XCTAssertTrue(app.buttons["settings.language.it"].exists)
+        for code in ["ro", "de", "ru"] {
+            XCTAssertFalse(
+                app.buttons["settings.language.\(code)"].exists,
+                "The parked language row \(code) must stay out of the 1.0 picker."
+            )
+        }
     }
 
     private func assertLanguage(

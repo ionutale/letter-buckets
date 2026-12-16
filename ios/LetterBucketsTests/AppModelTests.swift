@@ -9,10 +9,13 @@ final class AppModelTests: XCTestCase {
     private struct Harness {
         let model: AppModel
         let progress: ProgressStore
+        let defaults: UserDefaults
+        let key: String
     }
 
     private struct Options {
         var language: AppLanguage = .en
+        var prepareSave: ((inout SaveData) -> Void)?
         var voice: String?
         var activeWorld: WorldID = .p1
         var readyPack: PackLocation?
@@ -114,6 +117,7 @@ final class AppModelTests: XCTestCase {
             save[options.language] = locale
             save.settings.activeWorld = options.activeWorld
         }
+        options.prepareSave?(&save)
         defaults.set(try JSONEncoder().encode(save), forKey: key)
         let progress = ProgressStore(defaults: defaults, key: key)
 
@@ -149,7 +153,7 @@ final class AppModelTests: XCTestCase {
             defaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: packRoot)
         }
-        return Harness(model: model, progress: progress)
+        return Harness(model: model, progress: progress, defaults: defaults, key: key)
     }
 
     /// Writes the smallest pack the readiness check accepts: the requested
@@ -1109,6 +1113,71 @@ final class AppModelTests: XCTestCase {
     func testAKnownSavedNarratorIsKept() throws {
         let harness = try makeHarness(Options(voice: "chiara"))
         XCTAssertEqual(harness.progress.settings.voice, "chiara")
+    }
+
+    // MARK: - Release language scope
+
+    func testReleaseScopeExposesOnlyEnglishAndItalian() {
+        XCTAssertEqual(AppLanguage.releaseCases, [.en, .it])
+        XCTAssertEqual(Set(AppLanguage.parkedCases), [.ro, .de, .ru])
+        XCTAssertEqual(
+            Set(AppLanguage.releaseCases + AppLanguage.parkedCases),
+            Set(AppLanguage.allCases)
+        )
+        XCTAssertEqual(AppLanguage.allCases.count, 5, "The catalog and save keep all five languages.")
+    }
+
+    func testParkedDeviceLanguagesStartInEnglish() {
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["it-IT"]), .it)
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["ro-MD"]), .en)
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["de-AT"]), .en)
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["ru-RU"]), .en)
+        XCTAssertEqual(
+            AppLanguage.systemDefault(preferredLanguages: ["ro-MD", "it-IT"]),
+            .it,
+            "The first released language in the system preference list wins."
+        )
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["fr-FR", "en-GB"]), .en)
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: []), .en)
+    }
+
+    /// A save from a dev build parked on Romanian opens in English, persists
+    /// the normalized language and keeps Romanian and Italian progress intact.
+    func testASavedParkedLanguageNormalizesToEnglishAndKeepsItsProgress() throws {
+        let harness = try makeHarness(Options(prepareSave: { save in
+            save.settings.language = .ro
+            var romanian = save[.ro]
+            var romanianWorld = romanian[.p1]
+            romanianWorld.clearedThrough = 7
+            romanianWorld.levelWords[1] = [0, 1, 2]
+            romanian[.p1] = romanianWorld
+            save[.ro] = romanian
+
+            var italian = save[.it]
+            var italianWorld = italian[.p1]
+            italianWorld.clearedThrough = 2
+            italian[.p1] = italianWorld
+            save[.it] = italian
+        }))
+
+        XCTAssertEqual(harness.model.language, .en)
+        XCTAssertEqual(harness.progress.settings.language, .en)
+        XCTAssertEqual(harness.model.currentLevel, 1)
+        XCTAssertEqual(
+            harness.progress.progress(language: .ro)[.p1].clearedThrough,
+            7,
+            "Normalizing must not delete the parked language's progress."
+        )
+        XCTAssertEqual(harness.progress.progress(language: .ro)[.p1].levelWords[1], [0, 1, 2])
+        XCTAssertEqual(harness.progress.progress(language: .it)[.p1].clearedThrough, 2)
+
+        let reloaded = ProgressStore(defaults: harness.defaults, key: harness.key)
+        XCTAssertEqual(reloaded.settings.language, .en)
+        XCTAssertEqual(
+            reloaded.progress(language: .ro)[.p1].clearedThrough,
+            7,
+            "Reloading the normalized save must keep the parked progress."
+        )
     }
 
     // MARK: - Launch flags

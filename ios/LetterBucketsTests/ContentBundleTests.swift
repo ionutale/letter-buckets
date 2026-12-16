@@ -245,9 +245,11 @@ final class ContentBundleTests: XCTestCase {
     func testLanguagesExposeNativeNamesAndASystemDefault() {
         XCTAssertEqual(AppLanguage.allCases.map(\.nativeName), ["English", "Italiano", "Română", "Deutsch", "Русский"])
         XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["it-IT"]), .it)
-        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["ro-MD"]), .ro)
-        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["de-AT"]), .de)
-        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["ru-RU"]), .ru)
+        // Parked languages are off in 1.0: a device or saved language in
+        // RO/DE/RU falls back to English.
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["ro-MD"]), .en)
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["de-AT"]), .en)
+        XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["ru-RU"]), .en)
         XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: ["fr-FR", "en-GB"]), .en)
         XCTAssertEqual(AppLanguage.systemDefault(preferredLanguages: []), .en)
     }

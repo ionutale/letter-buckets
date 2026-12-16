@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The five language names, each in its own language. Selecting a row applies
-/// the language immediately and keeps every language's progress separate.
+/// The release language names, each in its own language. Selecting a row
+/// applies the language immediately and keeps every language's progress
+/// separate; parked languages wait for a future update.
 struct LanguagePicker: View {
     let selected: AppLanguage
     let onSelect: (AppLanguage) -> Void
@@ -14,7 +15,7 @@ struct LanguagePicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.space3) {
             LazyVGrid(columns: columns, spacing: Theme.space2) {
-                ForEach(AppLanguage.allCases) { language in
+                ForEach(AppLanguage.releaseCases) { language in
                     row(language)
                 }
             }
