@@ -1,7 +1,10 @@
 # Letter Buckets — App Store packet
 
-Status: **release packet prepared; archive/upload blocked on the rebuilt world 2–3
-packs and their pack-host deploy, and the human App Store Connect steps.**
+Status: **signed archive and IPA ready (`ios/build/export/LetterBuckets.ipa`,
+build 1, bundle `com.aiu-media.letterbuckets.ios`); the 12 world 2–3 packs are
+deployed on `letter-buckets-packs.pages.dev` with the custom domain
+`packs.letter-buckets.aiu-media.com` waiting on its DNS CNAME; App Store Connect
+upload, TestFlight and submission remain human steps.**
 Version 1.0 ships **English and Italian only**; the Romanian, German and Russian
 translations stay in the repo but are parked until after launch (the Romanian
 voice freeze is ticket 06, post-launch). The App Store Connect record, agreements,
@@ -268,9 +271,10 @@ issuer id is stored in this repository.**
 
 ## Status log
 
-| Date       | Event                                                                                                                                                                                                                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-12 | Store packet, screenshot matrix, archive/upload scripts and checklist created. Metadata validator PASS. Not submitted.                                                                                                                                                                     |
-| 2026-12-12 | Status corrected: the Romanian voice freeze and the world 2–3 pack-host deploy still block archive/upload.                                                                                                                                                                                 |
-| 2026-12-16 | 1.0 scoped to English and Italian: two listings, 20 screenshots, 12 packs. RO/DE/RU are parked and the Romanian voice freeze is post-launch. Validator PASS (219 checks).                                                                                                                  |
-| 2026-12-16 | EN/IT release gate green at `ce87aea`: Node 28/28, unit 194, full UI 37 tests (2 skipped) on iPhone 16 Pro 18.5 and iPhone SE 3rd gen 17.5, CI green, archive dry-run PASS. Signed archive blocked: Xcode has no Apple account and the provisioning profile lacks Game Center; no IPA yet. |
+| Date       | Event                                                                                                                                                                                                                                                                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-12 | Store packet, screenshot matrix, archive/upload scripts and checklist created. Metadata validator PASS. Not submitted.                                                                                                                                                                                                                                            |
+| 2026-12-12 | Status corrected: the Romanian voice freeze and the world 2–3 pack-host deploy still block archive/upload.                                                                                                                                                                                                                                                        |
+| 2026-12-16 | 1.0 scoped to English and Italian: two listings, 20 screenshots, 12 packs. RO/DE/RU are parked and the Romanian voice freeze is post-launch. Validator PASS (219 checks).                                                                                                                                                                                         |
+| 2026-12-16 | EN/IT release gate green at `ce87aea`: Node 28/28, unit 194, full UI 37 tests (2 skipped) on iPhone 16 Pro 18.5 and iPhone SE 3rd gen 17.5, CI green, archive dry-run PASS. Signed archive blocked: Xcode has no Apple account and the provisioning profile lacks Game Center; no IPA yet.                                                                        |
+| 2026-12-16 | Bundle id changed to `com.aiu-media.letterbuckets.ios` (the old id was unavailable in team V3YLAFRD23). Xcode account signed in; archive + export PASS: `ios/build/export/LetterBuckets.ipa` (build 1), signed Apple Distribution, Store profile with Game Center. 12 packs deployed to `letter-buckets-packs.pages.dev`; custom domain waiting on the DNS CNAME. |

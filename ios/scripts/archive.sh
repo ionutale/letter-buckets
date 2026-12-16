@@ -177,9 +177,17 @@ MESSAGE
     exit 1
 fi
 
-[[ -f "$EXPORT_DIR/LetterBuckets.ipa" ]] \
-    || die "export finished without $EXPORT_DIR/LetterBuckets.ipa."
+# Xcode names the IPA after the scheme's display name ("Letter Buckets.ipa").
+# Normalize the exported file to the stable path the upload guide expects.
+EXPORTED_IPA="$(find "$EXPORT_DIR" -maxdepth 1 -type f -name '*.ipa' -print -quit)"
+[[ -n "$EXPORTED_IPA" ]] || die "export finished without an .ipa in $EXPORT_DIR."
+IPA_PATH="$EXPORT_DIR/LetterBuckets.ipa"
+if [[ "$EXPORTED_IPA" != "$IPA_PATH" ]]; then
+    mv "$EXPORTED_IPA" "$IPA_PATH"
+fi
+
+[[ -f "$IPA_PATH" ]] || die "export finished without $IPA_PATH."
 
 printf '\nPASS: %s\n' "$ARCHIVE_PATH"
-printf 'PASS: %s\n' "$EXPORT_DIR/LetterBuckets.ipa"
+printf 'PASS: %s\n' "$IPA_PATH"
 printf 'Next: upload with scripts/upload.md.\n'
