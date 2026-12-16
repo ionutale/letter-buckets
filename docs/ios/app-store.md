@@ -268,8 +268,9 @@ issuer id is stored in this repository.**
 
 ## Status log
 
-| Date       | Event                                                                                                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-12 | Store packet, screenshot matrix, archive/upload scripts and checklist created. Metadata validator PASS. Not submitted.                                                    |
-| 2026-12-12 | Status corrected: the Romanian voice freeze and the world 2–3 pack-host deploy still block archive/upload.                                                                |
-| 2026-12-16 | 1.0 scoped to English and Italian: two listings, 20 screenshots, 12 packs. RO/DE/RU are parked and the Romanian voice freeze is post-launch. Validator PASS (219 checks). |
+| Date       | Event                                                                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-12 | Store packet, screenshot matrix, archive/upload scripts and checklist created. Metadata validator PASS. Not submitted.                                                                                                                                                                     |
+| 2026-12-12 | Status corrected: the Romanian voice freeze and the world 2–3 pack-host deploy still block archive/upload.                                                                                                                                                                                 |
+| 2026-12-16 | 1.0 scoped to English and Italian: two listings, 20 screenshots, 12 packs. RO/DE/RU are parked and the Romanian voice freeze is post-launch. Validator PASS (219 checks).                                                                                                                  |
+| 2026-12-16 | EN/IT release gate green at `ce87aea`: Node 28/28, unit 194, full UI 37 tests (2 skipped) on iPhone 16 Pro 18.5 and iPhone SE 3rd gen 17.5, CI green, archive dry-run PASS. Signed archive blocked: Xcode has no Apple account and the provisioning profile lacks Game Center; no IPA yet. |
