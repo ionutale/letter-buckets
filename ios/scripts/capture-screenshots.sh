@@ -52,7 +52,7 @@ for simulator in "$SIX_NINE" "$SIX_FIVE"; do
     # Remove it so the capture always runs the current test bundle.
     xcrun simctl uninstall "$simulator" com.aiu-media.LetterBucketsUITests.xctrunner \
         >/dev/null 2>&1 || true
-    xcrun simctl uninstall "$simulator" com.aiu-media.letterbuckets \
+    xcrun simctl uninstall "$simulator" com.aiu-media.letterbuckets.ios \
         >/dev/null 2>&1 || true
     xcrun simctl status_bar "$simulator" clear >/dev/null 2>&1 || true
 done

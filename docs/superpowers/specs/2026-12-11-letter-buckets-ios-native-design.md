@@ -91,7 +91,7 @@ These would make the project a failure even if it technically ships:
 | Native stack       | SwiftUI, no SpriteKit, no web view                                                                 |
 | Project generation | XcodeGen                                                                                           |
 | Apple team         | Doina utale, team `V3YLAFRD23`, automatic signing                                                  |
-| Bundle identifier  | `com.aiu-media.letterbuckets`                                                                      |
+| Bundle identifier  | `com.aiu-media.letterbuckets.ios`                                                                  |
 | Minimum iOS        | 17.0                                                                                               |
 | Devices            | iPhone portrait only (`TARGETED_DEVICE_FAMILY = 1`)                                                |
 | Content source     | `src/lib/content` and `static/`, exported at build time                                            |
@@ -447,7 +447,7 @@ Twenty-three achievements, all mirrored from local progress:
 
 ## App Store and release
 
-- App record: bundle `com.aiu-media.letterbuckets`, SKU
+- App record: bundle `com.aiu-media.letterbuckets.ios`, SKU
   `letterbuckets-ios-1`, primary language English (U.S.).
 - Price $2.99, paid upfront, no IAP. Category Games > Educational; age 4+;
   worldwide.

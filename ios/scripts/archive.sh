@@ -8,7 +8,7 @@
 #
 # Environment overrides:
 #   TEAM_ID   Apple Developer team (default V3YLAFRD23)
-#   BUNDLE_ID App Store bundle id (default com.aiu-media.letterbuckets)
+#   BUNDLE_ID App Store bundle id (default com.aiu-media.letterbuckets.ios)
 #   SCHEME    Xcode scheme (default LetterBuckets)
 #
 # The archive uses Release configuration and automatic signing. If the Apple
@@ -23,7 +23,7 @@ IOS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 PROJECT="$IOS_DIR/LetterBuckets.xcodeproj"
 SCHEME="${SCHEME:-LetterBuckets}"
 TEAM_ID="${TEAM_ID:-V3YLAFRD23}"
-BUNDLE_ID="${BUNDLE_ID:-com.aiu-media.letterbuckets}"
+BUNDLE_ID="${BUNDLE_ID:-com.aiu-media.letterbuckets.ios}"
 EXPORT_OPTIONS="$IOS_DIR/ExportOptions.plist"
 ARCHIVE_PATH="$IOS_DIR/build/LetterBuckets.xcarchive"
 EXPORT_DIR="$IOS_DIR/build/export"
@@ -165,7 +165,7 @@ if ! xcodebuild \
 
 The archive succeeded, but the App Store export failed.
 Most often the Apple Distribution certificate or the App Store provisioning
-profile for com.aiu-media.letterbuckets is not available to team V3YLAFRD23.
+profile for com.aiu-media.letterbuckets.ios is not available to team V3YLAFRD23.
 
 Fix:
   1. Open the archive in Xcode > Organizer > Distribute App > App Store Connect

@@ -53,7 +53,7 @@ targets:
           - UIInterfaceOrientationPortrait
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.aiu-media.letterbuckets
+        PRODUCT_BUNDLE_IDENTIFIER: com.aiu-media.letterbuckets.ios
         PRODUCT_NAME: LetterBuckets
         TARGETED_DEVICE_FAMILY: '1'
         CODE_SIGN_ENTITLEMENTS: LetterBuckets/LetterBuckets.entitlements

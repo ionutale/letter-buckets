@@ -1,6 +1,6 @@
 {
 	"app": "Letter Buckets",
-	"bundle_id": "com.aiu-media.letterbuckets",
+	"bundle_id": "com.aiu-media.letterbuckets.ios",
 	"sku": "letterbuckets-ios-1",
 	"primary_locale": "en-US",
 	"locales": ["en-US", "it"],

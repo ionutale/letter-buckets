@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Minimum iOS 17.0; iPhone portrait only (`TARGETED_DEVICE_FAMILY = 1`); no iPad layout.
-- Bundle identifier `com.aiu-media.letterbuckets`; Apple team `V3YLAFRD23`; automatic signing in Release.
+- Bundle identifier `com.aiu-media.letterbuckets.ios`; Apple team `V3YLAFRD23`; automatic signing in Release.
 - SwiftUI only; no SpriteKit, no WKWebView, no Capacitor, no React Native, no third-party runtime dependencies.
 - Three worlds `p1`/`p2`/`p3`, 50 levels each, three words per level, 450 word entries per language, five languages, five Italian narrators.
 - World 1 assets are bundled in all five languages and all five narrators: 50 plates, 750 clue images, 1,350 clips, 50 stickers, SFX and music.
@@ -414,7 +414,7 @@ Expected: FAIL because the project and test do not exist.
 
 - [ ] **Step 3: Create the XcodeGen project**
 
-Use iOS 17.0, `SWIFT_VERSION 5.0`, `SWIFT_STRICT_CONCURRENCY minimal`, `GENERATE_INFOPLIST_FILE NO`, bundle `com.aiu-media.letterbuckets`, team `V3YLAFRD23`, `TARGETED_DEVICE_FAMILY 1`, portrait only, `CODE_SIGNING_ALLOWED=NO` in Debug, automatic signing in Release. Add `Generated/Content` as a folder reference, `PrivacyInfo.xcprivacy`, `Assets.xcassets`, and a `LetterBuckets.entitlements` with Game Center.
+Use iOS 17.0, `SWIFT_VERSION 5.0`, `SWIFT_STRICT_CONCURRENCY minimal`, `GENERATE_INFOPLIST_FILE NO`, bundle `com.aiu-media.letterbuckets.ios`, team `V3YLAFRD23`, `TARGETED_DEVICE_FAMILY 1`, portrait only, `CODE_SIGNING_ALLOWED=NO` in Debug, automatic signing in Release. Add `Generated/Content` as a folder reference, `PrivacyInfo.xcprivacy`, `Assets.xcassets`, and a `LetterBuckets.entitlements` with Game Center.
 
 - [ ] **Step 4: Add the design tokens and minimal home**
 
@@ -1013,7 +1013,7 @@ git commit -m "feat: add native resources and five-language localization"
 
 - Screenshots: home, level map, word panel, level complete, album/settings; 6.9-inch (1320×2868) and 6.5-inch (1242×2688); EN/IT/RO/DE/RU.
 - Metadata limits: name 30, subtitle 30, keywords 100, promotional text 170, description 4000, release notes 4000; three to five description paragraphs; https URLs; brand name untranslated.
-- `archive.sh` reads `TEAM_ID` (default `V3YLAFRD23`), `BUNDLE_ID` (default `com.aiu-media.letterbuckets`), `SCHEME` (default `LetterBuckets`), supports `--dry-run` and `--build-number`.
+- `archive.sh` reads `TEAM_ID` (default `V3YLAFRD23`), `BUNDLE_ID` (default `com.aiu-media.letterbuckets.ios`), `SCHEME` (default `LetterBuckets`), supports `--dry-run` and `--build-number`.
 
 - [ ] **Step 1: Write the failing screenshot test**
 
@@ -1098,7 +1098,7 @@ Expected: `ios/build/LetterBuckets.xcarchive` and `ios/build/export/LetterBucket
 
 - [ ] **Step 4: Upload and TestFlight**
 
-The user creates the App Store Connect record (`com.aiu-media.letterbuckets`, SKU `letterbuckets-ios-1`, primary en-US), accepts the Paid Applications Agreement and fills tax/banking, then uploads the IPA with the API key. Add an internal TestFlight group and install on a device.
+The user creates the App Store Connect record (`com.aiu-media.letterbuckets.ios`, SKU `letterbuckets-ios-1`, primary en-US), accepts the Paid Applications Agreement and fills tax/banking, then uploads the IPA with the API key. Add an internal TestFlight group and install on a device.
 
 - [ ] **Step 5: Device smoke test**
 

@@ -116,7 +116,7 @@ def validate_store() -> None:
 
     expected = {
         "app": BRAND,
-        "bundle_id": "com.aiu-media.letterbuckets",
+        "bundle_id": "com.aiu-media.letterbuckets.ios",
         "sku": "letterbuckets-ios-1",
         "primary_locale": "en-US",
         "price_usd": 2.99,

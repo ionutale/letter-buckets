@@ -14,7 +14,7 @@ on a separate site.
 | Field            | Value                                                     |
 | ---------------- | --------------------------------------------------------- |
 | App name         | Letter Buckets                                            |
-| Bundle id        | `com.aiu-media.letterbuckets`                             |
+| Bundle id        | `com.aiu-media.letterbuckets.ios`                         |
 | SKU              | `letterbuckets-ios-1`                                     |
 | Apple team       | `V3YLAFRD23`                                              |
 | Primary language | English (U.S.) — `en-US`                                  |
@@ -177,7 +177,7 @@ cd ios
 ./scripts/archive.sh --dry-run
 # Letter Buckets archive
 #   team:       V3YLAFRD23
-#   bundle:     com.aiu-media.letterbuckets (com.aiu-media.letterbuckets)
+#   bundle:     com.aiu-media.letterbuckets.ios (com.aiu-media.letterbuckets.ios)
 #   scheme:     LetterBuckets
 #   version:    1.0.0 (1)
 #   archive:    .../ios/build/LetterBuckets.xcarchive
@@ -198,7 +198,7 @@ Outputs:
 - `ios/build/export/LetterBuckets.ipa`
 
 The script reads `TEAM_ID` (default `V3YLAFRD23`), `BUNDLE_ID` (default
-`com.aiu-media.letterbuckets`) and `SCHEME` (default `LetterBuckets`) from the
+`com.aiu-media.letterbuckets.ios`) and `SCHEME` (default `LetterBuckets`) from the
 environment. If the Apple Distribution certificate or App Store profile is
 missing, the archive still succeeds and the script stops at export with the
 fix (`./scripts/archive.sh` after signing, or Xcode Organizer). The archive is
@@ -237,7 +237,7 @@ issuer id is stored in this repository.**
 ## Submission checklist summary
 
 1. Paid Applications Agreement active; tax and banking complete.
-2. App record `com.aiu-media.letterbuckets`, SKU `letterbuckets-ios-1`,
+2. App record `com.aiu-media.letterbuckets.ios`, SKU `letterbuckets-ios-1`,
    primary language English (U.S.).
 3. Price $2.99, Games > Educational, 4+, worldwide.
 4. 23 Game Center achievements created.

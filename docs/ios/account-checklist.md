@@ -4,7 +4,7 @@ This is the human-owned account work. Everything in `ios/AppStore`,
 `ios/scripts` and this folder is prepared; the items below need App Store
 Connect, the Apple Developer portal, a device, or the separate aiu-media site.
 
-Constants: bundle `com.aiu-media.letterbuckets`, SKU `letterbuckets-ios-1`,
+Constants: bundle `com.aiu-media.letterbuckets.ios`, SKU `letterbuckets-ios-1`,
 team `V3YLAFRD23`, primary language English (U.S.), price **$2.99** paid
 upfront, **Games > Educational**, **4+**, worldwide.
 
@@ -19,7 +19,7 @@ upfront, **Games > Educational**, **4+**, worldwide.
       commits refreshed PNGs under `AppStore/screenshots/`).
 - [ ] **Xcode signing prerequisites:** sign in to Xcode → Settings → Accounts
       with the Apple ID that owns team `V3YLAFRD23`, and enable the **Game
-      Center** capability for the App ID `com.aiu-media.letterbuckets` in the
+      Center** capability for the App ID `com.aiu-media.letterbuckets.ios` in the
       Apple Developer portal. Without these, the archive fails with
       `No Accounts` or a provisioning profile missing the Game Center
       capability.
@@ -49,7 +49,7 @@ App Store Connect → My Apps → **+** → New App.
 - [ ] Platform **iOS**.
 - [ ] Name **Letter Buckets**.
 - [ ] Primary language **English (U.S.)**.
-- [ ] Bundle ID **com.aiu-media.letterbuckets** (the App ID must already exist
+- [ ] Bundle ID **com.aiu-media.letterbuckets.ios** (the App ID must already exist
       in the developer portal and match `project.yml`).
 - [ ] SKU **letterbuckets-ios-1** (internal only, never shown).
 - [ ] User access: the submitting account has Admin or App Manager, plus
@@ -57,7 +57,7 @@ App Store Connect → My Apps → **+** → New App.
 
 If the bundle ID is missing from the portal: Certificates, Identifiers &
 Profiles → Identifiers → **+** → App IDs → App → use
-`com.aiu-media.letterbuckets`; enable **Game Center** (the entitlement is
+`com.aiu-media.letterbuckets.ios`; enable **Game Center** (the entitlement is
 committed). Do not enable capabilities the app does not use.
 
 ## 3. App information and pricing

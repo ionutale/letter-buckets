@@ -61,7 +61,7 @@ xcrun altool --validate-app \
 
 Fix every validation error before uploading. Common causes:
 
-- the bundle id in the IPA is not `com.aiu-media.letterbuckets`;
+- the bundle id in the IPA is not `com.aiu-media.letterbuckets.ios`;
 - the version/build already exists for this app record (raise
   `--build-number`);
 - the App Store provisioning profile or Apple Distribution certificate is

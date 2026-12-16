@@ -34,6 +34,7 @@
 		3E1BD16B9C576DA4283F2939 /* AudioEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04AC85E24CA327A47E5E789D /* AudioEngineTests.swift */; };
 		3F72B3B5D2A3B50CBE07BEEA /* WordCompleteCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49A98F04692E4640C84A9750 /* WordCompleteCard.swift */; };
 		3FB34CB5047BFBBE6DC4D608 /* ModePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D824C7407942B023D981A799 /* ModePicker.swift */; };
+		405431DFE08302C021DA5811 /* AppIcon.appiconset in Resources */ = {isa = PBXBuildFile; fileRef = "TEMP_618121BE-96E9-4BE1-8CCF-0C92D5E21578" /* AppIcon.appiconset */; };
 		43FAB21CCBB6593FDE7169FA /* ContentBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0F4850245F0374E37D9A7E0 /* ContentBundle.swift */; };
 		4DE2A86FD0367F853B6029E7 /* LevelSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF0BC13D069F2C06EFEC2A66 /* LevelSession.swift */; };
 		4F3D7AEF9136B6826A688C4B /* CompletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E26C27E7D5FCE9DE96B063B /* CompletionTests.swift */; };
@@ -46,7 +47,6 @@
 		642DB7D60EE4D921376C150F /* WordBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE4D517859FC4AE099E80283 /* WordBookView.swift */; };
 		66C03317D78ED85577F66BB4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F1B08F2B9F018659C652782B /* PrivacyInfo.xcprivacy */; };
 		695C35DD28D9B8845A563051 /* WorldID.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2ECDA0F219AB2C54321372E /* WorldID.swift */; };
-		699A5DCFD1A2AE519E011425 /* AppIcon.appiconset in Resources */ = {isa = PBXBuildFile; fileRef = "TEMP_75BF938C-57AA-4F9E-91F4-A167F25E0D97" /* AppIcon.appiconset */; };
 		6B8D5FF25EF3E5B4D4EC6DF9 /* SaveData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79FCDC533D02DEC48FE55B0E /* SaveData.swift */; };
 		6C1D09CCA27906A1E35FEC4B /* PuzzleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928EEAF313C9F69560B1788F /* PuzzleTests.swift */; };
 		6C4A6DF22ECD9B39189F9433 /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 684D7D339F69AF1509367FD5 /* ToastView.swift */; };
@@ -241,7 +241,7 @@
 		FC8CB8FCC9B8322B09DB6685 /* LevelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelView.swift; sourceTree = "<group>"; };
 		FDE40BE6E86EB93A2B01EFF6 /* CollectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionTests.swift; sourceTree = "<group>"; };
 		FE4D517859FC4AE099E80283 /* WordBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordBookView.swift; sourceTree = "<group>"; };
-		"TEMP_75BF938C-57AA-4F9E-91F4-A167F25E0D97" /* AppIcon.appiconset */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AppIcon.appiconset; path = LetterBuckets/Resources/Assets.xcassets/AppIcon.appiconset; sourceTree = SOURCE_ROOT; };
+		"TEMP_618121BE-96E9-4BE1-8CCF-0C92D5E21578" /* AppIcon.appiconset */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AppIcon.appiconset; path = LetterBuckets/Resources/Assets.xcassets/AppIcon.appiconset; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -567,10 +567,10 @@
 			path = Level;
 			sourceTree = "<group>";
 		};
-		"TEMP_40A0CC35-56D9-405A-916C-20810B730D8A" /* Assets.xcassets */ = {
+		"TEMP_6DA37682-7963-41FA-9B91-77AF033AC645" /* Assets.xcassets */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_75BF938C-57AA-4F9E-91F4-A167F25E0D97" /* AppIcon.appiconset */,
+				"TEMP_618121BE-96E9-4BE1-8CCF-0C92D5E21578" /* AppIcon.appiconset */,
 			);
 			path = Assets.xcassets;
 			sourceTree = "<group>";
@@ -684,7 +684,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				699A5DCFD1A2AE519E011425 /* AppIcon.appiconset in Resources */,
+				405431DFE08302C021DA5811 /* AppIcon.appiconset in Resources */,
 				9580223C59041287F21D0DCD /* Fixtures in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -987,7 +987,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aiu-media.letterbuckets";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.aiu-media.letterbuckets.ios";
 				PRODUCT_NAME = LetterBuckets;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -1008,7 +1008,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.aiu-media.letterbuckets";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.aiu-media.letterbuckets.ios";
 				PRODUCT_NAME = LetterBuckets;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
