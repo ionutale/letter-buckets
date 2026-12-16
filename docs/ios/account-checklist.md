@@ -20,9 +20,9 @@ upfront, **Games > Educational**, **4+**, worldwide.
 - [ ] **Xcode signing prerequisites:** sign in to Xcode → Settings → Accounts
       with the Apple ID that owns team `V3YLAFRD23`, and enable the **Game
       Center** capability for the App ID `com.aiu-media.letterbuckets` in the
-      Apple Developer portal. Without these the archive fails with
-      `No Accounts` / `Provisioning profile … doesn't include the Game Center
-  capability`.
+      Apple Developer portal. Without these, the archive fails with
+      `No Accounts` or a provisioning profile missing the Game Center
+      capability.
 - [ ] `cd ios && ./scripts/archive.sh --build-number 1` produces
       `ios/build/export/LetterBuckets.ipa` (requires the distribution
       certificate/profile; see `upload.md` if export stops).
