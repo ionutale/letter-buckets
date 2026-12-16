@@ -168,15 +168,17 @@ App Store Connect → the 1.0 version page.
 
 ## 8. Submission
 
-- [ ] All checklist sections above are complete.
-- [ ] Build selected, metadata and screenshots attached, privacy/support URLs
+- [ ] All checklist sections above are complete (device TestFlight smoke test
+      still to confirm).
+- [x] Build selected, metadata and screenshots attached, privacy/support URLs
       reachable.
-- [ ] Submit for review. Record the submission date and status in the Status log
-      in `app-store.md`.
+- [x] Submit for review — submitted 2026-12-16 at 11:11: 24 items (iOS 1.0 build
+      1.0.0 (1) + 23 Game Center achievements), Waiting for Review. Recorded in
+      the Status log in `app-store.md`.
 - [ ] Watch for reviewer questions; the review notes explain how to reach the
       grown-ups area and the optional worlds.
-- [ ] After approval, release (manual or automatic as agreed) and add the App
-      Store link to the aiu-media site.
+- [ ] After approval, release (manual AFTER_APPROVAL) and add the App Store link
+      to the aiu-media site.
 
 ## 9. Rollback / hold
 

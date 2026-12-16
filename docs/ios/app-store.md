@@ -1,19 +1,25 @@
 # Letter Buckets — App Store packet
 
-Status: **App Store Connect record created (Apple ID 6848003330, bundle
-`com.aiu-media.letterbuckets.ios`); build 1 uploaded, processed (Ready to Submit)
-and attached to version 1.0. Listings (en-US, it), 20 screenshots (iPhone 16 Pro
-6.3-inch + iPad 13-inch), description (ages 3–7), subtitle, categories (Games >
-Education), 4+ rating, pricing ($2.99), 175-country availability, no-data privacy
-and privacy policy URL are configured. Privacy policy page live at
-<https://letter-buckets.aiu-media.com/privacy> (localized). The 12 world 2–3
-packs are live at <https://packs.letter-buckets.aiu-media.com/v1>. Remaining: the
-23 Game Center achievements, App Review contact phone/notes, and submission.**
+Status: **Submitted for review on 2026-12-16 at 11:11 (Waiting for Review):
+iOS app 1.0.0 (1) plus all 23 Game Center achievements = 24 items.** App Store
+Connect record 6848003330 (`com.aiu-media.letterbuckets.ios`); build 1 processed
+and attached; listings (en-US, it) with 20 screenshots (iPhone 16 Pro 6.3-inch +
+iPad 13-inch), description (ages 3–7), subtitle, categories (Games > Education),
+4+ rating, pricing ($2.99), 175-country availability, Mac/Vision opt-out, no-data
+privacy, privacy URL, App Review contact/notes and manual release
+(AFTER_APPROVAL) configured. Game Center: 23 achievements (560 points, en-US +
+it localizations, 512×512 art, Hidden No, not repeatable) and Game Center
+enabled on version 1.0. China compliance declarations (Security Assessment: No;
+AI Generated or Synthetic Content: No) active; copyright `2026 Doina Utale`.
+Privacy policy page live at <https://letter-buckets.aiu-media.com/privacy>
+(localized). The 12 world 2–3 packs are live at
+<https://packs.letter-buckets.aiu-media.com/v1>. Awaiting Apple review; not yet
+released.**
 Version 1.0 ships **English and Italian only**; the Romanian, German and Russian
 translations stay in the repo but are parked until after launch (the Romanian
 voice freeze is ticket 06, post-launch). The App Store Connect record, agreements,
-tax/banking, API key and final submission are human steps (see
-`account-checklist.md`). The privacy policy lives at
+tax/banking, build upload and review submission are recorded in
+`account-checklist.md`; 1.0 is Waiting for Review. The privacy policy lives at
 <https://letter-buckets.aiu-media.com/privacy> (web route `/privacy`).
 
 ## Product decisions
@@ -171,9 +177,10 @@ The test launches the app with:
 The capture path now hides the status bar and home indicator with
 `--ui-test-hide-system-ui` (`.statusBarHidden` + `.persistentSystemOverlays`),
 so the full-screen capture contains only the app UI. Hiding them does not change
-the native pixel size: every PNG is still exactly 1320×2868 or 1242×2688, which
-the test and validator assert. Normal launches and the rest of the UI suite keep
-the real system chrome.
+the native pixel size: every active PNG is still exactly 1206×2622 (iPhone 16
+Pro 6.3-inch) or 2064×2752 (iPad Pro 13-inch), which the test and validator
+assert; the legacy 6.9-inch and 6.5-inch PNGs remain in the repo. Normal launches
+and the rest of the UI suite keep the real system chrome.
 
 The localized sets show the language-switched chrome, not only translated
 content. The Home language chip reads EN/IT; the Settings picker is covered by
@@ -239,9 +246,13 @@ issuer id is stored in this repository.**
 - Rows and English copy: `docs/ios/achievements.csv`.
 - Localized titles/descriptions: `Localizable.xcstrings` under
   `achievement.<id>.title` / `.description`.
-- The App ID must have Game Center enabled (the entitlement is committed).
-  Create the 23 achievements in App Store Connect with the same ids, points and
-  images before testing reports on a device.
+- App Store Connect (2026-12-16): the App ID and version 1.0 have Game Center
+  enabled. All 23 achievements are configured with the CSV ids and points,
+  reference names `Chapter: <English title>`, `World: <English title>`,
+  `Milestone: <English title>`, Hidden No, not repeatable, 512×512 art and
+  completed en-US + it localizations (46 images COMPLETE); total 560 points.
+  They are included in the 1.0 review submission (24 items = app + 23
+  achievements). No leaderboards.
 
 ## Submission checklist summary
 
@@ -249,12 +260,16 @@ issuer id is stored in this repository.**
 2. App record `com.aiu-media.letterbuckets.ios`, SKU `letterbuckets-ios-1`,
    primary language English (U.S.).
 3. Price $2.99, Games > Educational, 4+, worldwide.
-4. 23 Game Center achievements created.
-5. Archive and upload the build; process it in App Store Connect.
-6. Internal TestFlight group and a device smoke test.
-7. Attach both listings (en-US, it), the 20 screenshots (iPhone 16 Pro 6.3-inch + iPad 13-inch), support/privacy URLs,
-   review notes and the build; submit for review.
-8. After approval, add the App Store link on the aiu-media site.
+4. [done] 23 Game Center achievements created (ids, 560 points, 512×512 art,
+   en-US + it localizations) and added to the review submission.
+5. [done] Archive and upload the build; processed as 1.0.0 (1) and attached.
+6. Internal TestFlight group and a device smoke test (not verified by this
+   repository gate).
+7. [done] Both listings (en-US, it), the 20 screenshots (iPhone 16 Pro 6.3-inch
+   + iPad 13-inch), support/privacy URLs, review notes and the build attached;
+   submitted 2026-12-16 at 11:11 — Waiting for Review.
+8. After approval, release (manual release AFTER_APPROVAL) and add the App Store
+   link on the aiu-media site.
 9. Privacy page live at `https://letter-buckets.aiu-media.com/privacy` (app
    section incl. the optional worlds 2–3 Cloudflare download; localized).
 
@@ -262,17 +277,21 @@ issuer id is stored in this repository.**
 
 ## Human steps
 
-- Create/confirm the App Store Connect record and API key (never commit it).
-- Accept the Paid Applications Agreement and complete tax/banking.
-- Create the 23 Game Center achievements.
-- Upload the IPA with `ios/scripts/upload.md`.
-- Create the internal TestFlight group, install on a device and run the smoke
-  test.
-- Review the parked RO/DE/RU store copy and UI copy before those languages
-  ship (post-launch; see R73).
+Completed for 1.0 (2026-12-16): App Store Connect record, Paid Applications
+Agreement/tax/banking, 23 Game Center achievements, signed IPA upload and
+processing, listings/screenshots, privacy page, review contact/notes, compliance
+declarations and submission (Waiting for Review).
+
+Remaining:
+
+- Watch App Review messages; reply to any reviewer questions.
+- Create/run the internal TestFlight device smoke test if not already done.
+- After approval, release 1.0 (manual release AFTER_APPROVAL) and add the App
+  Store link to the aiu-media site.
+- Review the parked RO/DE/RU store copy and UI copy before those languages ship
+  (post-launch; see R73).
 - Keep the privacy page (`https://letter-buckets.aiu-media.com/privacy`) live
   with the optional world 2–3 Cloudflare download section.
-- Submit for review, then add the App Store link to the aiu-media site.
 
 ## Status log
 
@@ -287,3 +306,4 @@ issuer id is stored in this repository.**
 | 2026-12-16 | App Store Connect: record created; universal build 1 uploaded, processed and attached to 1.0; listings, 20 screenshots (6.3-inch iPhone + 13-inch iPad), description ages 3–7, subtitle EN/IT, Games > Education, 4+, $2.99, 175 countries, Mac/Vision opt-out, no-data privacy and privacy URL saved. Remaining: DNS CNAME for packs, privacy page, 23 Game Center achievements, App Review contact phone, submit. |
 | 2026-12-16 | Privacy policy page added to the web app (`/privacy`, localized EN/IT/RO/DE/RU with the app section) and deployed at `letter-buckets.pages.dev/privacy` / `letter-buckets.aiu-media.com/privacy`; store `privacy_url` and App Store Connect privacy URLs updated.                                                                                                                                                   |
 | 2026-12-16 | Pack host live: CNAME `packs.letter-buckets` → `letter-buckets-packs.pages.dev` (Proxied) added in Cloudflare; `https://packs.letter-buckets.aiu-media.com/v1/p2/en/default/manifest.json` returns 200 and a live asset checksum matches the pack (12 EN/IT packs, 4,800 files).                                                                                                                                    |
+| 2026-12-16 | Game Center: all 23 achievements configured (560 points; reference names `Chapter:`/`World:`/`Milestone:`; Hidden No; not repeatable; 512×512 art; en-US + it localizations, 46 images COMPLETE) and enabled on version 1.0. Added copyright `2026 Doina Utale`, App Review contact Doina Utale (`support.aiu.media@gmail.com`, +39 3513438155), review notes (2,419 chars), sign-in not required, China compliance declarations (Security Assessment: No; AI Generated or Synthetic Content: No) and manual release AFTER_APPROVAL. **Submitted for review at 11:11: 24 items (iOS 1.0 build 1.0.0 (1) + 23 achievements) — Waiting for Review.** |
