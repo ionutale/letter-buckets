@@ -2,8 +2,8 @@ import UIKit
 import XCTest
 
 /// The App Store screenshot set: five app screens in the two shipped
-/// languages (English and Italian) at the two phone sizes and the 13-inch iPad
-/// size.
+/// languages (English and Italian) at the required iPhone 16 Pro 6.3-inch
+/// (1206×2622) and iPad 13-inch (2064×2752) sizes.
 ///
 /// The parked RO/DE/RU PNGs stay in the repo untouched; no test captures them
 /// until those languages ship again.
@@ -12,12 +12,11 @@ import XCTest
 /// overlay and no system chrome: the launches pass `--ui-test-hide-system-ui`,
 /// which hides the status bar and home indicator for the capture only. The
 /// screenshot remains a full-screen native capture, so the PNG is still exactly
-/// 1320×2868, 1242×2688 or 2064×2752.
+/// 1206×2622 or 2064×2752.
 ///
-/// The full-screen PNG must be exactly 1320×2868 (6.9-inch, iPhone 16 Pro Max),
-/// 1242×2688 (6.5-inch, iPhone 11 Pro Max) or 2064×2752 (13-inch, iPad Pro 13-inch
-/// portrait). Any other simulator is skipped so the regular UI suite stays green
-/// on an iPhone 16 Pro.
+/// The full-screen PNG must be exactly 1206×2622 (iPhone 16 Pro) or 2064×2752
+/// (13-inch iPad Pro 13-inch portrait). Any other simulator is skipped so the
+/// regular UI suite stays green on other devices.
 final class ScreenshotTests: XCTestCase {
     private struct StoreSize {
         let folder: String
@@ -26,8 +25,7 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private static let storeSizes = [
-        StoreSize(folder: "6.9-inch", width: 1320, height: 2868),
-        StoreSize(folder: "6.5-inch", width: 1242, height: 2688),
+        StoreSize(folder: "6.3-inch", width: 1206, height: 2622),
         StoreSize(folder: "13-inch", width: 2064, height: 2752)
     ]
 
@@ -266,8 +264,9 @@ final class ScreenshotTests: XCTestCase {
         }
         guard let match else {
             throw XCTSkip(
-                "Store screenshots need a 1320×2868, 1242×2688 or 2064×2752 simulator; "
-                    + "this screen is \(cgImage.width)×\(cgImage.height)."
+                "Store screenshots need a 1206×2622 (iPhone 16 Pro) or 2064×2752 "
+                    + "(iPad Pro 13-inch) simulator; this screen is "
+                    + "\(cgImage.width)×\(cgImage.height)."
             )
         }
         return match

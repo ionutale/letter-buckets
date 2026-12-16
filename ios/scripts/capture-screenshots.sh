@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Capture the 1.0 App Store screenshot matrix:
-#   {en-US,it} × {6.9-inch, 6.5-inch, 13-inch} × five screens = 30 PNGs
+#   {en-US,it} × {6.3-inch, 13-inch} × five screens = 20 PNGs
 # into ios/AppStore/screenshots/.
 #
 # The RO/DE/RU sets are parked: their PNGs stay in the repo untouched and no
@@ -21,8 +21,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IOS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 RUN_OS="${SCREENSHOT_OS:-18-5}"
-SIX_NINE_NAME="${SCREENSHOT_69_NAME:-iPhone 16 Pro Max}"
-SIX_FIVE_NAME="${SCREENSHOT_65_NAME:-iPhone 11 Pro Max}"
+SIX_THREE_NAME="${SCREENSHOT_63_NAME:-iPhone 16 Pro}"
 IPAD_NAME="${SCREENSHOT_IPAD_NAME:-iPad Pro 13-inch (M4)}"
 
 find_simulator() {
@@ -42,14 +41,12 @@ raise SystemExit(1)
 ' "$name" "$RUN_OS"
 }
 
-SIX_NINE="$(find_simulator "$SIX_NINE_NAME")" \
-    || { echo "error: no $SIX_NINE_NAME on iOS ${RUN_OS//-/ }" >&2; exit 1; }
-SIX_FIVE="$(find_simulator "$SIX_FIVE_NAME")" \
-    || { echo "error: no $SIX_FIVE_NAME on iOS ${RUN_OS//-/ }" >&2; exit 1; }
+SIX_THREE="$(find_simulator "$SIX_THREE_NAME")" \
+    || { echo "error: no $SIX_THREE_NAME on iOS ${RUN_OS//-/ }" >&2; exit 1; }
 IPAD="$(find_simulator "$IPAD_NAME")" \
     || { echo "error: no $IPAD_NAME on iOS ${RUN_OS//-/ }" >&2; exit 1; }
 
-for simulator in "$SIX_NINE" "$SIX_FIVE" "$IPAD"; do
+for simulator in "$SIX_THREE" "$IPAD"; do
     xcrun simctl boot "$simulator" >/dev/null 2>&1 || true
     # The simulator can hold an older runner from this or another worktree.
     # Remove it so the capture always runs the current test bundle.
@@ -61,7 +58,7 @@ for simulator in "$SIX_NINE" "$SIX_FIVE" "$IPAD"; do
 done
 
 cd "$IOS_DIR"
-for simulator in "$SIX_NINE" "$SIX_FIVE" "$IPAD"; do
+for simulator in "$SIX_THREE" "$IPAD"; do
     echo "Capturing on ${simulator}..."
     xcodebuild test \
         -project LetterBuckets.xcodeproj \

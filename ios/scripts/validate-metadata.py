@@ -65,8 +65,7 @@ REQUIRED_TEXT_FILES = [
     "marketing_url",
 ]
 STORES = [
-    ("6.9-inch", 1320, 2868),
-    ("6.5-inch", 1242, 2688),
+    ("6.3-inch", 1206, 2622),
     ("13-inch", 2064, 2752),
 ]
 SCREENS = ["home", "level-map", "word-panel", "level-complete", "album"]

@@ -97,7 +97,7 @@ cd ios
 - Listings: 1.0 ships `AppStore/metadata/{en-US,it}/`; `ro`, `de-DE` and `ru`
   stay in the repo as parked translations. Shared decisions in
   `AppStore/metadata/store.json` (`locales` + `parked_locales`).
-- Screenshots: `AppStore/screenshots/{locale}/{6.9-inch,6.5-inch}/`; the
+- Screenshots: `AppStore/screenshots/{locale}/{6.3-inch,13-inch}/`; the
   validator requires the 20 en-US/it PNGs, and the parked sets are kept but not
   checked.
 - Achievements: `AppStore/achievements/*.png` (23 × 512×512), rows in
@@ -112,10 +112,10 @@ cd ios
 
 ### Screenshot sizes and system chrome
 
-| Folder     | Simulator         | Pixels      |
-| ---------- | ----------------- | ----------- |
-| `6.9-inch` | iPhone 16 Pro Max | 1320 × 2868 |
-| `6.5-inch` | iPhone 11 Pro Max | 1242 × 2688 |
+| Folder     | Simulator             | Pixels      |
+| ---------- | --------------------- | ----------- |
+| `6.3-inch` | iPhone 16 Pro         | 1206 × 2622 |
+| `13-inch`  | iPad Pro 13-inch (M4) | 2064 × 2752 |
 
 The captures are full-screen at the exact native size, but the capture launch
 passes `--ui-test-hide-system-ui`, which hides the status bar and home indicator

@@ -50,7 +50,7 @@ ios/
       ro/ de-DE/ ru/             parked translations, post-launch
     screenshots/
       {en-US,it}/
-        {6.9-inch,6.5-inch}/
+        {6.3-inch,13-inch}/
           home.png level-map.png word-panel.png
           level-complete.png album.png
       {ro,de-DE,ru}/             parked PNGs, kept untouched
@@ -98,7 +98,7 @@ Run the gate:
 ```bash
 cd ios
 ./scripts/validate-metadata.py
-# PASS: 251 checks across 2 listings, 30 screenshots and 23 achievement images.
+# PASS: 219 checks across 2 listings, 20 screenshots and 23 achievement images.
 ```
 
 The parked Romanian, German and Russian store copy and screenshots stay in the
@@ -135,14 +135,15 @@ stickers with the same four earned badges. `ScreenshotTests` asserts the filled
 level-10 slot, the 10/50 count and the four earned badge rows before saving the
 album frame.
 
-| Size     | Simulator         | Pixels      |
-| -------- | ----------------- | ----------- |
-| 6.9-inch | iPhone 16 Pro Max | 1320 × 2868 |
-| 6.5-inch | iPhone 11 Pro Max | 1242 × 2688 |
+| Size     | Simulator             | Pixels      |
+| -------- | --------------------- | ----------- |
+| 6.3-inch | iPhone 16 Pro         | 1206 × 2622 |
+| 13-inch  | iPad Pro 13-inch (M4) | 2064 × 2752 |
 
 `ScreenshotTests` captures the set, asserts every file exists and decodes at the
-exact native dimensions. It skips on any other simulator so the regular UI
-suite stays green on an iPhone 16 Pro.
+exact native dimensions. It skips on any other simulator (the legacy 6.9-inch
+and 6.5-inch PNGs remain in the repo but App Store Connect no longer accepts
+them for the iPhone with Dynamic Island slot).
 
 ```bash
 cd ios
@@ -247,7 +248,7 @@ issuer id is stored in this repository.**
 4. 23 Game Center achievements created.
 5. Archive and upload the build; process it in App Store Connect.
 6. Internal TestFlight group and a device smoke test.
-7. Attach both listings (en-US, it), the 30 screenshots (iPhone 6.9-inch and 6.5-inch + iPad 13-inch), support/privacy URLs,
+7. Attach both listings (en-US, it), the 20 screenshots (iPhone 16 Pro 6.3-inch + iPad 13-inch), support/privacy URLs,
    review notes and the build; submit for review.
 8. After approval, add the App Store link on the aiu-media site.
 9. Update `https://aiu-media.com/en/privacy` with an app section that mentions
@@ -279,4 +280,4 @@ issuer id is stored in this repository.**
 | 2026-12-16 | 1.0 scoped to English and Italian: two listings, 20 screenshots, 12 packs. RO/DE/RU are parked and the Romanian voice freeze is post-launch. Validator PASS (219 checks).                                                                                                                                                                                         |
 | 2026-12-16 | EN/IT release gate green at `ce87aea`: Node 28/28, unit 194, full UI 37 tests (2 skipped) on iPhone 16 Pro 18.5 and iPhone SE 3rd gen 17.5, CI green, archive dry-run PASS. Signed archive blocked: Xcode has no Apple account and the provisioning profile lacks Game Center; no IPA yet.                                                                        |
 | 2026-12-16 | Bundle id changed to `com.aiu-media.letterbuckets.ios` (the old id was unavailable in team V3YLAFRD23). Xcode account signed in; archive + export PASS: `ios/build/export/LetterBuckets.ipa` (build 1), signed Apple Distribution, Store profile with Game Center. 12 packs deployed to `letter-buckets-packs.pages.dev`; custom domain waiting on the DNS CNAME. |
-| 2026-12-16 | iPad support added (universal build, iPad all orientations, centered columns), 10 new 13-inch iPad screenshots (30 total), description and About copy now say ages 3–7 and English + Italian only. Validator PASS (251 checks).                                                                                                                                   |
+| 2026-12-16 | iPad support added (universal build, iPad all orientations, centered columns), store screenshots now cover App Store Connect requirements: iPhone 16 Pro 6.3-inch + iPad 13-inch (20 total), description and About copy now say ages 3–7 and English + Italian only. Validator PASS (219 checks).                                                                 |
