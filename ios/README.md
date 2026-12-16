@@ -2,8 +2,8 @@
 
 A native SwiftUI port of the Letter Buckets word game: 150 levels in three
 worlds, English and Italian with five Italian narrators, a sticker album and 23
-Game Center achievements. iPhone only, portrait, light paper-and-ink appearance,
-iOS 17.0+.
+Game Center achievements. iPhone portrait and iPad (all orientations), light
+paper-and-ink appearance, iOS 17.0+.
 
 The web game remains at <https://letter-buckets.aiu-media.com>. Generated
 content and worlds 2–3 packs are produced by the repository scripts and are not

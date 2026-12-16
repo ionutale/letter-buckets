@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a fully native SwiftUI iPhone version of Letter Buckets with all three 50-level worlds, five languages, five Italian narrators, native tap/drag/audio, downloadable worlds 2–3, local progress and Game Center, ready for internal TestFlight and the App Store.
+**Goal:** Build a fully native SwiftUI iPhone and iPad version of Letter Buckets with all three 50-level worlds, five languages, five Italian narrators, native tap/drag/audio, downloadable worlds 2–3, local progress and Game Center, ready for internal TestFlight and the App Store.
 
 **Architecture:** A native SwiftUI app in `ios/`, generated with XcodeGen and fed by a build-time export from the web content. World 1 assets are bundled; worlds 2–3 are immutable, checksummed packs downloaded per world, language and narrator. The puzzle engine mirrors the web's deterministic gaps, decoys and tray order; progress is local and Game Center mirrors it.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Minimum iOS 17.0; iPhone portrait only (`TARGETED_DEVICE_FAMILY = 1`); no iPad layout.
+- Minimum iOS 17.0; iPhone portrait and iPad all orientations (`TARGETED_DEVICE_FAMILY = 1,2`); the iPad reuses the centered phone columns.
 - Bundle identifier `com.aiu-media.letterbuckets.ios`; Apple team `V3YLAFRD23`; automatic signing in Release.
 - SwiftUI only; no SpriteKit, no WKWebView, no Capacitor, no React Native, no third-party runtime dependencies.
 - Three worlds `p1`/`p2`/`p3`, 50 levels each, three words per level, 450 word entries per language, five languages, five Italian narrators.
@@ -414,7 +414,7 @@ Expected: FAIL because the project and test do not exist.
 
 - [ ] **Step 3: Create the XcodeGen project**
 
-Use iOS 17.0, `SWIFT_VERSION 5.0`, `SWIFT_STRICT_CONCURRENCY minimal`, `GENERATE_INFOPLIST_FILE NO`, bundle `com.aiu-media.letterbuckets.ios`, team `V3YLAFRD23`, `TARGETED_DEVICE_FAMILY 1`, portrait only, `CODE_SIGNING_ALLOWED=NO` in Debug, automatic signing in Release. Add `Generated/Content` as a folder reference, `PrivacyInfo.xcprivacy`, `Assets.xcassets`, and a `LetterBuckets.entitlements` with Game Center.
+Use iOS 17.0, `SWIFT_VERSION 5.0`, `SWIFT_STRICT_CONCURRENCY minimal`, `GENERATE_INFOPLIST_FILE NO`, bundle `com.aiu-media.letterbuckets.ios`, team `V3YLAFRD23`, `TARGETED_DEVICE_FAMILY 1,2`, iPhone portrait and iPad all orientations, `CODE_SIGNING_ALLOWED=NO` in Debug, automatic signing in Release. Add `Generated/Content` as a folder reference, `PrivacyInfo.xcprivacy`, `Assets.xcassets`, and a `LetterBuckets.entitlements` with Game Center.
 
 - [ ] **Step 4: Add the design tokens and minimal home**
 

@@ -2,11 +2,11 @@
 
 **Date:** 2026-12-11
 **Status:** Draft for approval
-**Target:** Native SwiftUI iPhone app, internal TestFlight first, then the App Store
+**Target:** Native SwiftUI iPhone and iPad app, internal TestFlight first, then the App Store
 
 ## Intent
 
-Ship Letter Buckets as a fully native iPhone game for ages 4–8: the same three
+Ship Letter Buckets as a fully native iPhone and iPad game for children aged 3–7: the same three
 50-level worlds, five languages, five Italian narrators, puzzle rules, Word Book,
 sticker album and grown-up progress view as the web game, with native tap and
 drag, audio, haptics, offline play, downloadable worlds 2–3 and Game Center
@@ -32,7 +32,7 @@ native accessibility.
 
 ## Goals
 
-- A native SwiftUI iPhone app, portrait, iOS 17.0 or newer.
+- A native SwiftUI iPhone and iPad app: iPhone portrait, iPad all orientations, iOS 17.0 or newer.
 - Three worlds, 50 levels each, three words per level: 450 word entries per
   language and 2,250 across the five languages.
 - Five languages: English, Italian, Romanian, German and Russian, with per-world,
@@ -58,8 +58,8 @@ native accessibility.
 
 ## Non-goals
 
-- iPad layout in v1. The app runs in iPhone compatibility mode on iPad; a
-  universal layout is a later project.
+- iPhone landscape in v1. The iPhone stays portrait; the iPad supports all
+  orientations and resizes with the centered phone columns.
 - Android, Windows or a second web client.
 - A WKWebView, Capacitor or React Native shell.
 - Accounts, cloud sync, iCloud progress, multiple child profiles or cross-device
@@ -93,7 +93,7 @@ These would make the project a failure even if it technically ships:
 | Apple team         | Doina utale, team `V3YLAFRD23`, automatic signing                                                  |
 | Bundle identifier  | `com.aiu-media.letterbuckets.ios`                                                                  |
 | Minimum iOS        | 17.0                                                                                               |
-| Devices            | iPhone portrait only (`TARGETED_DEVICE_FAMILY = 1`)                                                |
+| Devices            | iPhone (portrait) and iPad (all orientations) (`TARGETED_DEVICE_FAMILY = 1,2`)                     |
 | Content source     | `src/lib/content` and `static/`, exported at build time                                            |
 | World 1            | Bundled, all five languages and all five Italian narrators                                         |
 | Worlds 2–3         | Downloaded per world, language and narrator on unlock                                              |
@@ -530,5 +530,5 @@ Twenty-three achievements, all mirrored from local progress:
 - Create the App Store Connect record and Game Center achievements, upload the
   build and submit.
 
-No product decisions remain open. iPad support, live content updates and
-languages beyond the five are separate projects.
+No product decisions remain open. Live content updates and languages beyond
+the five are separate projects.

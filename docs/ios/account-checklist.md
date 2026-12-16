@@ -87,7 +87,7 @@ App Store Connect → App Information.
 - [ ] Marketing URL (optional): <https://letter-buckets.aiu-media.com>.
 - [ ] Export compliance: `ITSAppUsesNonExemptEncryption = false`; only standard
       HTTPS/TLS is used.
-- [ ] iPhone only, portrait; do not add iPad screenshots or iPad support.
+- [ ] iPhone and iPad: iPhone portrait, iPad all orientations, native iPad layout; upload the 13-inch iPad screenshots as well.
 
 ## 4. Game Center
 
@@ -145,8 +145,8 @@ App Store Connect → the 1.0 version page.
 - [ ] Name, subtitle, keywords, promotional text, description and release notes
       pasted from each active `ios/AppStore/metadata/<locale>/`.
 - [ ] Keywords are comma-separated, no spaces, under 100 characters.
-- [ ] 20 screenshots uploaded, five per active localization:
-      `ios/AppStore/screenshots/<locale>/6.9-inch/` and `6.5-inch/`, in the order
+- [ ] 30 screenshots uploaded, five per active localization and size:
+      `ios/AppStore/screenshots/<locale>/6.9-inch/`, `6.5-inch/` and `13-inch/`, in the order
       home, level map, word panel, level complete, album.
 - [ ] Review notes pasted from `docs/ios/review-notes.txt`.
 - [ ] Build attached to the version; version 1.0.0, build 1 (or the chosen

@@ -61,6 +61,9 @@ struct HomeView: View {
             }
             .padding(.horizontal, Theme.space4)
             .padding(.bottom, Theme.space2)
+            // Keep the phone home in a centered column on iPad instead of
+            // stretching the header and shelf across the full paper sheet.
+            .frame(maxWidth: 720)
         }
     }
 

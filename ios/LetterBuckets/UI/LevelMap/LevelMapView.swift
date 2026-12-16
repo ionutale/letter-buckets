@@ -48,7 +48,7 @@ struct LevelMapView: View {
             }
             .padding(.horizontal, Theme.space4)
             .padding(.bottom, Theme.space3)
-            .frame(maxWidth: 480)
+            .frame(maxWidth: 560)
 
             if let toast {
                 ToastView(message: toast, identifier: "map.toast")

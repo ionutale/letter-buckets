@@ -37,6 +37,7 @@ Suggested review path:
    and confirm. This clears the selected language's progress and is
    destructive, so it is not required for review.
 
-The app is portrait-only, iPhone-only, light appearance, ages 4+. The 23 Game
+The app runs on iPhone (portrait) and iPad (all orientations), light appearance,
+and is designed for children aged 3–7 (App Store age rating 4+). The 23 Game
 Center achievements and their localized names/descriptions are in
 docs/ios/achievements.csv and ios/AppStore/achievements/.

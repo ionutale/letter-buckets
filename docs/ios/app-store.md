@@ -25,8 +25,9 @@ on a separate site.
 | Price            | **$2.99**, paid upfront (no IAP, no subscription)         |
 | Category         | **Games > Educational**                                   |
 | Age rating       | **4+**                                                    |
+| Designed ages    | **3–7** (shown in the store description)                  |
 | Availability     | Worldwide                                                 |
-| Devices          | iPhone only, portrait, iOS 17.0+                          |
+| Devices          | iPhone (portrait) and iPad (all orientations), iOS 17.0+  |
 | Encryption       | `ITSAppUsesNonExemptEncryption = false`                   |
 | Data             | No accounts, no analytics, no tracking, no data collected |
 
@@ -97,7 +98,7 @@ Run the gate:
 ```bash
 cd ios
 ./scripts/validate-metadata.py
-# PASS: 219 checks across 2 listings, 20 screenshots and 23 achievement images.
+# PASS: 251 checks across 2 listings, 30 screenshots and 23 achievement images.
 ```
 
 The parked Romanian, German and Russian store copy and screenshots stay in the
@@ -246,7 +247,7 @@ issuer id is stored in this repository.**
 4. 23 Game Center achievements created.
 5. Archive and upload the build; process it in App Store Connect.
 6. Internal TestFlight group and a device smoke test.
-7. Attach both listings (en-US, it), the 20 screenshots, support/privacy URLs,
+7. Attach both listings (en-US, it), the 30 screenshots (iPhone 6.9-inch and 6.5-inch + iPad 13-inch), support/privacy URLs,
    review notes and the build; submit for review.
 8. After approval, add the App Store link on the aiu-media site.
 9. Update `https://aiu-media.com/en/privacy` with an app section that mentions
@@ -278,3 +279,4 @@ issuer id is stored in this repository.**
 | 2026-12-16 | 1.0 scoped to English and Italian: two listings, 20 screenshots, 12 packs. RO/DE/RU are parked and the Romanian voice freeze is post-launch. Validator PASS (219 checks).                                                                                                                                                                                         |
 | 2026-12-16 | EN/IT release gate green at `ce87aea`: Node 28/28, unit 194, full UI 37 tests (2 skipped) on iPhone 16 Pro 18.5 and iPhone SE 3rd gen 17.5, CI green, archive dry-run PASS. Signed archive blocked: Xcode has no Apple account and the provisioning profile lacks Game Center; no IPA yet.                                                                        |
 | 2026-12-16 | Bundle id changed to `com.aiu-media.letterbuckets.ios` (the old id was unavailable in team V3YLAFRD23). Xcode account signed in; archive + export PASS: `ios/build/export/LetterBuckets.ipa` (build 1), signed Apple Distribution, Store profile with Game Center. 12 packs deployed to `letter-buckets-packs.pages.dev`; custom domain waiting on the DNS CNAME. |
+| 2026-12-16 | iPad support added (universal build, iPad all orientations, centered columns), 10 new 13-inch iPad screenshots (30 total), description and About copy now say ages 3–7 and English + Italian only. Validator PASS (251 checks).                                                                                                                                   |

@@ -96,8 +96,9 @@ The same IPA can be dragged into **Transporter** from the Mac App Store.
    `Letter Buckets internal`, add the build, install it on a device.
 2. Smoke-test the build (see `docs/ios/account-checklist.md`).
 3. Attach the build to the App Store version, add both 1.0 listings (en-US, it)
-   from `AppStore/metadata/`, the 20 screenshots from `AppStore/screenshots/`,
-   the 23 achievements and `docs/ios/review-notes.txt`.
+   from `AppStore/metadata/`, the 30 screenshots (iPhone 6.9-inch and 6.5-inch +
+   iPad 13-inch) from `AppStore/screenshots/`, the 23 achievements and
+   `docs/ios/review-notes.txt`.
 4. Submit for review.
 
 ## Secret hygiene
