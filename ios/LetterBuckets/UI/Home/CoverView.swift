@@ -14,9 +14,16 @@ struct CoverView: View {
     let theme: String
     var onPlay: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(spacing: Theme.space3) {
-            stage
+            // The fanned cards and mascot are decorative. At accessibility
+            // sizes the large tagline and Play button need the room, and a
+            // short phone (SE) would otherwise push Play below the fold.
+            if !dynamicTypeSize.isAccessibilitySize {
+                stage
+            }
 
             Text(L10n.string("tagline"))
                 .font(.nunito(15, weight: .semibold))
