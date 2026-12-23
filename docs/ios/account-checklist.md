@@ -148,6 +148,10 @@ App Store Connect → the 1.0 version page.
 - [ ] 20 screenshots uploaded, five per active localization and size:
       `ios/AppStore/screenshots/<locale>/6.3-inch/` and `13-inch/`, in the order
       home, level map, word panel, level complete, album.
+- [ ] App previews (en-US and it, iPhone 886×1920) attached when the version is
+      editable: `ios/AppStore/previews/<locale>/iphone/letter-buckets-preview.mp4`.
+      Blocked while 1.0 is Waiting for Review (App Store Connect disables media
+      edits in that state).
 - [ ] Review notes pasted from `docs/ios/review-notes.txt`.
 - [ ] Build attached to the version; version 1.0.0, build 1 (or the chosen
       build number).

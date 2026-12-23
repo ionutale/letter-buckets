@@ -13,8 +13,10 @@ enabled on version 1.0. China compliance declarations (Security Assessment: No;
 AI Generated or Synthetic Content: No) active; copyright `2026 Doina Utale`.
 Privacy policy page live at <https://letter-buckets.aiu-media.com/privacy>
 (localized). The 12 world 2–3 packs are live at
-<https://packs.letter-buckets.aiu-media.com/v1>. Awaiting Apple review; not yet
-released.**
+<https://packs.letter-buckets.aiu-media.com/v1>. App preview videos EN/IT (27.2 s,
+886×1920) are staged at `ios/AppStore/previews/`; upload to App Store Connect
+is blocked while 1.0 is Waiting for Review (Apple does not allow adding app
+previews in this status). Awaiting Apple review; not yet released.**
 Version 1.0 ships **English and Italian only**; the Romanian, German and Russian
 translations stay in the repo but are parked until after launch (the Romanian
 voice freeze is ticket 06, post-launch). The App Store Connect record, agreements,
@@ -64,6 +66,9 @@ ios/
           home.png level-map.png word-panel.png
           level-complete.png album.png
       {ro,de-DE,ru}/             parked PNGs, kept untouched
+    previews/
+      {en-US,it}/iphone/
+        letter-buckets-preview.mp4   App Store preview, 27.2 s, 886×1920
     achievements/*.png          23 Game Center images, 512×512 RGB
   scripts/
     archive.sh                  Release archive + App Store IPA
@@ -254,6 +259,29 @@ issuer id is stored in this repository.**
   They are included in the 1.0 review submission (24 items = app + 23
   achievements). No leaderboards.
 
+## App previews
+
+Two native screen-capture previews (en-US and it) are stored under
+`ios/AppStore/previews/<locale>/iphone/letter-buckets-preview.mp4`:
+
+- **Content:** Home → Levels → Level 10 “Bedtime” / “Ora di dormire” → the three
+  words solved by dragging letters (BLANKET/PILLOW/PYJAMAS;
+  CUSCINO/COPERTA/STELLA) → Level complete card with chapter stamp, sticker and
+  badges → updated level map. Real gameplay captured from the iPhone 16 Pro
+  simulator (1206×2622), driven by `AppPreviewTests.swift`.
+- **App Store spec:** 886×1920 portrait, 27.17 s (en-US) / 27.13 s (it), 30 fps,
+  H.264 High Profile Level 4.0, ~10.9 Mbps, AAC-LC stereo 256 kbps 48 kHz,
+  −16.4 / −15.3 LUFS, peak −1 dBFS, ~36 MB each. The default 5 s poster frame
+  lands on the initial word panel.
+- **Audio:** the app’s own music loop, sight-word clips and sound effects mixed
+  at the in-app levels; previews autoplay muted, so the visuals carry the story.
+- **Status:** not yet uploaded to App Store Connect. 1.0 is **Waiting for
+  Review** and Apple disables uploading/editing app previews and screenshots in
+  that state (the Media Manager DropZones are disabled). Per decision on
+  2026-12-23, the 1.0 submission stays in the review queue; upload these files
+  when the version becomes editable (rejection / metadata rejection) or attach
+  them to the next version after release.
+
 ## Submission checklist summary
 
 1. Paid Applications Agreement active; tax and banking complete.
@@ -285,6 +313,9 @@ declarations and submission (Waiting for Review).
 Remaining:
 
 - Watch App Review messages; reply to any reviewer questions.
+- Upload the staged EN/IT app previews
+  (`ios/AppStore/previews/<locale>/iphone/letter-buckets-preview.mp4`) as soon
+  as version 1.0 is editable again or on the next version.
 - Create/run the internal TestFlight device smoke test if not already done.
 - After approval, release 1.0 (manual release AFTER_APPROVAL) and add the App
   Store link to the aiu-media site.
@@ -307,3 +338,4 @@ Remaining:
 | 2026-12-16 | Privacy policy page added to the web app (`/privacy`, localized EN/IT/RO/DE/RU with the app section) and deployed at `letter-buckets.pages.dev/privacy` / `letter-buckets.aiu-media.com/privacy`; store `privacy_url` and App Store Connect privacy URLs updated.                                                                                                                                                   |
 | 2026-12-16 | Pack host live: CNAME `packs.letter-buckets` → `letter-buckets-packs.pages.dev` (Proxied) added in Cloudflare; `https://packs.letter-buckets.aiu-media.com/v1/p2/en/default/manifest.json` returns 200 and a live asset checksum matches the pack (12 EN/IT packs, 4,800 files).                                                                                                                                    |
 | 2026-12-16 | Game Center: all 23 achievements configured (560 points; reference names `Chapter:`/`World:`/`Milestone:`; Hidden No; not repeatable; 512×512 art; en-US + it localizations, 46 images COMPLETE) and enabled on version 1.0. Added copyright `2026 Doina Utale`, App Review contact Doina Utale (`support.aiu.media@gmail.com`, +39 3513438155), review notes (2,419 chars), sign-in not required, China compliance declarations (Security Assessment: No; AI Generated or Synthetic Content: No) and manual release AFTER_APPROVAL. **Submitted for review at 11:11: 24 items (iOS 1.0 build 1.0.0 (1) + 23 achievements) — Waiting for Review.** |
+| 2026-12-23 | App preview videos produced for en-US and it from iPhone 16 Pro simulator gameplay (Level 10, three words solved by drag-and-drop, completion card and map): 886×1920, 27.17 s / 27.13 s, 30 fps, H.264 High 4.0 ~10.9 Mbps, AAC stereo 256 kbps 48 kHz, staged at `ios/AppStore/previews/`. Upload to App Store Connect is blocked while 1.0 is Waiting for Review (Media Manager DropZones disabled; Apple disallows preview uploads/edits in this status). Decision: keep the submission in queue; upload previews when the version is editable or on the next version. |
