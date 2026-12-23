@@ -14,9 +14,11 @@ AI Generated or Synthetic Content: No) active; copyright `2026 Doina Utale`.
 Privacy policy page live at <https://letter-buckets.aiu-media.com/privacy>
 (localized). The 12 world 2–3 packs are live at
 <https://packs.letter-buckets.aiu-media.com/v1>. App preview videos EN/IT (27.2 s,
-886×1920) are staged at `ios/AppStore/previews/`; upload to App Store Connect
-is blocked while 1.0 is Waiting for Review (Apple does not allow adding app
-previews in this status). Awaiting Apple review; not yet released.**
+886×1920) and Header + Search Results creative assets (21:9 header 3840×1646,
+3:2 search 3840×2560) are staged under `ios/AppStore/previews/` and
+`ios/AppStore/creative-assets/`; upload to App Store Connect is blocked while
+1.0 is Waiting for Review (Apple does not allow adding app previews or
+creative assets in this status). Awaiting Apple review; not yet released.**
 Version 1.0 ships **English and Italian only**; the Romanian, German and Russian
 translations stay in the repo but are parked until after launch (the Romanian
 voice freeze is ticket 06, post-launch). The App Store Connect record, agreements,
@@ -69,12 +71,17 @@ ios/
     previews/
       {en-US,it}/iphone/
         letter-buckets-preview.mp4   App Store preview, 27.2 s, 886×1920
+    creative-assets/
+      {en-US,it}/
+        header.png                   Product page header, 3840×1646 (21:9)
+        search-results.png           Search results, 3840×2560 (3:2)
     achievements/*.png          23 Game Center images, 512×512 RGB
   scripts/
     archive.sh                  Release archive + App Store IPA
     upload.md                   API-key validation and altool upload
     validate-metadata.py        listings + screenshots + achievements gate
     capture-screenshots.sh      the reproducible screenshot matrix
+    generate-creative-assets.py Header + Search Results PNG generator
     generate-achievement-icons.py  chapter/world icons from exported art
   ExportOptions.plist           app-store-connect export, automatic signing
   README.md                     build/test/ship commands
@@ -282,6 +289,31 @@ Two native screen-capture previews (en-US and it) are stored under
   when the version becomes editable (rejection / metadata rejection) or attach
   them to the next version after release.
 
+## Creative assets: Header and Search Results
+
+Localized promotional images for the iOS 27 App Store product page header and
+search results live under `ios/AppStore/creative-assets/<locale>/` and are
+regenerated with `python3 ios/scripts/generate-creative-assets.py`:
+
+- **Header (en-US, it):** `header.png`, 3840×1646 PNG (21:9), RGB with no alpha.
+  Art Safe Area 1646×661 at (1097, 493): the two-line “Letter Buckets” wordmark,
+  localized tagline (EN “Gentle word games / for little ones”; IT “Parole
+  gentili / per i più piccoli”) and the fanned Home, Word panel and Level
+  complete screenshots sit inside it.
+- **Search Results (en-US, it):** `search-results.png`, 3840×2560 PNG (3:2),
+  RGB with no alpha. Art Safe Area 2168×1030 at (836, 765): the same wordmark,
+  localized tagline and screenshot card fan sit inside it.
+- **Art:** the app's own Nunito fonts, theme palette (paper `#FDF6E9`, ink
+  `#4A3B2F`, sage, ochre, berry, gold), localized iPhone 16 Pro 6.3-inch
+  screenshots and world 1–3 sticker art; no text shadows, no alpha channel.
+- **Status:** staged, not yet uploaded. 1.0 is **Waiting for Review**, which
+  disables uploading/editing creative assets on the version page, and the Asset
+  Library add button is unavailable while the first version is still pending.
+  After 1.0 is approved, upload these four PNGs to Asset Library, submit the
+  creative assets for standalone review, then attach them to Header / Search
+  Results from the live version (or add them directly to a later editable
+  version).
+
 ## Submission checklist summary
 
 1. Paid Applications Agreement active; tax and banking complete.
@@ -316,6 +348,10 @@ Remaining:
 - Upload the staged EN/IT app previews
   (`ios/AppStore/previews/<locale>/iphone/letter-buckets-preview.mp4`) as soon
   as version 1.0 is editable again or on the next version.
+- After 1.0 is approved, upload the staged EN/IT creative assets
+  (`ios/AppStore/creative-assets/<locale>/{header,search-results}.png`) to
+  Asset Library, submit them for standalone review and publish them on the
+  product page Header and Search Results.
 - Create/run the internal TestFlight device smoke test if not already done.
 - After approval, release 1.0 (manual release AFTER_APPROVAL) and add the App
   Store link to the aiu-media site.
@@ -339,3 +375,4 @@ Remaining:
 | 2026-12-16 | Pack host live: CNAME `packs.letter-buckets` → `letter-buckets-packs.pages.dev` (Proxied) added in Cloudflare; `https://packs.letter-buckets.aiu-media.com/v1/p2/en/default/manifest.json` returns 200 and a live asset checksum matches the pack (12 EN/IT packs, 4,800 files).                                                                                                                                    |
 | 2026-12-16 | Game Center: all 23 achievements configured (560 points; reference names `Chapter:`/`World:`/`Milestone:`; Hidden No; not repeatable; 512×512 art; en-US + it localizations, 46 images COMPLETE) and enabled on version 1.0. Added copyright `2026 Doina Utale`, App Review contact Doina Utale (`support.aiu.media@gmail.com`, +39 3513438155), review notes (2,419 chars), sign-in not required, China compliance declarations (Security Assessment: No; AI Generated or Synthetic Content: No) and manual release AFTER_APPROVAL. **Submitted for review at 11:11: 24 items (iOS 1.0 build 1.0.0 (1) + 23 achievements) — Waiting for Review.** |
 | 2026-12-23 | App preview videos produced for en-US and it from iPhone 16 Pro simulator gameplay (Level 10, three words solved by drag-and-drop, completion card and map): 886×1920, 27.17 s / 27.13 s, 30 fps, H.264 High 4.0 ~10.9 Mbps, AAC stereo 256 kbps 48 kHz, staged at `ios/AppStore/previews/`. Upload to App Store Connect is blocked while 1.0 is Waiting for Review (Media Manager DropZones disabled; Apple disallows preview uploads/edits in this status). Decision: keep the submission in queue; upload previews when the version is editable or on the next version. |
+| 2026-12-23 | Header and Search Results creative assets produced for en-US and it with `generate-creative-assets.py`: `header.png` 3840×1646 (21:9, Art Safe Area 1646×661) and `search-results.png` 3840×2560 (3:2, Art Safe Area 2168×1030), RGB PNG no alpha, localized taglines, app screenshots and sticker art. Staged at `ios/AppStore/creative-assets/`. Upload blocked too while 1.0 is Waiting for Review (version Header/Search Results DropZones disabled and Asset Library add button unavailable for the pending first version); upload to Asset Library after approval, submit assets standalone, then publish without a new build. |

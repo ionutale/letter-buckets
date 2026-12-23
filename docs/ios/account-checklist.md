@@ -152,6 +152,10 @@ App Store Connect → the 1.0 version page.
       editable: `ios/AppStore/previews/<locale>/iphone/letter-buckets-preview.mp4`.
       Blocked while 1.0 is Waiting for Review (App Store Connect disables media
       edits in that state).
+- [ ] Header and Search Results creative assets (en-US and it) uploaded and
+      published after 1.0 is approved: `ios/AppStore/creative-assets/<locale>/`
+      (`header.png` 3840×1646, `search-results.png` 3840×2560). Also blocked
+      while 1.0 is Waiting for Review.
 - [ ] Review notes pasted from `docs/ios/review-notes.txt`.
 - [ ] Build attached to the version; version 1.0.0, build 1 (or the chosen
       build number).
